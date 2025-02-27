@@ -8,6 +8,7 @@ import (
 	"github.com/ThyagoFontenele/Healthy/schemas"
 	"github.com/ThyagoFontenele/Healthy/validators"
 	"github.com/gin-gonic/gin"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func CreateUserHandler(ctx *gin.Context) {
@@ -21,13 +22,28 @@ func CreateUserHandler(ctx *gin.Context) {
 		return
 	}
 
+	hash, cryptErr := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+
+	if cryptErr != nil {
+		logger.Errorf("error hashing password: %v", cryptErr.Error())
+		sendError(ctx, http.StatusInternalServerError, "internal error")
+	}
+
 	user := schemas.User{
 		Name:      request.Name,
 		Email:     request.Email,
-		Password:  request.Password,
+		Password:  string(hash),
 		Height:    request.Height,
 		Weight:    request.Weight,
 		CreatedAt: time.Now().UTC(),
+	}
+
+	if date, err := time.Parse(time.DateOnly, request.BirthDate); err == nil {
+		user.BirthDate = date
+	} else {
+		logger.Errorf("error parsing birthDate: %v", err.Error())
+		sendError(ctx, http.StatusBadRequest, "error parsing birthDate")
+		return
 	}
 
 	if err := db.Table(tables.User).Create(&user).Error; err != nil {
@@ -121,15 +137,4 @@ func UpdateUserHandler(ctx *gin.Context) {
 	}
 
 	sendSuccess(ctx, "update-user", persistedUser.ToResponse())
-}
-
-func ListUsersHandler(ctx *gin.Context) {
-	users := []schemas.UserResponse{}
-
-	if err := db.Table(tables.User).Find(&users).Error; err != nil {
-		sendError(ctx, http.StatusInternalServerError, "erro listing users")
-		return
-	}
-
-	sendSuccess(ctx, "list-users", users)
 }

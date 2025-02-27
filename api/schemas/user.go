@@ -11,6 +11,7 @@ type User struct {
 	Password  string    `json:"password"`
 	Height    float32   `json:"height"`
 	Weight    float32   `json:"weight"`
+	BirthDate time.Time `json:"birthDate"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -20,6 +21,7 @@ type UserResponse struct {
 	Email     string    `json:"email"`
 	Height    float32   `json:"height"`
 	Weigh     float32   `json:"weight"`
+	BirthDate time.Time `json:"birthDate"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -30,6 +32,7 @@ func (u *User) ToResponse() UserResponse {
 		Email:     u.Email,
 		Height:    u.Height,
 		Weigh:     u.Weight,
+		BirthDate: u.BirthDate,
 		CreatedAt: u.CreatedAt,
 	}
 }

@@ -15,6 +15,5 @@ func initializeRoutes(router *gin.Engine) {
 		r.POST("/user", handler.CreateUserHandler)
 		r.DELETE("/user", handler.DeleteUserHandler)
 		r.PUT("/user", handler.UpdateUserHandler)
-		r.GET("/users", handler.ListUsersHandler)
 	}
 }
