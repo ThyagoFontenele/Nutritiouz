@@ -2,6 +2,7 @@ package router
 
 import (
 	"github.com/ThyagoFontenele/Healthy/handler"
+	"github.com/ThyagoFontenele/Healthy/middleware"
 	"github.com/gin-gonic/gin"
 )
 
@@ -11,9 +12,11 @@ func initializeRoutes(router *gin.Engine) {
 	r := router.Group(basePath)
 	{
 		//USER
-		r.GET("/user", handler.ShowUserHandler)
+		r.GET("/user", middleware.RequireAuth, handler.ShowUserHandler)
 		r.POST("/user", handler.CreateUserHandler)
-		r.DELETE("/user", handler.DeleteUserHandler)
-		r.PUT("/user", handler.UpdateUserHandler)
+		r.DELETE("/user", middleware.RequireAuth, handler.DeleteUserHandler)
+		r.PUT("/user", middleware.RequireAuth, handler.UpdateUserHandler)
+		//Auth
+		r.GET("/login", handler.LoginHandler)
 	}
 }

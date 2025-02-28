@@ -1,0 +1,50 @@
+package handler
+
+import (
+	"net/http"
+	"os"
+	"time"
+
+	tables "github.com/ThyagoFontenele/Healthy/db"
+	"github.com/ThyagoFontenele/Healthy/schemas"
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
+)
+
+func LoginHandler(ctx *gin.Context) {
+	login := schemas.Login{}
+
+	ctx.BindJSON(&login)
+
+	var user schemas.User
+
+	if err := db.Table(tables.User).First(&user, "email = ?", login.Email).Error; err != nil {
+		sendError(ctx, http.StatusNotFound, "user not found")
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(login.Password)); err != nil {
+		sendError(ctx, http.StatusUnauthorized, "invalid password")
+		return
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256,
+		jwt.MapClaims{
+			"sub": user.ID,
+			"exp": time.Now().Add(time.Hour * 24).Unix(),
+		})
+
+	tokentString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+
+	if err != nil {
+		logger.Errorf("error generating token: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "internal error")
+		return
+	}
+
+	ctx.SetSameSite(http.SameSiteLaxMode)
+	ctx.SetCookie("Authorization", tokentString, 3600*24, "", "", false, true)
+
+	sendSuccess(ctx, "login", "success")
+}
