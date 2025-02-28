@@ -27,6 +27,7 @@ func CreateUserHandler(ctx *gin.Context) {
 	if cryptErr != nil {
 		logger.Errorf("error hashing password: %v", cryptErr.Error())
 		sendError(ctx, http.StatusInternalServerError, "internal error")
+		return
 	}
 
 	user := schemas.User{
@@ -73,10 +74,12 @@ func ShowUserHandler(ctx *gin.Context) {
 
 func DeleteUserHandler(ctx *gin.Context) {
 	id := ctx.Query("id")
+
 	if id == "" {
 		sendError(ctx, http.StatusBadRequest, "id is required")
 		return
 	}
+
 	user := schemas.User{}
 
 	if err := db.Table(tables.User).First(&user, id).Error; err != nil {
