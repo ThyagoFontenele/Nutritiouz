@@ -1,0 +1,29 @@
+<mat-card>
+  <form [formGroup]="form">
+    <mat-form-field>
+      <mat-label>Nome</mat-label>
+      <input matInput formControlName="name">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Email</mat-label>
+      <input matInput formControlName="email">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Senha</mat-label>
+      <input matInput formControlName="password">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Altura</mat-label>
+      <input matInput formControlName="height" placeholder="1.82">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Peso</mat-label>
+      <input matInput formControlName="weight" placeholder="83.5">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Data de nascimento</mat-label>
+      <input matInput formControlName="birthDate" placeholder="dd/mm/yyyy">
+    </mat-form-field>
+    <button mat-flat-button>Registrar</button>
+  </form>
+</mat-card>

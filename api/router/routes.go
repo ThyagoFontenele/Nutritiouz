@@ -11,12 +11,14 @@ func initializeRoutes(router *gin.Engine) {
 	basePath := "/api"
 	r := router.Group(basePath)
 	{
+		//Session
+		r.GET("/sessionInfo", middleware.RequireAuth, handler.ShowSessionInfoHandler)
 		//USER
 		r.GET("/user", middleware.RequireAuth, handler.ShowUserHandler)
-		r.POST("/user", handler.CreateUserHandler)
 		r.DELETE("/user", middleware.RequireAuth, handler.DeleteUserHandler)
 		r.PUT("/user", middleware.RequireAuth, handler.UpdateUserHandler)
+		r.POST("/user", handler.CreateUserHandler)
 		//Auth
-		r.GET("/login", handler.LoginHandler)
+		r.POST("/auth/signIn", handler.LoginHandler)
 	}
 }
