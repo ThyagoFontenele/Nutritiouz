@@ -1,0 +1,13 @@
+<mat-card appearance="outlined">
+  <form [formGroup]="form">
+    <mat-form-field>
+      <mat-label>Email</mat-label>
+      <input matInput formControlName="email">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Senha</mat-label>
+      <input matInput formControlName="password">
+    </mat-form-field>
+    <button mat-flat-button (click)="signIn()">Entrar</button>
+  </form>
+</mat-card>
