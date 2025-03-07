@@ -10,15 +10,56 @@ html {
       tertiary: mat.$blue-palette,
     ),
     typography: Roboto,
-    density: 0,
+    density: 0
   ));
 }
 
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 
+a {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+mat-card {
+  padding: 16px;
+  width: var(--width-md);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
 .main-view {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  mat-card {
+    width: 500px;
+  }
+}
+
+@media (max-width: 600px) {
+  mat-card {
+    width: 350px;
+    box-shadow: none !important;
+  }
+
+  @include mat.card-overrides((
+    elevated-container-color: #fff,
+    subtitle-text-color: orange,
+  ));
+}
+
+
+@media (max-width: 380px) {
+  mat-card {
+    width: 300px;
+  }
 }

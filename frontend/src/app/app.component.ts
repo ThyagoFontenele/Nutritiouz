@@ -18,7 +18,6 @@ import { AppContext } from './shared/app-context';
 })
 export class AppComponent implements AfterViewInit {
 
-  title = 'Healthy';
   showSpinner = true;
   error = false;
 

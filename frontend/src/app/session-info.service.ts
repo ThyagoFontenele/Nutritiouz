@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { BaseApiUrl } from '../variables';
+import { BaseApiUrl } from '../env';
 import { SessionInfo } from './session-info.model';
 
 @Injectable({

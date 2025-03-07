@@ -1,29 +1,48 @@
-<mat-card>
-  <form [formGroup]="form">
-    <mat-form-field>
-      <mat-label>Nome</mat-label>
-      <input matInput formControlName="name">
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>Email</mat-label>
-      <input matInput formControlName="email">
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>Senha</mat-label>
-      <input matInput formControlName="password">
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>Altura</mat-label>
-      <input matInput formControlName="height" placeholder="1.82">
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>Peso</mat-label>
-      <input matInput formControlName="weight" placeholder="83.5">
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>Data de nascimento</mat-label>
-      <input matInput formControlName="birthDate" placeholder="dd/mm/yyyy">
-    </mat-form-field>
-    <button mat-flat-button>Registrar</button>
-  </form>
-</mat-card>
+<app-healthy-toolbar [backButton]="true"></app-healthy-toolbar>
+<div class="main-view">
+  <mat-stepper orientation="vertical" linear #stepper>
+    <mat-step [stepControl]="userInfoForm" label="Dados pessoais">
+      <form [formGroup]="userInfoForm">
+        <mat-form-field>
+          <mat-label>Nome</mat-label>
+          <input matInput formControlName="name">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Altura</mat-label>
+          <input matInput formControlName="height" placeholder="1.82">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Peso</mat-label>
+          <input matInput formControlName="weight" placeholder="83.5">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Data de nascimento</mat-label>
+          <input matInput formControlName="birthDate" placeholder="dd/mm/yyyy">
+        </mat-form-field>
+        <div class="step-actions">
+          <button mat-button matStepperNext class="next-btn">Avançar</button>
+        </div>
+      </form>
+    </mat-step>
+    <mat-step [stepControl]="userLoginForm" label="Dados de acesso">
+      <form [formGroup]="userLoginForm">
+        <mat-form-field>
+          <mat-label>Email</mat-label>
+          <input matInput formControlName="email">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Senha</mat-label>
+          <input matInput formControlName="password">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Confirmar Senha</mat-label>
+          <input matInput formControlName="confirmPassword">
+        </mat-form-field>
+        <div class="step-actions">
+          <button mat-button matStepperPrevious>Dados Pessoais</button>
+          <button mat-button matStepperNext class="next-btn">Concluir</button>
+        </div>
+      </form>
+    </mat-step>
+  </mat-stepper>
+</div>

@@ -1,24 +1,27 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 
+import { HealthyToolbarComponent } from '../shared/healthy-toolbar/healthy-toolbar.component';
 import { LoginService } from './login.service';
 
 @Component({
   selector: 'app-login',
   imports: [
     CommonModule,
-    FormsModule,
+    RouterLink,
     ReactiveFormsModule,
     MatFormField,
     MatInput,
     MatLabel,
     MatCardModule,
     MatButton,
+    HealthyToolbarComponent,
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
