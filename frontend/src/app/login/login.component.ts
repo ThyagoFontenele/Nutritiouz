@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButton } from '@angular/material/button';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { RouterLink } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router, RouterLink } from '@angular/router';
 
 import { HealthyToolbarComponent } from '../shared/healthy-toolbar/healthy-toolbar.component';
 import { LoginService } from './login.service';
@@ -17,10 +19,11 @@ import { LoginService } from './login.service';
     RouterLink,
     ReactiveFormsModule,
     MatFormField,
-    MatInput,
+    MatInputModule,
     MatLabel,
+    MatIconModule,
     MatCardModule,
-    MatButton,
+    MatButtonModule,
     HealthyToolbarComponent,
   ],
   templateUrl: './login.component.html',
@@ -28,9 +31,12 @@ import { LoginService } from './login.service';
 })
 export class LoginComponent {
 
+  hide = signal(true);
   form: FormGroup;
 
-  constructor(private readonly loginService: LoginService) {
+  constructor(private readonly loginService: LoginService,
+              private readonly snackbar: MatSnackBar,
+              private readonly router: Router) {
     this.form = new FormGroup({
       email: new FormControl('', [Validators.required, Validators.email]),
       password: new FormControl('', [Validators.required]),
@@ -41,11 +47,17 @@ export class LoginComponent {
     this.loginService.signIn(this.form.value)
       .subscribe({
         next: () => {
-          console.log('Signed in');
+          localStorage.setItem('authenticated', 'true');
+          this.router.navigate(['/home']);
         },
         error: () => {
-          console.error('Failed to sign in');
+          this.snackbar.open('Senha e/ou email inválidos');
         },
       });
+  }
+
+  toggleHide(event: MouseEvent) {
+    this.hide.set(!this.hide());
+    event.stopPropagation();
   }
 }

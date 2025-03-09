@@ -17,7 +17,10 @@
         </mat-form-field>
         <mat-form-field>
           <mat-label>Data de nascimento</mat-label>
-          <input matInput formControlName="birthDate" placeholder="dd/mm/yyyy">
+          <input matInput [matDatepicker]="picker" formControlName="birthDate" (click)="picker.open()" [min]="minDate" [max]="maxDate">
+          <mat-hint>MM/DD/YYYY</mat-hint>
+          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
         </mat-form-field>
         <div class="step-actions">
           <button mat-button matStepperNext class="next-btn">Avançar</button>
@@ -32,15 +35,25 @@
         </mat-form-field>
         <mat-form-field>
           <mat-label>Senha</mat-label>
-          <input matInput formControlName="password">
+          <input matInput [type]="hide() ? 'password' : 'text'" formControlName="password"/>
+          <button
+            mat-icon-button
+            matSuffix
+            (click)="toggleHide($event)"
+            [attr.aria-label]="'Hide password'"
+            [attr.aria-pressed]="hide()"
+          >
+            <mat-icon>{{hide() ? 'visibility_off' : 'visibility'}}</mat-icon>
+          </button>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Confirmar Senha</mat-label>
-          <input matInput formControlName="confirmPassword">
+          <mat-label>Confirme sua senha</mat-label>
+          <input matInput [type]="hide() ? 'password' : 'text'" formControlName="confirmPassword"/>
         </mat-form-field>
         <div class="step-actions">
           <button mat-button matStepperPrevious>Dados Pessoais</button>
-          <button mat-button matStepperNext class="next-btn">Concluir</button>
+          <button mat-button matStepperNext class="next-btn" [disabled]="!userInfoForm.valid || !userLoginForm.valid"
+          (click)="register()">Concluir</button>
         </div>
       </form>
     </mat-step>

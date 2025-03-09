@@ -1,30 +1,31 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component } from '@angular/core';
-import { MatToolbar } from '@angular/material/toolbar';
+import { AfterViewInit, Component } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterOutlet } from '@angular/router';
 
 import { SessionInfoService } from './session-info.service';
 import { AppContext } from './shared/app-context';
+import { HealthyToolbarComponent } from './shared/healthy-toolbar/healthy-toolbar.component';
 
 @Component({
   selector: 'app-root',
   imports: [
     CommonModule,
     RouterOutlet,
-    MatToolbar,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+    HealthyToolbarComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
 export class AppComponent implements AfterViewInit {
 
-  showSpinner = true;
+  bootstrapping = true;
   error = false;
 
-  // private sessionInfo: SessionInfo;
-
-  constructor(private readonly changeDetectorRef: ChangeDetectorRef,
-              private readonly sessionInfoService: SessionInfoService,
+  constructor(private readonly sessionInfoService: SessionInfoService,
               private readonly app: AppContext) {
   }
 
@@ -33,19 +34,22 @@ export class AppComponent implements AfterViewInit {
   }
 
   bootstrap(): void {
-    this.error = false;
-    this.changeDetectorRef.detectChanges();
-
     this.sessionInfoService.get()
       .subscribe({
         next: sessionInfo => {
-          // this.sessionInfo = sessionInfo;
-          this.showSpinner = false;
+          if (sessionInfo.data.user && !localStorage.getItem('authenticated')) {
+            localStorage.setItem('authenticated', 'true');
+          }
+
+          if (!sessionInfo.data.user && localStorage.getItem('authenticated')) {
+            localStorage.removeItem('authenticated');
+          }
+
           this.app.setSessionInfo(sessionInfo);
+          this.bootstrapping = false;
         },
         error: () => {
           this.error = true;
-          this.changeDetectorRef.detectChanges();
         },
       });
   }

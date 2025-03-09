@@ -12,7 +12,7 @@ func initializeRoutes(router *gin.Engine) {
 	r := router.Group(basePath)
 	{
 		//Session
-		r.GET("/sessionInfo", middleware.RequireAuth, handler.ShowSessionInfoHandler)
+		r.GET("/sessionInfo", middleware.Auth, handler.ShowSessionInfoHandler)
 		//USER
 		r.GET("/user", middleware.RequireAuth, handler.ShowUserHandler)
 		r.DELETE("/user", middleware.RequireAuth, handler.DeleteUserHandler)

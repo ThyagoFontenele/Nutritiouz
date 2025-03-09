@@ -39,7 +39,7 @@ func CreateUserHandler(ctx *gin.Context) {
 		CreatedAt: time.Now().UTC(),
 	}
 
-	if date, err := time.Parse(time.DateOnly, request.BirthDate); err == nil {
+	if date, err := time.Parse(time.RFC3339, request.BirthDate); err == nil {
 		user.BirthDate = date
 	} else {
 		logger.Errorf("error parsing birthDate: %v", err.Error())
