@@ -18,6 +18,8 @@ func initializeRoutes(router *gin.Engine) {
 		r.DELETE("/user", middleware.RequireAuth, handler.DeleteUserHandler)
 		r.PUT("/user", middleware.RequireAuth, handler.UpdateUserHandler)
 		r.POST("/user", handler.CreateUserHandler)
+		//Workout
+		r.POST("/workout", middleware.RequireAuth, handler.CreateWorkoutHandler)
 		//Auth
 		r.POST("/auth/signIn", handler.LoginHandler)
 	}
