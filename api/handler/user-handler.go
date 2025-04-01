@@ -48,12 +48,12 @@ func CreateUserHandler(ctx *gin.Context) {
 	}
 
 	if err := db.Table(tables.User).Create(&user).Error; err != nil {
-		logger.Errorf("error creating user: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error creating user on database")
+		logger.Errorf("error creating: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error creating on database")
 		return
 	}
 
-	sendSuccess(ctx, "create-user", user.ToResponse())
+	sendSuccess(ctx, "create", user.ToResponse())
 }
 
 func ShowUserHandler(ctx *gin.Context) {
@@ -88,11 +88,11 @@ func DeleteUserHandler(ctx *gin.Context) {
 	}
 
 	if err := db.Table(tables.User).Delete(&user).Error; err != nil {
-		sendError(ctx, http.StatusInternalServerError, "error deleting user")
+		sendError(ctx, http.StatusInternalServerError, "error deleting")
 		return
 	}
 
-	sendSuccess(ctx, "delete-user", user.ToResponse())
+	sendSuccess(ctx, "delete", user.ToResponse())
 }
 
 func UpdateUserHandler(ctx *gin.Context) {
@@ -134,10 +134,10 @@ func UpdateUserHandler(ctx *gin.Context) {
 	persistedUser.Weight = user.Weight
 
 	if err := db.Table(tables.User).Save(&persistedUser).Error; err != nil {
-		logger.Errorf("error creating user: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error creating user on database")
+		logger.Errorf("error creating: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error creating on database")
 		return
 	}
 
-	sendSuccess(ctx, "update-user", persistedUser.ToResponse())
+	sendSuccess(ctx, "update", persistedUser.ToResponse())
 }

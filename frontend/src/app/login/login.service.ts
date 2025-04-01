@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { BaseApiUrl } from '../../env';
 import { Login } from './login.model';
 
 @Injectable({
@@ -15,6 +14,6 @@ export class LoginService {
   }
 
   signIn(login: Login): Observable<void> {
-    return this.httpClient.post<void>(`${BaseApiUrl}/auth/signIn`, login);
+    return this.httpClient.post<void>('api/auth/signIn', login);
   }
 }

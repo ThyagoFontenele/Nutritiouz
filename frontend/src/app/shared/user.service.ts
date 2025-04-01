@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { BaseApiUrl } from '../../env';
 import { User } from './user.model';
 
 @Injectable({
@@ -15,6 +14,6 @@ export class UserService {
   }
 
   register(user: User): Observable<void> {
-    return this.httpClient.post<void>(`${BaseApiUrl}/user`, user);
+    return this.httpClient.post<void>('api/user', user);
   }
 }
