@@ -2,7 +2,6 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, filter, Observable } from 'rxjs';
 
 import { SessionInfo } from '../session-info.model';
-import { DateUtils } from './date-utils';
 import { User } from './user.model';
 
 @Injectable({
@@ -17,7 +16,7 @@ export class AppContext {
     .pipe(filter(sessionInfo => !!sessionInfo));
 
   user?: User;
-  today?: Date;
+  today!: Date;
 
   private readonly sessionInfoSubject = new BehaviorSubject<SessionInfo>({} as SessionInfo);
   sessionInfo$: Observable<SessionInfo> = this.sessionInfoSubject.pipe(filter(sessionInfo => !!sessionInfo));
@@ -27,12 +26,11 @@ export class AppContext {
   }
 
   setSessionInfo(sessionInfo: SessionInfo): void {
-    this.today = DateUtils.getDateFromIsoDate(sessionInfo.today);
-    this.setUser(sessionInfo.user);
+    this.today = new Date(sessionInfo.data.today);
+    this.setUser(sessionInfo.data.user);
 
     AppContext.readySubject.next(sessionInfo);
     this.sessionInfoSubject.next(sessionInfo);
-
   }
 
   setUser(user: User): void {

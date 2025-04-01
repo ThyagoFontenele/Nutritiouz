@@ -20,13 +20,11 @@ export class AuthGuard implements CanActivate {
       .pipe(
         first(),
         map(() => {
-          if (this.app.user) {
+          if (localStorage.getItem('authenticated')) {
             return true;
           }
 
-          return this.router.createUrlTree(['/login'], {
-            queryParams: { returnUrl: location.pathname },
-          });
+          return this.router.createUrlTree(['']);
         }),
       );
   }

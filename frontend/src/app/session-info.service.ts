@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { BaseApiUrl } from '../variables';
 import { SessionInfo } from './session-info.model';
 
 @Injectable({
@@ -14,6 +13,6 @@ export class SessionInfoService {
   }
 
   get(): Observable<SessionInfo> {
-    return this.httpClient.get<SessionInfo>(`${BaseApiUrl}/sessionInfo`);
+    return this.httpClient.get<SessionInfo>('api/sessionInfo');
   }
 }
