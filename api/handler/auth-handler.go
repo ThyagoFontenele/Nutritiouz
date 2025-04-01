@@ -44,7 +44,7 @@ func LoginHandler(ctx *gin.Context) {
 	}
 
 	ctx.SetSameSite(http.SameSiteLaxMode)
-	ctx.SetCookie("Authorization", tokentString, 3600*24, "", "", false, true)
+	ctx.SetCookie("Authorization", tokentString, 3600*24, "/", "localhost", false, true)
 
 	sendSuccess(ctx, "login", "success")
 }

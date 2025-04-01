@@ -418,8 +418,7 @@
               [
                 "parent",
                 "sibling",
-                "index",
-                "/^(\\.|@app|@core|@admin|@document-management|@bot-management|core|shared|chatbot)/"
+                "index"
               ]
             ]
           }

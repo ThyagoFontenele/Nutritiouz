@@ -50,3 +50,39 @@ func RequireAuth(ctx *gin.Context) {
 		ctx.AbortWithStatus(http.StatusUnauthorized)
 	}
 }
+
+func Auth(ctx *gin.Context) {
+	tokenString, err := ctx.Cookie("Authorization")
+
+	if err != nil {
+		return
+	}
+
+	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+
+		// Don't forget to validate the alg is what you expect:
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("Unexpected signing method: %v", token.Header["alg"])
+		}
+
+		return []byte(os.Getenv("SECRET_KEY")), nil
+	})
+
+	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
+		if float64(time.Now().Unix()) > claims["exp"].(float64) {
+			ctx.AbortWithStatus(http.StatusUnauthorized)
+		}
+
+		var user schemas.User
+		db := config.GetDB()
+		db.Table(tables.User).First(&user, "id = ?", claims["sub"])
+
+		if user.ID == 0 {
+			return
+		}
+
+		ctx.Set("user", user.ToResponse())
+
+		ctx.Next()
+	}
+}

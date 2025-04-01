@@ -1,0 +1,61 @@
+<app-healthy-toolbar [backButton]="true"></app-healthy-toolbar>
+<div class="main-view">
+  <mat-stepper orientation="vertical" linear #stepper>
+    <mat-step [stepControl]="userInfoForm" label="Dados pessoais">
+      <form [formGroup]="userInfoForm">
+        <mat-form-field>
+          <mat-label>Nome</mat-label>
+          <input matInput formControlName="name">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Altura</mat-label>
+          <input matInput formControlName="height" placeholder="1.82">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Peso</mat-label>
+          <input matInput formControlName="weight" placeholder="83.5">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Data de nascimento</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="birthDate" (click)="picker.open()" [min]="minDate" [max]="maxDate">
+          <mat-hint>MM/DD/YYYY</mat-hint>
+          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+        <div class="step-actions">
+          <button mat-button matStepperNext class="next-btn">Avançar</button>
+        </div>
+      </form>
+    </mat-step>
+    <mat-step [stepControl]="userLoginForm" label="Dados de acesso">
+      <form [formGroup]="userLoginForm">
+        <mat-form-field>
+          <mat-label>Email</mat-label>
+          <input matInput formControlName="email">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Senha</mat-label>
+          <input matInput [type]="hide() ? 'password' : 'text'" formControlName="password"/>
+          <button
+            mat-icon-button
+            matSuffix
+            (click)="toggleHide($event)"
+            [attr.aria-label]="'Hide password'"
+            [attr.aria-pressed]="hide()"
+          >
+            <mat-icon>{{hide() ? 'visibility_off' : 'visibility'}}</mat-icon>
+          </button>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Confirme sua senha</mat-label>
+          <input matInput [type]="hide() ? 'password' : 'text'" formControlName="confirmPassword"/>
+        </mat-form-field>
+        <div class="step-actions">
+          <button mat-button matStepperPrevious>Dados Pessoais</button>
+          <button mat-button matStepperNext class="next-btn" [disabled]="!userInfoForm.valid || !userLoginForm.valid"
+          (click)="register()">Concluir</button>
+        </div>
+      </form>
+    </mat-step>
+  </mat-stepper>
+</div>

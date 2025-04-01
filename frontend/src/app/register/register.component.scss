@@ -1,0 +1,35 @@
+mat-stepper {
+  padding: 16px;
+  width: 900px;
+
+  form {
+    display: flex;
+    flex-direction: column;
+    margin-top: 20px;
+    height: 350px;
+  }
+
+  .step-actions {
+    display: flex;
+    margin-top: auto;
+
+    .next-btn {
+      margin-left: auto;
+    }
+  }
+}
+
+@media (max-width: 940px) {
+  mat-stepper {
+    width: 500px;
+  }
+}
+
+@media (max-width: 600px) {
+  mat-stepper {
+    width: 300px;
+    padding: 0;
+    background-color: #fff;
+  }
+
+}

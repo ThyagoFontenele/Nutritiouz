@@ -10,38 +10,43 @@ CREATE TABLE healthy.User (
     PRIMARY KEY (id)
 );
 
-CREATE TABLE healthy.TrainingDay (
+CREATE TABLE healthy.UserWorkout (
     id          int           NOT NULL AUTO_INCREMENT,
     title       nvarchar(99)  NOT NULL,
     description nvarchar(256) NULL,
-    series      nvarchar(99)  NOT NULL,
-    repetitions nvarchar(99)  NOT NULL,
+    sort        int           NOT NULL,
     created_by  int           NOT NULL,
     created_at  datetime      NOT NULL,
     PRIMARY KEY (id),
-    FOREIGN KEY (created_by) REFERENCES User(id)
+    FOREIGN KEY (created_by) REFERENCES User(id),
+    CONSTRAINT UC_Sort UNIQUE (sort)
 );
 
 CREATE TABLE healthy.Activity (
     id            int           NOT NULL AUTO_INCREMENT,
-    weight_record float         NULL,
     title         nvarchar(99)  NOT NULL,
     description   nvarchar(256) NOT NULL,
+    series        nvarchar(99)  NOT NULL,
+    repetitions   nvarchar(99)  NOT NULL,
+    video_url     nvarchar(256) NULL,
+    weight_record float         NULL,
     created_by    int           NOT NULL,
     created_at    datetime      NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (created_by) REFERENCES User(id)
 );
 
-CREATE TABLE healthy.TrainingDayActivities (
-    training_day_id int NOT NULL,
-    activity_id     int NOT NULL,
-    PRIMARY KEY (training_day_id, activity_id),
-    FOREIGN KEY (training_day_id) REFERENCES TrainingDay(id),
-    FOREIGN KEY (activity_id) REFERENCES Activity(id)
+CREATE TABLE healthy.WorkoutActivities (
+    workout_id  int NOT NULL,
+    activity_id int NOT NULL,
+    sort        int NOT NULL,
+    PRIMARY KEY (workout_id, activity_id),
+    FOREIGN KEY (workout_id) REFERENCES UserWorkout(id),
+    FOREIGN KEY (activity_id) REFERENCES Activity(id),
+    CONSTRAINT UC_WorkoutActivitySort UNIQUE (sort, workout_id)
 );
 
-CREATE TABLE healthy.SeirieHistory (
+CREATE TABLE healthy.SerieHistory (
     number      int           NOT NULL,
     activity_id int           NOT NULL,
     weight      float         NOT NULL,

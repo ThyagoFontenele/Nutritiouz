@@ -32,7 +32,10 @@
               }
             ],
             "styles": [
-              "src/styles.scss"
+              "@angular/material/prebuilt-themes/azure-blue.css",
+              "src/styles.scss",
+              "src/mat-styles.scss",
+              "src/_variables.scss"
             ],
             "scripts": []
           },
@@ -70,6 +73,9 @@
               "buildTarget": "healthy:build:development"
             }
           },
+          "options": {
+            "proxyConfig": "src/proxy.conf.json"
+          },
           "defaultConfiguration": "development"
         },
         "extract-i18n": {
@@ -91,7 +97,10 @@
               }
             ],
             "styles": [
-              "src/styles.scss"
+              "@angular/material/prebuilt-themes/azure-blue.css",
+              "src/styles.scss",
+              "src/mat-styles.scss",
+              "src/_variables.scss"
             ],
             "scripts": []
           }

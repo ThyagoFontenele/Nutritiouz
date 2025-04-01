@@ -9,7 +9,6 @@ import (
 func Initialize() {
 	// Initialize Router
 	router := gin.Default()
-
 	// Initialize Routes
 	initializeRoutes(router)
 

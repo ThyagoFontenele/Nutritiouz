@@ -17,7 +17,7 @@ func (r *SaveUserRequest) Validate() error {
 	if r.Email == "" {
 		return errParamIsRequired("email", "string")
 	}
-	if r.Password == "" || len(r.Password) > 6 {
+	if r.Password == "" || len(r.Password) < 6 {
 		return errParamIsRequired("password", "string")
 	}
 	if r.Height == 0 {
