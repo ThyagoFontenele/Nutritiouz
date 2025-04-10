@@ -2,6 +2,8 @@ package config
 
 import (
 	"database/sql"
+	"fmt"
+	"os"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -10,8 +12,13 @@ import (
 func InitializeDB() (*gorm.DB, error) {
 
 	// Create DB and connect
-	dsn := "Healthy:healthy123@tcp(localhost)/healthy?charset=utf8mb4&parseTime=True&loc=Local"
+	user := os.Getenv("DB_USER")
+	pass := os.Getenv("DB_PASS")
+	host := os.Getenv("DB_HOST")
+	name := os.Getenv("DB_NAME")
 
+	dsn := fmt.Sprintf("%s:%s@tcp(%s)/%s?charset=utf8mb4&parseTime=True&loc=Local", user, pass, host, name)
+	fmt.Println(dsn)
 	sqlDB, _ := sql.Open("mysql", dsn)
 	gormDB, err := gorm.Open(mysql.New(mysql.Config{
 		Conn: sqlDB,
