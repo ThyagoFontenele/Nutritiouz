@@ -1,12 +1,12 @@
 FROM golang:1.22.0
 
-WORKDIR /app
+WORKDIR /api
 
-COPY go.mod go.sum ./
+COPY api/go.mod api/go.sum ./
 
 RUN go mod download
 
-COPY . ./
+COPY api/ ./
 
 RUN CGO_ENABLED=0 GOOS=linux go build -o /docker-healthy
 

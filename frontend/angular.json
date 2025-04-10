@@ -70,11 +70,9 @@
               "buildTarget": "healthy:build:production"
             },
             "development": {
-              "buildTarget": "healthy:build:development"
+              "buildTarget": "healthy:build:development",
+              "proxyConfig": "src/proxy.conf.json"
             }
-          },
-          "options": {
-            "proxyConfig": "src/proxy.conf.json"
           },
           "defaultConfiguration": "development"
         },
