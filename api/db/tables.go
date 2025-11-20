@@ -1,5 +1,6 @@
 package tables
 
 const (
-	User = "User"
+	User     = "User"
+	UserFood = "UserFood"
 )

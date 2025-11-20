@@ -48,3 +48,27 @@ func LoginHandler(ctx *gin.Context) {
 
 	sendSuccess(ctx, "login", "success")
 }
+
+// func ConfirmEmailHandler(ctx *gin.Context) {
+// 	token := ctx.Query("token")
+
+// 	if token == "" {
+// 		sendError(ctx, http.StatusBadRequest, "token is required")
+// 		return
+// 	}
+
+// 	var confirmationToken schemas.EmailConfirmationToken
+
+// 	if err := db.Table("EmailConfirmationToken").Where("token = ? AND used = false AND expires_at > ?",
+// 		token,
+// 		time.Now().UTC()).First(&confirmationToken).Error; err != nil {
+// 		sendError(ctx, http.StatusNotFound, "invalid or expired token")
+// 		return
+// 	}
+
+// 	confirmationToken.Used = true
+// 	db.Table("EmailConfirmationToken").Save(&confirmationToken)
+// 	db.Table(tables.User).Where("id = ?", confirmationToken.UserID).Update("email_verified", true)
+
+// 	sendSuccess(ctx, "confirm-email", gin.H{"message": "Email confirmed successfully"})
+// }

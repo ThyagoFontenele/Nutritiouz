@@ -5,13 +5,16 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/joho/godotenv"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
 func InitializeDB() (*gorm.DB, error) {
-
-	// Create DB and connect
+	if err := godotenv.Load(); err != nil {
+		logger.Errorf(".env not found: %v", err)
+		return nil, err
+	}
 	user := os.Getenv("DB_USER")
 	pass := os.Getenv("DB_PASS")
 	host := os.Getenv("DB_HOST")

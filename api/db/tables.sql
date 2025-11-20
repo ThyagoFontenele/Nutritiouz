@@ -1,13 +1,15 @@
 CREATE TABLE healthy.User (
-    id         int           NOT NULL AUTO_INCREMENT,
-    name       nvarchar(256) NOT NULL,
-    email      nvarchar(256) NOT NULL,
-    password   nvarchar(256) NOT NULL,
-    height     float         NOT NULL,
-    weight     float         NOT NULL,
-    birth_date  datetime      NOT NULL,
-    created_at datetime      NOT NULL,
-    PRIMARY KEY (id)
+    id             int           NOT NULL AUTO_INCREMENT,
+    name           nvarchar(256) NOT NULL,
+    email          nvarchar(256) NOT NULL,
+    password       nvarchar(256) NOT NULL,
+    height         float         NOT NULL,
+    weight         float         NOT NULL,
+    birth_date     datetime      NOT NULL,
+    created_at     datetime      NOT NULL,
+    email_verified tinyint(1)    NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE KEY unique_email (email)
 );
 
 CREATE TABLE healthy.UserFood (
@@ -23,4 +25,16 @@ CREATE TABLE healthy.UserFood (
     created_at  datetime      NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES User(id)
+);
+
+CREATE TABLE healthy.EmailConfirmationToken (
+    id         int           NOT NULL AUTO_INCREMENT,
+    user_id    int           NOT NULL,
+    token      varchar(64)   NOT NULL,
+    expires_at datetime      NOT NULL,
+    used       tinyint(1)    NOT NULL DEFAULT 0,
+    created_at datetime      NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (user_id) REFERENCES User(id),
+    UNIQUE KEY unique_token (token)
 );
