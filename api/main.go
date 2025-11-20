@@ -11,13 +11,21 @@ var (
 
 func main() {
 	logger = config.GetLogger("main")
-	// Initialize Configs
+
 	err := config.Init()
 	if err != nil {
 		logger.Errorf("config initialization err: %v", err)
 		return
 	}
 
-	// Initialize Router
+	// err = queue.InitializeRabbitMQ()
+	// if err != nil {
+	// 	logger.Errorf("rabbitmq initialization err: %v", err)
+	// 	return
+	// }
+	// defer queue.Close()
+
+	// queue.StartEmailConsumer()
+
 	router.Initialize()
 }

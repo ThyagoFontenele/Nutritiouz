@@ -22,6 +22,13 @@ func CreateUserHandler(ctx *gin.Context) {
 		return
 	}
 
+	var existingUser schemas.User
+
+	if err := db.Table(tables.User).Where("email = ?", request.Email).First(&existingUser).Error; err == nil {
+		sendError(ctx, http.StatusBadRequest, "this email already registered")
+		return
+	}
+
 	hash, cryptErr := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
 
 	if cryptErr != nil {
