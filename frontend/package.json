@@ -25,11 +25,11 @@
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
-    "@angular-eslint/builder": "19.0.2",
-    "@angular-eslint/eslint-plugin": "19.0.2",
-    "@angular-eslint/eslint-plugin-template": "19.0.2",
-    "@angular-eslint/schematics": "19.0.2",
-    "@angular-eslint/template-parser": "19.0.2",
+    "@angular-eslint/builder": "20.6.0",
+    "@angular-eslint/eslint-plugin": "20.6.0",
+    "@angular-eslint/eslint-plugin-template": "20.6.0",
+    "@angular-eslint/schematics": "20.6.0",
+    "@angular-eslint/template-parser": "20.6.0",
     "@importantimport/material-color-utilities": "^0.2.1-alpha.0",
     "@stylistic/eslint-plugin": "^3.0.1",
     "@types/lodash-es": "^4.17.6",
@@ -38,8 +38,8 @@
     "@types/sanitize-html": "^1.27.2",
     "@types/vimeo__player": "^2.16.2",
     "@types/ws": "<8.5.5",
-    "@typescript-eslint/eslint-plugin": "8.22.0",
-    "@typescript-eslint/parser": "8.22.0",
+    "@typescript-eslint/eslint-plugin": "^8.33.1",
+    "@typescript-eslint/parser": "^8.33.1",
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-import-helpers": "^2.0.1",
     "eslint-plugin-jsdoc": "^50.6.3",
@@ -50,8 +50,8 @@
     "@angular/cli": "^19.2.0",
     "@angular/compiler-cli": "^20.3.13",
     "@types/jasmine": "~5.1.0",
-    "angular-eslint": "19.1.0",
-    "eslint": "^9.20.0",
+    "angular-eslint": "20.6.0",
+    "eslint": "^9.28.0",
     "jasmine-core": "~5.6.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",
@@ -59,6 +59,6 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
     "typescript": "~5.9.3",
-    "typescript-eslint": "8.23.0"
+    "typescript-eslint": "^8.33.1"
   }
 }
