@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +15,6 @@ import { LoginService } from './login.service';
 @Component({
   selector: 'app-login',
   imports: [
-    CommonModule,
     RouterLink,
     ReactiveFormsModule,
     MatFormField,
@@ -24,8 +23,8 @@ import { LoginService } from './login.service';
     MatIconModule,
     MatCardModule,
     MatButtonModule,
-    HealthyToolbarComponent,
-  ],
+    HealthyToolbarComponent
+],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,7 +21,6 @@ import { UserLoginForm } from './user-login-form.model';
   selector: 'app-register',
   providers: [provideNativeDateAdapter()],
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormField,
     MatInputModule,
@@ -30,8 +29,8 @@ import { UserLoginForm } from './user-login-form.model';
     MatButtonModule,
     MatDatepickerModule,
     MatStepperModule,
-    HealthyToolbarComponent,
-  ],
+    HealthyToolbarComponent
+],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

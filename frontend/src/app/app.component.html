@@ -1,17 +1,21 @@
-<div *ngIf="bootstrapping || error">
-  <app-healthy-toolbar></app-healthy-toolbar>
-  <ng-container *ngIf="bootstrapping">
-    <div class="main-view" style="margin-top: 40%;">
-      <mat-spinner></mat-spinner>
-    </div>
-  </ng-container>
-  <ng-container *ngIf="error">
-    <div class="main-view mt-4">
-      <div class="mat-title-large">Algo deu errado</div>
-      <button mat-button (click)="bootstrap()">Tente novamente</button>
-    </div>
-  </ng-container>
-</div>
-<div *ngIf="!bootstrapping">
-  <router-outlet></router-outlet>
-</div>
+@if (bootstrapping || error) {
+  <div>
+    <app-healthy-toolbar></app-healthy-toolbar>
+    @if (bootstrapping) {
+      <div class="main-view" style="margin-top: 40%;">
+        <mat-spinner></mat-spinner>
+      </div>
+    }
+    @if (error) {
+      <div class="main-view mt-4">
+        <div class="mat-title-large">Algo deu errado</div>
+        <button mat-button (click)="bootstrap()">Tente novamente</button>
+      </div>
+    }
+  </div>
+}
+@if (!bootstrapping) {
+  <div>
+    <router-outlet></router-outlet>
+  </div>
+}
