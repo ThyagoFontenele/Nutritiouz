@@ -1,6 +1,8 @@
 <mat-toolbar class="mat-primary-container">
-  <button *ngIf="backButton" mat-icon-button routerLink="..">
-    <mat-icon>arrow_back</mat-icon>
-  </button>
+  @if (backButton) {
+    <button mat-icon-button routerLink="..">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+  }
   <span>{{title}}</span>
 </mat-toolbar>

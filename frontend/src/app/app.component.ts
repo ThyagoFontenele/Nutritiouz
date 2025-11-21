@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { AfterViewInit, Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -11,12 +11,11 @@ import { HealthyToolbarComponent } from './shared/healthy-toolbar/healthy-toolba
 @Component({
   selector: 'app-root',
   imports: [
-    CommonModule,
     RouterOutlet,
     MatButtonModule,
     MatProgressSpinnerModule,
-    HealthyToolbarComponent,
-  ],
+    HealthyToolbarComponent
+],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
