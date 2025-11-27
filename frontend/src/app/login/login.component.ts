@@ -1,5 +1,4 @@
-
-import { Component, signal } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -30,12 +29,14 @@ import { LoginService } from './login.service';
 })
 export class LoginComponent {
 
+  readonly #loginService = inject(LoginService);
+  readonly #snackbar = inject(MatSnackBar);
+  readonly #router = inject(Router);
+
   hide = signal(true);
   form: FormGroup;
 
-  constructor(private readonly loginService: LoginService,
-              private readonly snackbar: MatSnackBar,
-              private readonly router: Router) {
+  constructor() {
     this.form = new FormGroup({
       email: new FormControl('', [Validators.required, Validators.email]),
       password: new FormControl('', [Validators.required]),
@@ -43,14 +44,14 @@ export class LoginComponent {
   }
 
   signIn(): void {
-    this.loginService.signIn(this.form.value)
+    this.#loginService.signIn(this.form.value)
       .subscribe({
         next: () => {
           localStorage.setItem('authenticated', 'true');
-          this.router.navigate(['/home']);
+          this.#router.navigate(['/home']);
         },
         error: () => {
-          this.snackbar.open('Senha e/ou email inválidos');
+          this.#snackbar.open('Senha e/ou email inválidos');
         },
       });
   }
