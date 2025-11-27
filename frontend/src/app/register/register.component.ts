@@ -1,5 +1,4 @@
-
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -20,6 +19,9 @@ import { UserLoginForm } from './user-login-form.model';
 @Component({
   selector: 'app-register',
   providers: [provideNativeDateAdapter()],
+  templateUrl: './register.component.html',
+  styleUrl: './register.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
     MatFormField,
@@ -30,12 +32,15 @@ import { UserLoginForm } from './user-login-form.model';
     MatDatepickerModule,
     MatStepperModule,
     HealthyToolbarComponent
-],
-  templateUrl: './register.component.html',
-  styleUrl: './register.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  ],
 })
 export class RegisterComponent {
+
+  readonly #formBuilder = inject(FormBuilder);
+  readonly #router = inject(Router);
+  readonly #snackbar = inject(MatSnackBar);
+  readonly #userService = inject(UserService);
+  readonly #app = inject(AppContext);
 
   hide = signal(true);
   maxDate: Date;
@@ -44,23 +49,19 @@ export class RegisterComponent {
   userInfoForm: FormGroup;
   userLoginForm: FormGroup<UserLoginForm>;
 
-  constructor(private readonly formBuilder: FormBuilder,
-              private readonly router: Router,
-              private readonly snackbar: MatSnackBar,
-              private readonly userService: UserService,
-              private readonly app: AppContext) {
+  constructor() {
 
-    this.maxDate = new Date(this.app.today.getFullYear() - 14, this.app.today.getMonth(), this.app.today.getDate());
-    this.minDate = new Date(this.app.today.getFullYear() - 100, 1, 1);
+    this.maxDate = new Date(this.#app.today.getFullYear() - 14, this.#app.today.getMonth(), this.#app.today.getDate());
+    this.minDate = new Date(this.#app.today.getFullYear() - 100, 1, 1);
 
-    this.userInfoForm = this.formBuilder.group({
+    this.userInfoForm = this.#formBuilder.group({
       name: new FormControl('', [Validators.required]),
       height: new FormControl(null, [Validators.required]),
       weight: new FormControl(null, [Validators.required]),
       birthDate: new FormControl(null, [Validators.required]),
     });
 
-    this.userLoginForm = this.formBuilder.group<UserLoginForm>({
+    this.userLoginForm = this.#formBuilder.group<UserLoginForm>({
       email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
       password: new FormControl('', {
         nonNullable: true,
@@ -109,14 +110,14 @@ export class RegisterComponent {
       password: this.userLoginForm.value.password,
     };
 
-    this.userService.register(user)
+    this.#userService.register(user)
       .subscribe({
         next: () => {
-          this.snackbar.open('Registrado com sucesso');
-          this.router.navigate(['../']);
+          this.#snackbar.open('Registrado com sucesso');
+          this.#router.navigate(['../']);
         },
         error: () => {
-          this.snackbar.open('Algo deu errado');
+          this.#snackbar.open('Algo deu errado');
         },
       });
   }

@@ -1,31 +1,24 @@
-import { Injectable } from '@angular/core';
-import { CanActivate, Router, UrlTree } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { Observable } from 'rxjs';
 import { first, map } from 'rxjs/operators';
 
 import { AppContext } from '../shared/app-context';
 
-@Injectable({
-  providedIn: 'root',
-})
-export class LoginGuard implements CanActivate {
-  constructor(private readonly router: Router,
-              private readonly app: AppContext) {
+export const loginGuard: CanActivateFn = (): Observable<boolean | UrlTree> => {
+  const router = inject(Router);
+  const app = inject(AppContext);
 
-  }
+  return app
+    .sessionInfo$
+    .pipe(
+      first(),
+      map(() => {
+        if (localStorage.getItem('authenticated')) {
+          return router.createUrlTree(['/home']);
+        }
 
-  canActivate(): Observable<boolean | UrlTree> {
-    return this.app
-      .sessionInfo$
-      .pipe(
-        first(),
-        map(() => {
-          if (localStorage.getItem('authenticated')) {
-            return this.router.createUrlTree(['/home']);
-          }
-
-          return true;
-        }),
-      );
-  }
-}
+        return true;
+      }),
+    );
+};

@@ -1,5 +1,5 @@
 
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -18,7 +18,7 @@ import { RouterLink } from '@angular/router';
 })
 export class HealthyToolbarComponent {
 
-  @Input() backButton = false;
+  backButton = input(false);
 
   title = 'Healthy';
 }
