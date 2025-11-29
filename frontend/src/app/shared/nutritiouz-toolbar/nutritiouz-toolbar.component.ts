@@ -6,19 +6,19 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink } from '@angular/router';
 
 @Component({
-  selector: 'app-healthy-toolbar',
+  selector: 'app-nutritiouz-toolbar',
   imports: [
     RouterLink,
     MatToolbarModule,
     MatIconModule,
     MatButtonModule
 ],
-  templateUrl: './healthy-toolbar.component.html',
-  styleUrl: './healthy-toolbar.component.scss',
+  templateUrl: './nutritiouz-toolbar.component.html',
+  styleUrl: './nutritiouz-toolbar.component.scss',
 })
-export class HealthyToolbarComponent {
+export class NutritiouzToolbarComponent {
 
   backButton = input(false);
 
-  title = 'Healthy';
+  title = 'Nutritiouz';
 }

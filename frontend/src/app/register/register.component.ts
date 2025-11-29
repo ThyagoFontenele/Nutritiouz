@@ -11,7 +11,7 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { Router } from '@angular/router';
 
 import { AppContext } from '../shared/app-context';
-import { HealthyToolbarComponent } from '../shared/healthy-toolbar/healthy-toolbar.component';
+import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { User } from '../shared/user.model';
 import { UserService } from '../shared/user.service';
 import { UserLoginForm } from './user-login-form.model';
@@ -31,7 +31,7 @@ import { UserLoginForm } from './user-login-form.model';
     MatButtonModule,
     MatDatepickerModule,
     MatStepperModule,
-    HealthyToolbarComponent
+    NutritiouzToolbarComponent
   ],
 })
 export class RegisterComponent {

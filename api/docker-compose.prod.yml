@@ -1,7 +1,7 @@
-name: healthy-prod
+name: nutritiouz-prod
 services:
   api:
-    container_name: healthy_api
+    container_name: nutritiouz_api
     build:
       context: .
       dockerfile: Dockerfile
@@ -9,7 +9,6 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - SECRET_KEY=${SECRET_KEY}
       - DB_HOST=${DB_HOST}
       - DB_PORT=${DB_PORT:-3306}
       - DB_USER=${DB_USER}
@@ -17,8 +16,8 @@ services:
       - DB_NAME=${DB_NAME}
       - JWT_SECRET=${JWT_SECRET}
     networks:
-      - healthy-network
+      - nutritiouz-network
 
 networks:
-  healthy-network:
+  nutritiouz-network:
     driver: bridge

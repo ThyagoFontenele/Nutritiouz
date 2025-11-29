@@ -1,4 +1,4 @@
-CREATE TABLE healthy.User (
+CREATE TABLE nutritiouz.User (
     id             int           NOT NULL AUTO_INCREMENT,
     name           nvarchar(256) NOT NULL,
     email          nvarchar(256) NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE healthy.User (
     UNIQUE KEY unique_email (email)
 );
 
-CREATE TABLE healthy.UserFood (
+CREATE TABLE nutritiouz.UserFood (
     id          int           NOT NULL AUTO_INCREMENT,
     title       nvarchar(99)  NOT NULL,
     description nvarchar(256) NULL,
@@ -27,7 +27,7 @@ CREATE TABLE healthy.UserFood (
     FOREIGN KEY (user_id) REFERENCES User(id)
 );
 
-CREATE TABLE healthy.EmailConfirmationToken (
+CREATE TABLE nutritiouz.EmailConfirmationToken (
     id         int           NOT NULL AUTO_INCREMENT,
     user_id    int           NOT NULL,
     token      varchar(64)   NOT NULL,

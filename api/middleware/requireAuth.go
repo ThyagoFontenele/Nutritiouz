@@ -6,9 +6,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/ThyagoFontenele/Healthy/config"
-	tables "github.com/ThyagoFontenele/Healthy/db"
-	"github.com/ThyagoFontenele/Healthy/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/config"
+	tables "github.com/ThyagoFontenele/Nutritiouz/db"
+	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
 )
@@ -65,7 +65,7 @@ func Auth(ctx *gin.Context) {
 			return nil, fmt.Errorf("Unexpected signing method: %v", token.Header["alg"])
 		}
 
-		return []byte(os.Getenv("SECRET_KEY")), nil
+		return []byte(os.Getenv("JWT_SECRET")), nil
 	})
 
 	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {

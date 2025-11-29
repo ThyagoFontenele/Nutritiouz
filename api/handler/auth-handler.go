@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
-	tables "github.com/ThyagoFontenele/Healthy/db"
-	"github.com/ThyagoFontenele/Healthy/schemas"
+	tables "github.com/ThyagoFontenele/Nutritiouz/db"
+	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"

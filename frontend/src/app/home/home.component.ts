@@ -1,12 +1,12 @@
 
 import { Component } from '@angular/core';
 
-import { HealthyToolbarComponent } from '../shared/healthy-toolbar/healthy-toolbar.component';
+import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 
 @Component({
   selector: 'app-home',
   imports: [
-    HealthyToolbarComponent
+    NutritiouzToolbarComponent
 ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',

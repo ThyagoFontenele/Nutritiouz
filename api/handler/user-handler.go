@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"time"
 
-	tables "github.com/ThyagoFontenele/Healthy/db"
-	"github.com/ThyagoFontenele/Healthy/schemas"
-	"github.com/ThyagoFontenele/Healthy/validators"
+	tables "github.com/ThyagoFontenele/Nutritiouz/db"
+	"github.com/ThyagoFontenele/Nutritiouz/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/validators"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )

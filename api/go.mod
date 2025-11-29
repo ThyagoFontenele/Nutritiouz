@@ -1,4 +1,4 @@
-module github.com/ThyagoFontenele/Healthy
+module github.com/ThyagoFontenele/Nutritiouz
 
 go 1.23.0
 
