@@ -8,9 +8,9 @@ RUN go mod download
 
 COPY api/ ./
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /docker-healthy
+RUN CGO_ENABLED=0 GOOS=linux go build -o /docker-nutritiouz
 
 EXPOSE 8080
 
 
-CMD ["/docker-healthy"]
+CMD ["/docker-nutritiouz"]

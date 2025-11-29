@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/ThyagoFontenele/Healthy/config"
-	"github.com/ThyagoFontenele/Healthy/router"
+	"github.com/ThyagoFontenele/Nutritiouz/config"
+	"github.com/ThyagoFontenele/Nutritiouz/router"
 )
 
 var (

@@ -1,8 +1,8 @@
 package router
 
 import (
-	"github.com/ThyagoFontenele/Healthy/handler"
-	"github.com/ThyagoFontenele/Healthy/middleware"
+	"github.com/ThyagoFontenele/Nutritiouz/handler"
+	"github.com/ThyagoFontenele/Nutritiouz/middleware"
 	"github.com/gin-gonic/gin"
 )
 

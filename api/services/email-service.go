@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ThyagoFontenele/Healthy/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"gopkg.in/gomail.v2"
 )
 

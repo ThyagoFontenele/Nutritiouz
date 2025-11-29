@@ -5,13 +5,15 @@ import { RouterOutlet } from '@angular/router';
 
 import { SessionInfoService } from './session-info.service';
 import { AppContext } from './shared/app-context';
+import { NutritiouzToolbarComponent } from './shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 
 @Component({
   selector: 'app-root',
   imports: [
     RouterOutlet,
     MatButtonModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    NutritiouzToolbarComponent
 ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

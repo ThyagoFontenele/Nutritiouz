@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "healthy": {
+    "nutritiouz": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -17,7 +17,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/healthy",
+            "outputPath": "dist/nutritiouz",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -73,10 +73,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "healthy:build:production"
+              "buildTarget": "nutritiouz:build:production"
             },
             "development": {
-              "buildTarget": "healthy:build:development",
+              "buildTarget": "nutritiouz:build:development",
               "proxyConfig": "src/proxy.conf.json"
             }
           },

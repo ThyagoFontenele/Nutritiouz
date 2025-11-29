@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
-import { HealthyToolbarComponent } from '../shared/healthy-toolbar/healthy-toolbar.component';
+import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { LoginService } from './login.service';
 
 @Component({
@@ -22,7 +22,7 @@ import { LoginService } from './login.service';
     MatIconModule,
     MatCardModule,
     MatButtonModule,
-    HealthyToolbarComponent
+    NutritiouzToolbarComponent
 ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',

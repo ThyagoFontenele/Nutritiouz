@@ -1,7 +1,7 @@
-name: healthy
+name: nutritiouz
 services:
   db:
-    container_name: healthy_db
+    container_name: nutritiouz_db
     image: mysql:8.0.35
     environment:
       - MYSQL_DATABASE=${DB_NAME}
