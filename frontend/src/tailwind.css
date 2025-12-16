@@ -1,0 +1,9 @@
+@import "tailwindcss/utilities";
+
+@theme {
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 840px;
+  --breakpoint-lg: 1200px;
+  --breakpoint-xl: 1600px;
+  --breakpoint-2xl: initial;
+}
