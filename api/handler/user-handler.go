@@ -38,12 +38,14 @@ func CreateUserHandler(ctx *gin.Context) {
 	}
 
 	user := schemas.User{
-		Name:      request.Name,
-		Email:     request.Email,
-		Password:  string(hash),
-		Height:    request.Height,
-		Weight:    request.Weight,
-		CreatedAt: time.Now().UTC(),
+		Name:        request.Name,
+		Email:       request.Email,
+		Password:    string(hash),
+		Height:      request.Height,
+		Weight:      request.Weight,
+		Description: request.Description,
+		Allergies:   request.Allergies,
+		CreatedAt:   time.Now().UTC(),
 	}
 
 	if date, err := time.Parse(time.RFC3339, request.BirthDate); err == nil {
