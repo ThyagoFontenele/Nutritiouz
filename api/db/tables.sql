@@ -10,15 +10,15 @@ CREATE TABLE nutritiouz.User (
     diet_preferences nvarchar(999) NULL,
     birth_date       datetime      NOT NULL,
     created_at       datetime      NOT NULL,
-    email_verified   tinyint(1)    NOT NULL DEFAULT 1,
+    email_verified   tinyint(1)    NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
     UNIQUE KEY unique_email (email)
 );
 
 CREATE TABLE nutritiouz.UserFood (
     id          int           NOT NULL AUTO_INCREMENT,
-    name        nvarchar(99)  NOT NULL,
-    description nvarchar(256) NULL,
+    name        nvarchar(256) NOT NULL,
+    weight      int           NOT NULL,
     calories    int           NOT NULL,
     protein     int           NOT NULL,
     carbs       int           NOT NULL,
