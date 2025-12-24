@@ -20,5 +20,7 @@ func initializeRoutes(router *gin.Engine) {
 		r.DELETE("/user", middleware.RequireAuth, handler.DeleteUserHandler)
 		r.PUT("/user", middleware.RequireAuth, handler.UpdateUserHandler)
 		r.POST("/user", handler.CreateUserHandler)
+		//Nutri-Chat
+		r.POST("/ai/food/substitution", middleware.RequireAuth, handler.SubstitutionHandler)
 	}
 }

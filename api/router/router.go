@@ -8,9 +8,7 @@ import (
 )
 
 func Initialize() {
-	// Initialize Router
 	router := gin.Default()
-	// Initialize Routes
 
 	router.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{os.Getenv("FRONTEND_ORIGIN")}, // ex: https://app.seudominio.com

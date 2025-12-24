@@ -15,9 +15,3 @@ services:
       - DB_PASS=${DB_PASS}
       - DB_NAME=${DB_NAME}
       - JWT_SECRET=${JWT_SECRET}
-    networks:
-      - nutritiouz-network
-
-networks:
-  nutritiouz-network:
-    driver: bridge
