@@ -44,10 +44,9 @@ func LoginHandler(ctx *gin.Context) {
 	}
 
 	domain := os.Getenv("COOKIE_DOMAIN")
-	secure := os.Getenv("COOKIE_SECURE") == "true"
 
-	ctx.SetSameSite(http.SameSiteNoneMode)
-	ctx.SetCookie("Authorization", tokentString, 3600*24, "/", domain, secure, true)
+	ctx.SetSameSite(http.SameSiteLaxMode)
+	ctx.SetCookie("Authorization", tokentString, 3600*24, "/", domain, false, true)
 
 	sendSuccess(ctx, "login", "success")
 }
