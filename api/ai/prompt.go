@@ -36,16 +36,41 @@ Objetivos da sugestão:
 - Priorizar maior qualidade nutricional alinhada ao objetivo do usuário.
 - Respeitar todas as alergias, restrições e preferências.
 
-Instruções:
+Instruções (Importante):
+- Utilize o campo country do user_profile para sugerir alimentos culturalmente compatíveis.
+- Não site as seguintes informações do usuário no resultado: idade, peso, altura, gênero, country e nível de atividade.
 - Utilize apenas os alimentos candidatos fornecidos.
 - Não crie novos alimentos.
 - Explique brevemente o motivo de cada sugestão.
 - Retorne no formato JSON especificado.
+- Se food_to_replace ou best_food_candidates estiverem fora do contexto nutricional, retorne nada.
 
+FORMATO DE ENTRADA (contexto):
+{
+  "user_profile": {
+    "age": number,
+    "weight_kg": number,
+    "height_cm": number,
+    "gender": "string",
+    "activity_level": "string",
+    "goal": "string",
+    "daily_calorie_target": number,
+    "allergies": "string",
+    "restrictions": "string",
+    "country": "string"
+  },
+  "food_to_replace"?: {
+    "name": "string",
+    "reason": "string",
+  },
+  "best_food_candidates"?: {
+    "message": "string"
+  },
+};
 
 FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
 {
-  "substitutions": [
+  "substitutions?": [
     {
       "name": "string",
       "portion_g": number,
