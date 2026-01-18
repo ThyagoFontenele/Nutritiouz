@@ -4,6 +4,7 @@ import { LoginComponent } from './login/login.component';
 import { RegisterComponent } from './register/register.component';
 import { loginGuard } from './guards/login.guard';
 import { authGuard } from './guards/auth.guard';
+import { UserFoodFormComponent } from './user-food/user-food-form/user-food-form.component';
 
 export const routes: Routes = [
   {
@@ -20,6 +21,10 @@ export const routes: Routes = [
     path: 'home',
     component: HomeComponent,
     canActivate: [authGuard],
+  },
+    {
+    path: 'user-food/new',
+    component: UserFoodFormComponent
   },
   {
     path: '**',
