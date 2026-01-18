@@ -1,0 +1,76 @@
+.daily-summary {
+  display: flex;
+  justify-content: center;
+  margin: 30px auto;
+}
+
+.meals-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 16px;
+
+  h2 {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .no-meals {
+    text-align: center;
+    color: #666;
+    margin: 40px 0;
+  }
+}
+
+.meal-card {
+  margin-bottom: 16px;
+  padding: 16px;
+
+  .meal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+
+    .meal-name {
+      margin: 0;
+      font-weight: 500;
+    }
+
+    .meal-calories {
+      color: var(--mat-sys-primary);
+      font-weight: 600;
+    }
+  }
+
+  .meal-info {
+    display: flex;
+    gap: 16px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+
+  .meal-macros {
+    display: flex;
+    gap: 16px;
+    color: #666;
+  }
+}
+
+@media (max-width: 600px) {
+  .meals-container {
+    padding: 0 8px;
+  }
+
+  .meal-card {
+    .meal-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .meal-macros {
+      flex-direction: column;
+      gap: 4px;
+    }
+  }
+}

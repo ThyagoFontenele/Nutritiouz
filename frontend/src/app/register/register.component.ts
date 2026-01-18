@@ -12,7 +12,7 @@ import { Router } from '@angular/router';
 
 import { AppContext } from '../shared/app-context';
 import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
-import { User } from '../shared/user.model';
+import { User } from '../shared/user';
 import { UserService } from '../shared/user.service';
 import { UserLoginForm } from './user-login-form.model';
 

@@ -1,0 +1,42 @@
+.custom-spinner-container {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinner-svg {
+  transform: rotate(-90deg); // Começa do topo
+}
+
+.spinner-track {
+  opacity: 0.3;
+}
+
+.spinner-progress {
+  transition: stroke-dashoffset 0.5s ease;
+  stroke-linecap: round;
+}
+
+.spinner-content {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.spinner-label {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #333;
+  line-height: 1.2;
+}
+
+.spinner-subtitle {
+  font-size: 0.875rem;
+  color: #666;
+  margin-top: 4px;
+}
