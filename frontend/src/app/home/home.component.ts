@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatButton, MatFabButton } from '@angular/material/button';
+import { MatFabButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
@@ -9,19 +9,19 @@ import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutriti
 import { CustomSpinnerComponent } from '../shared/custom-spinner/custom-spinner.component';
 import { UserFoodService } from '../shared/user-food.service';
 import { UserFood } from '../shared/user-food';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-home',
-  standalone: true,
   imports: [
     CommonModule,
     NutritiouzToolbarComponent,
-    MatButton,
     MatFabButton,
     MatIcon,
     CustomSpinnerComponent,
     MatCardModule,
-    MatDividerModule
+    MatDividerModule,
+    RouterLink
   ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
