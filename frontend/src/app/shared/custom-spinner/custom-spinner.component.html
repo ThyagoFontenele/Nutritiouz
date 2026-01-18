@@ -1,0 +1,33 @@
+<div class="custom-spinner-container">
+  <svg [attr.width]="size()" [attr.height]="size()" [attr.viewBox]="viewBox()" class="spinner-svg">
+    <!-- Círculo de fundo (track) -->
+    <circle
+      [attr.cx]="center()"
+      [attr.cy]="center()"
+      [attr.r]="radius()"
+      [attr.stroke]="trackColor()"
+      [attr.stroke-width]="strokeWidth()"
+      fill="none"
+      class="spinner-track"
+    />
+    
+    <!-- Círculo de progresso -->
+    <circle
+      [attr.cx]="center()"
+      [attr.cy]="center()"
+      [attr.r]="radius()"
+      [attr.stroke]="progressColor()"
+      [attr.stroke-width]="strokeWidth()"
+      [attr.stroke-dasharray]="circumference()"
+      [attr.stroke-dashoffset]="strokeDashoffset()"
+      fill="none"
+      class="spinner-progress"
+    />
+  </svg>
+  
+  <!-- Texto central -->
+  <div class="spinner-content">
+    <div class="spinner-label">{{ label() }}</div>
+    <div class="spinner-subtitle">{{ subtitle() }}</div>
+  </div>
+</div>

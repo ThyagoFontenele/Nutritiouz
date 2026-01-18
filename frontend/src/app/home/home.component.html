@@ -9,3 +9,40 @@
     Chat IA
   </a>
 </div>
+<div class="daily-summary">
+  <app-custom-spinner
+    [value]="totalCalories"
+    [max]="dailyTarget"
+    [size]="150"
+    [strokeWidth]="12"
+  ></app-custom-spinner>
+</div>
+
+<div class="meals-container">
+  <h2 class="mat-title-large">Refeições do dia</h2>
+  
+  @if (meals.length === 0) {
+    <p class="no-meals mat-body-medium">Nenhuma refeição registrada ainda</p>
+  }
+  
+  @for (meal of meals; track meal.id) {
+    <mat-card class="meal-card">
+      <mat-card-content>
+        <div class="meal-header">
+          <h3 class="meal-name mat-title-medium">{{ meal.name }}</h3>
+          <span class="meal-calories mat-body-large">{{ meal.calories }} kcal</span>
+        </div>
+        <div class="meal-info">
+          <span class="mat-body-small">{{ formatDate(meal.createdAt) }}</span>
+          <span class="mat-body-small">{{ formatTime(meal.createdAt) }}</span>
+        </div>
+        <mat-divider class="mt-2 mb-2"></mat-divider>
+        <div class="meal-macros">
+          <span class="mat-body-small">Proteína: {{ meal.protein }}g</span>
+          <span class="mat-body-small">Carboidratos: {{ meal.carbs }}g</span>
+          <span class="mat-body-small">Gorduras: {{ meal.fats }}g</span>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>
