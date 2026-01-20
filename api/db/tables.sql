@@ -1,16 +1,17 @@
 CREATE TABLE nutritiouz.User (
-    id               int           NOT NULL AUTO_INCREMENT,
-    name             nvarchar(256) NOT NULL,
-    email            nvarchar(256) NOT NULL,
-    password         nvarchar(256) NOT NULL,
-    height           float         NOT NULL,
-    weight           float         NOT NULL,
-    description      nvarchar(999) NULL,
-    allergies        nvarchar(999) NULL,
-    diet_preferences nvarchar(999) NULL,
-    birth_date       datetime      NOT NULL,
-    created_at       datetime      NOT NULL,
-    email_verified   tinyint(1)    NOT NULL DEFAULT 0,
+    id             int           NOT NULL AUTO_INCREMENT,
+    name           nvarchar(256) NOT NULL,
+    email          nvarchar(256) NOT NULL,
+    password       nvarchar(256) NOT NULL,
+    height         int           NOT NULL,
+    weight         int           NOT NULL,
+    gender         tinyint       NOT NULL,
+    description    nvarchar(999) NULL,
+    allergies      nvarchar(999) NULL,
+    preferences    nvarchar(999) NULL,
+    country        nvarchar(99)  NOT NULL,
+    birth_date     datetime      NOT NULL,
+    created_at     datetime      NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY unique_email (email)
 );
@@ -23,21 +24,39 @@ CREATE TABLE nutritiouz.UserFood (
     protein     int           NOT NULL,
     carbs       int           NOT NULL,
     fats        int           NOT NULL,
-    sort        int           NOT NULL,
-    user_id     int           NOT NULL,
+    by_ai       tinyint(1)    NOT NULL DEFAULT 0,
+    created_by  int           NOT NULL,
     created_at  datetime      NOT NULL,
     PRIMARY KEY (id),
-    FOREIGN KEY (user_id) REFERENCES User(id)
+    FOREIGN KEY (created_by) REFERENCES User(id) ON DELETE CASCADE,
+    INDEX idx_created_by (created_by)
 );
 
-CREATE TABLE nutritiouz.EmailConfirmationToken (
-    id         int           NOT NULL AUTO_INCREMENT,
-    user_id    int           NOT NULL,
-    token      varchar(64)   NOT NULL,
-    expires_at datetime      NOT NULL,
-    used       tinyint(1)    NOT NULL DEFAULT 0,
-    created_at datetime      NOT NULL,
+CREATE TABLE nutritiouz.UserDayMeal (
+    id          int           NOT NULL AUTO_INCREMENT,
+    type        tinyint       NOT NULL,
+    user_id     int           NOT NULL,
+    day         date          NOT NULL,
     PRIMARY KEY (id),
-    FOREIGN KEY (user_id) REFERENCES User(id),
-    UNIQUE KEY unique_token (token)
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_day_type (user_id, day, type)
+);
+
+CREATE TABLE nutritiouz.MealFood (
+    meal_id     int           NOT NULL,
+    food_id     int           NOT NULL,
+    quantity    int           NOT NULL,
+    PRIMARY KEY (meal_id, food_id),
+    FOREIGN KEY (meal_id) REFERENCES UserDayMeal(id) ON DELETE CASCADE,
+    FOREIGN KEY (food_id) REFERENCES UserFood(id)
+);
+
+CREATE TABLE nutritiouz.UserAiHistory (
+    id          int           NOT NULL AUTO_INCREMENT,
+    user_id     int           NOT NULL,
+    prompt      nvarchar(4000) NOT NULL,
+    result      nvarchar(4000) NOT NULL,
+    created_at  datetime      NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
 );

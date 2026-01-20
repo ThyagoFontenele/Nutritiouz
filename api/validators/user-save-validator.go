@@ -1,15 +1,18 @@
 package validators
 
 type SaveUserRequest struct {
-	ID          uint    `json:"id"`
-	Name        string  `json:"name"`
-	Email       string  `json:"email"`
-	Password    string  `json:"password"`
-	Height      float32 `json:"height"`
-	Weight      float32 `json:"weight"`
-	BirthDate   string  `json:"birthDate"`
-	Description string  `json:"description"`
-	Allergies   string  `json:"allergies"`
+	ID          uint   `json:"id"`
+	Name        string `json:"name"`
+	Email       string `json:"email"`
+	Password    string `json:"password"`
+	Height      int    `json:"height"`
+	Weight      int    `json:"weight"`
+	Gender      uint8  `json:"gender"`
+	BirthDate   string `json:"birthDate"`
+	Description string `json:"description"`
+	Allergies   string `json:"allergies"`
+	Preferences string `json:"preferences"`
+	Country     string `json:"country"`
 }
 
 func (r *SaveUserRequest) Validate() error {
@@ -36,6 +39,12 @@ func (r *SaveUserRequest) Validate() error {
 	}
 	if r.Allergies == "" {
 		return errParamIsRequired("allergies", "string")
+	}
+	if r.Country == "" {
+		return errParamIsRequired("country", "string")
+	}
+	if r.Gender < 1 || r.Gender > 3 {
+		return errParamIsRequired("gender", "int, gender must be 1 (male) or 2 (female)")
 	}
 
 	return nil

@@ -43,8 +43,11 @@ func CreateUserHandler(ctx *gin.Context) {
 		Password:    string(hash),
 		Height:      request.Height,
 		Weight:      request.Weight,
+		Gender:      request.Gender,
 		Description: request.Description,
 		Allergies:   request.Allergies,
+		Preferences: request.Preferences,
+		Country:     request.Country,
 		CreatedAt:   time.Now().UTC(),
 	}
 
@@ -121,12 +124,15 @@ func UpdateUserHandler(ctx *gin.Context) {
 	}
 
 	user := schemas.User{
-		ID:       request.ID,
-		Name:     request.Name,
-		Email:    request.Email,
-		Password: request.Password,
-		Height:   request.Height,
-		Weight:   request.Weight,
+		ID:          request.ID,
+		Name:        request.Name,
+		Email:       request.Email,
+		Password:    request.Password,
+		Preferences: request.Preferences,
+		Allergies:   request.Allergies,
+		Country:     request.Country,
+		Height:      request.Height,
+		Weight:      request.Weight,
 	}
 
 	persistedUser := schemas.User{}
@@ -141,6 +147,9 @@ func UpdateUserHandler(ctx *gin.Context) {
 	persistedUser.Password = user.Password
 	persistedUser.Height = user.Height
 	persistedUser.Weight = user.Weight
+	persistedUser.Preferences = user.Preferences
+	persistedUser.Allergies = user.Allergies
+	persistedUser.Country = user.Country
 
 	if err := db.Table(tables.User).Save(&persistedUser).Error; err != nil {
 		logger.Errorf("error creating: %v", err.Error())
