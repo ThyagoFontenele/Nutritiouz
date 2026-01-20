@@ -12,6 +12,7 @@
         <button
           mat-icon-button
           matSuffix
+          type="button"
           (click)="toggleHide($event)"
           [attr.aria-label]="'Hide password'"
           [attr.aria-pressed]="hide()"
@@ -22,7 +23,7 @@
       <a class="mat-label-large mat-primary-color" routerLink="register">
         Criar uma conta
       </a>
-      <button class="mt-4" mat-flat-button (click)="signIn()">Entrar</button>
+      <button class="mt-4" mat-flat-button type="submit" (click)="signIn()">Entrar</button>
     </form>
   </mat-card>
 </div>
