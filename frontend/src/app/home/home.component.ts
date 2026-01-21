@@ -7,9 +7,10 @@ import { MatDividerModule } from '@angular/material/divider';
 
 import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { CustomSpinnerComponent } from '../shared/custom-spinner/custom-spinner.component';
-import { UserFoodService } from '../shared/user-food.service';
-import { UserFood } from '../shared/user-food';
+import { UserMealService } from '../shared/user/user-meal.service';
+import { UserMeal } from '../shared/user/user-meal';
 import { RouterLink } from '@angular/router';
+import { SnackbarService } from '../shared/snackbar.service';
 
 @Component({
   selector: 'app-home',
@@ -27,9 +28,10 @@ import { RouterLink } from '@angular/router';
   styleUrl: './home.component.scss',
 })
 export class HomeComponent implements OnInit {
-  readonly #userFoodService = inject(UserFoodService);
+  readonly #userMealService = inject(UserMealService);
+  readonly #snackbar = inject(SnackbarService);
 
-  meals: UserFood[] = [];
+  meals: UserMeal[] = [];
   totalCalories = 0;
   dailyTarget = 2350;
 
@@ -38,15 +40,20 @@ export class HomeComponent implements OnInit {
   }
 
   loadMeals(): void {
-    this.#userFoodService.list().subscribe({
+    this.#userMealService.list().subscribe({
       next: (response: any) => {
-        this.meals = response.data.sort((a: UserFood, b: UserFood) => 
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-        this.totalCalories = this.meals.reduce((sum, meal) => sum + meal.calories, 0);
+        this.meals = response.data;
+
+        for (const meal of this.meals) {
+          for (const food of meal.food) {
+            this.totalCalories += food.calories;
+          }
+        }
       },
-      error: (err) => {
-        console.error('Erro ao carregar refeições', err);
+      error: () => {
+        this.#snackbar.open('Erro ao carregar refeições. Tente novamente mais tarde.', 'Tentar novamente')
+        .onAction()
+        .subscribe(() => {this.loadMeals()});
       }
     });
   }

@@ -16,7 +16,6 @@ func initializeRoutes(router *gin.Engine) {
 		//Session
 		r.GET("/sessionInfo", middleware.Auth, handler.ShowSessionInfoHandler)
 		//User
-		r.GET("/user", middleware.RequireAuth, handler.ShowUserHandler)
 		r.DELETE("/user", middleware.RequireAuth, handler.DeleteUserHandler)
 		r.PUT("/user", middleware.RequireAuth, handler.UpdateUserHandler)
 		r.POST("/user", handler.CreateUserHandler)

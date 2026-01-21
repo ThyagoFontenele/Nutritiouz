@@ -1,17 +1,17 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { User } from './user';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class UserService {
-  constructor(private readonly httpClient: HttpClient) {}
+  readonly #httpClient = inject(HttpClient);
 
   register(user: User): Observable<void> {
-    return this.httpClient.post<void>(`${environment.apiBaseUrl}/user`, user);
+    return this.#httpClient.post<void>(`${environment.apiBaseUrl}/user`, user);
   }
 }
