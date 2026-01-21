@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, filter, Observable } from 'rxjs';
 
 import { SessionInfo } from '../session-info.model';
-import { User } from './user';
+import { User } from './user/user';
 
 @Injectable({
   providedIn: 'root',

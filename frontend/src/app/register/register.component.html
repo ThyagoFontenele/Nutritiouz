@@ -1,6 +1,6 @@
 <app-nutritiouz-toolbar [backButton]="true"></app-nutritiouz-toolbar>
 <div class="main-view">
-  <mat-stepper orientation="vertical" linear #stepper>
+  <mat-stepper orientation="horizontal" linear #stepper>
     <mat-step [stepControl]="userInfoForm" label="Dados pessoais">
       <form [formGroup]="userInfoForm">
         <mat-form-field>
@@ -8,12 +8,20 @@
           <input matInput formControlName="name">
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Altura</mat-label>
-          <input matInput formControlName="height" placeholder="1.82">
+          <mat-label>Altura (cm)</mat-label>
+          <input matInput type="number" formControlName="height" placeholder="182">
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Peso</mat-label>
-          <input matInput formControlName="weight" placeholder="83.5">
+          <mat-label>Peso (kg)</mat-label>
+          <input matInput type="number" formControlName="weight" placeholder="83.5">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Sexo</mat-label>
+          <mat-select formControlName="gender">
+            <mat-option value="">Selecione</mat-option>
+            <mat-option value="1">Masculino</mat-option>
+            <mat-option value="2">Feminino</mat-option>
+          </mat-select>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Data de nascimento</mat-label>
@@ -23,10 +31,60 @@
           <mat-datepicker #picker></mat-datepicker>
         </mat-form-field>
         <div class="step-actions">
-          <button mat-button matStepperNext class="next-btn">Avançar</button>
+          <button mat-button matStepperNext class="next-btn" [disabled]="!userInfoForm.valid">Avançar</button>
         </div>
       </form>
     </mat-step>
+
+    <mat-step [stepControl]="userPreferencesForm" label="Preferências e Metas">
+      <form [formGroup]="userPreferencesForm">
+        <mat-form-field>
+          <mat-label>Nível de Atividade</mat-label>
+          <mat-select formControlName="activityLevel">
+            <mat-option value="">Selecione</mat-option>
+            <mat-option value="1">Sedentário (pouco ou nenhum exercício)</mat-option>
+            <mat-option value="2">Levemente ativo (exercício leve 1-3 dias/semana)</mat-option>
+            <mat-option value="3">Moderadamente ativo (exercício moderado 3-5 dias/semana)</mat-option>
+            <mat-option value="4">Muito ativo (exercício intenso 6-7 dias/semana)</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Meta</mat-label>
+          <mat-select select formControlName="goal">
+            <mat-option value="">Selecione</mat-option>
+            <mat-option value="1">Perder peso</mat-option>
+            <mat-option value="2">Manter peso</mat-option>
+            <mat-option value="3">Ganhar peso</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Meta Calórica Diária</mat-label>
+          <input matInput type="number" formControlName="caloriesTarget" placeholder="2000">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Tipo de Dieta</mat-label>
+          <mat-select  formControlName="dietType">
+            <mat-option value="">Selecione</mat-option>
+            <mat-option value="1">Tradicional</mat-option>
+            <mat-option value="2">Vegetariana</mat-option>
+            <mat-option value="3">Vegana</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Alergias (opcional)</mat-label>
+          <textarea matInput formControlName="allergies" placeholder="Ex: Lactose, Glúten" rows="3"></textarea>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Preferências Alimentares (opcional)</mat-label>
+          <textarea matInput formControlName="preferences" placeholder="Ex: Prefiro alimentos integrais" rows="3"></textarea>
+        </mat-form-field>
+        <div class="step-actions">
+          <button mat-button matStepperPrevious>Voltar</button>
+          <button mat-button matStepperNext class="next-btn" [disabled]="!userPreferencesForm.valid">Avançar</button>
+        </div>
+      </form>
+    </mat-step>
+
     <mat-step [stepControl]="userLoginForm" label="Dados de acesso">
       <form [formGroup]="userLoginForm">
         <mat-form-field>
@@ -51,8 +109,8 @@
           <input matInput [type]="hide() ? 'password' : 'text'" formControlName="confirmPassword"/>
         </mat-form-field>
         <div class="step-actions">
-          <button mat-button matStepperPrevious>Dados Pessoais</button>
-          <button mat-button matStepperNext class="next-btn" [disabled]="!userInfoForm.valid || !userLoginForm.valid"
+          <button mat-button matStepperPrevious>Voltar</button>
+          <button mat-button class="next-btn" [disabled]="!userInfoForm.valid || !userPreferencesForm.valid || !userLoginForm.valid"
           (click)="register()">Concluir</button>
         </div>
       </form>
