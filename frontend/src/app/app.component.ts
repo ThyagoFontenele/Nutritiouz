@@ -34,11 +34,11 @@ export class AppComponent implements AfterViewInit {
     this.#sessionInfoService.get()
       .subscribe({
         next: sessionInfo => {
-          if (sessionInfo.data.user && !localStorage.getItem('authenticated')) {
+          if (sessionInfo.user && !localStorage.getItem('authenticated')) {
             localStorage.setItem('authenticated', 'true');
           }
 
-          if (!sessionInfo.data.user && localStorage.getItem('authenticated')) {
+          if (!sessionInfo.user && localStorage.getItem('authenticated')) {
             localStorage.removeItem('authenticated');
           }
 

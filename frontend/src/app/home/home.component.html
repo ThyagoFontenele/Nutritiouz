@@ -1,6 +1,6 @@
 <app-nutritiouz-toolbar></app-nutritiouz-toolbar>
 <div class="flex justify-center">
-  <a matFab extended routerLink="/user-food/new" class="mr-4">
+  <a matFab extended routerLink="/user-meal/new" class="mr-4">
     <mat-icon>assignment_add</mat-icon>
     Registrar refeição
   </a>
@@ -24,5 +24,54 @@
   @if (meals.length === 0) {
     <p class="no-meals mat-body-medium">Nenhuma refeição registrada ainda</p>
   }
+
+  <mat-accordion class="example-headers-align" multi>
+    @for (meal of meals; track meal.id) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>{{ meal.label }}</mat-panel-title>
+          <mat-panel-description>
+            {{ meal.calories }} kcal
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <div class="meal-foods">
+          @if (meal.foods.length === 0) {
+            <p class="mat-body-medium">Nenhum alimento nesta refeição</p>
+          } @else {
+            @for (food of meal.foods; track food.id; let isLast = $last) {
+              <mat-card appearance="outlined" [class.mb-4]="!isLast">
+                <div class="food-item">
+                  <div class="food-header">
+                    <span class="food-name">{{ food.name }}</span>
+                    <span class="food-quantity">&nbsp;- {{ food.weight }}g</span>
+                    <span class="food-calories">{{ food.calories * (food.quantity || 1) }} kcal</span>
+                  </div>
+                  <div class="nutrients">
+                    <span class="nutrient-item">
+                      <span class="badge badge-protein"></span>
+                      <span class="nutrient">{{ food.protein * (food.quantity || 1) }}g</span>
+                      <span class="label opacity-60">Proteínas</span>
+                    </span>
+                    <span class="nutrient-item">
+                      <span class="badge badge-carbs"></span>
+                      <span class="nutrient">{{ food.carbs * (food.quantity || 1) }}g</span>
+                      <span class="label opacity-60">Carboidratos</span>
+                    </span>
+                    <span class="nutrient-item">
+                      <span class="badge badge-fats"></span>
+                      <span class="nutrient">{{ food.fats * (food.quantity || 1) }}g</span>
+                      <span class="label opacity-60">Gorduras</span>
+                    </span>
+                  </div>
+                </div>
+              </mat-card>
+            }
+          }
+        </div>
+      </mat-expansion-panel>
+    }
+  </mat-accordion>
+
 
 </div>

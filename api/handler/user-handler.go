@@ -69,7 +69,7 @@ func CreateUserHandler(ctx *gin.Context) {
 		return
 	}
 
-	sendSuccess(ctx, "create", user.ToResponse())
+	sendSuccess(ctx, user.ToResponse())
 }
 
 func DeleteUserHandler(ctx *gin.Context) {
@@ -92,7 +92,7 @@ func DeleteUserHandler(ctx *gin.Context) {
 		return
 	}
 
-	sendSuccess(ctx, "delete", user.ToResponse())
+	sendSuccess(ctx, user.ToResponse())
 }
 
 func UpdateUserHandler(ctx *gin.Context) {
@@ -145,6 +145,7 @@ func UpdateUserHandler(ctx *gin.Context) {
 	persistedUser.DietType = user.DietType
 	persistedUser.Goal = user.Goal
 	persistedUser.ActivityLevel = user.ActivityLevel
+	persistedUser.CaloriesTarget = user.CaloriesTarget
 
 	if err := db.Table(tables.User).Save(&persistedUser).Error; err != nil {
 		logger.Errorf("error creating: %v", err.Error())
@@ -152,5 +153,5 @@ func UpdateUserHandler(ctx *gin.Context) {
 		return
 	}
 
-	sendSuccess(ctx, "update", persistedUser.ToResponse())
+	sendSuccess(ctx, persistedUser.ToResponse())
 }

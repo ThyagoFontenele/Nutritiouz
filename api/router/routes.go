@@ -21,7 +21,6 @@ func initializeRoutes(router *gin.Engine) {
 		r.POST("/user", handler.CreateUserHandler)
 		//UserFood
 		r.POST("/meal/food", middleware.RequireAuth, handler.AddFoodToMealHandler)
-		r.POST("/meal", middleware.RequireAuth, handler.CreateMealHandler)
 		r.GET("/meal", middleware.RequireAuth, handler.ListMealsHandler)
 		r.DELETE("/meal", middleware.RequireAuth, handler.DeleteMealHandler)
 		//r.DELETE("/meal/food", middleware.RequireAuth, handler.DeleteMealHandler)

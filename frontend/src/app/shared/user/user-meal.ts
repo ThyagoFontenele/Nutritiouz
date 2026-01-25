@@ -4,6 +4,8 @@ import { Food } from "./user-food";
 export interface UserMeal {
   id?: number;
   type: MealType;
-  food: Food[];
+  foods: Food[];
   day: Date;
+  label?: string;
+  calories?: number;
 }

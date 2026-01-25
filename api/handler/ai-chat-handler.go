@@ -27,5 +27,5 @@ func SubstitutionHandler(ctx *gin.Context) {
 		return
 	}
 
-	sendSuccess(ctx, "show-substitution", result)
+	sendSuccess(ctx, result)
 }
