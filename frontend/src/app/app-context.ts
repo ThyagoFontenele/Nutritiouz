@@ -15,7 +15,7 @@ export class AppContext {
     .readySubject
     .pipe(filter(sessionInfo => !!sessionInfo));
 
-  user?: User;
+  user!: User;
   today!: Date;
 
   private readonly sessionInfoSubject = new BehaviorSubject<SessionInfo>({} as SessionInfo);
@@ -38,11 +38,6 @@ export class AppContext {
       return;
     }
 
-    this.user = new User();
-    this.user.name = user.name;
-    this.user.email = user.email;
-    this.user.height = user.height;
-    this.user.weight = user.weight;
-    this.user.birthDate = user.birthDate;
+    this.user = user;
   }
 }
