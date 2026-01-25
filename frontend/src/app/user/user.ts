@@ -22,14 +22,14 @@ export enum UserDietType {
   Vegan,
 }
 
-export class User {
+export interface User {
   id?: number;
   name?: string;
   email?: string;
   password?: string;
   height?: number;
   weight?: number;
-  caloriesTarget?: number;
+  caloriesTarget: number;
   description?: string;
   preferences?: string;
   allergies?: string;

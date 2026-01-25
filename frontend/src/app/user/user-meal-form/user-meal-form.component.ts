@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -34,7 +34,7 @@ import { UserMealStore } from '../../shared/user-meal.store';
   templateUrl: './user-meal-form.component.html',
   styleUrls: ['./user-meal-form.component.scss']
 })
-export class UserMealFormComponent {
+export class UserMealFormComponent implements OnInit {
   readonly #fb = inject(FormBuilder);
   readonly #userMealService = inject(UserMealService);
   readonly #snackbar = inject(SnackbarService);
@@ -49,17 +49,47 @@ export class UserMealFormComponent {
       id: new FormControl<number | null>(null),
       name: new FormControl<string | null>(null, [Validators.required, Validators.minLength(3)]),
       weight: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
-      calories: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
-      protein: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
-      carbs: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
-      fats: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
+      calories: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
+      protein: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
+      carbs: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
+      fats: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
       quantity: new FormControl<number | null>(1),
     })
   });
 
+  ngOnInit(): void {
+    const foodGroup = this.mealForm.get('food');
+    const nameControl = foodGroup?.get('name');
+    const weightControl = foodGroup?.get('weight');
+    const caloriesControl = foodGroup?.get('calories');
+    const proteinControl = foodGroup?.get('protein');
+    const carbsControl = foodGroup?.get('carbs');
+    const fatsControl = foodGroup?.get('fats');
+
+    const updateNutrientFields = () => {
+      const hasName = nameControl?.value && nameControl.value.length >= 3;
+      const hasWeight = weightControl?.value && weightControl.value > 0;
+
+      if (hasName && hasWeight) {
+        caloriesControl?.enable({ emitEvent: false });
+        proteinControl?.enable({ emitEvent: false });
+        carbsControl?.enable({ emitEvent: false });
+        fatsControl?.enable({ emitEvent: false });
+      } else {
+        caloriesControl?.disable({ emitEvent: false });
+        proteinControl?.disable({ emitEvent: false });
+        carbsControl?.disable({ emitEvent: false });
+        fatsControl?.disable({ emitEvent: false });
+      }
+    };
+
+    nameControl?.valueChanges.subscribe(() => updateNutrientFields());
+    weightControl?.valueChanges.subscribe(() => updateNutrientFields());
+  }
+
   onSubmit(): void {
     if (this.mealForm.valid) {
-      const formValue = this.mealForm.value;
+      const formValue = this.mealForm.getRawValue();
 
       this.#userMealService.addFood(formValue).subscribe({
         next: result => {

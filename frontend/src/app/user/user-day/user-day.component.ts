@@ -15,6 +15,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatDialog } from '@angular/material/dialog';
 import { UserMealFormComponent } from '../user-meal-form/user-meal-form.component';
 import { UserMealStore } from '../../shared/user-meal.store';
+import { AppContext } from '../../app-context';
 
 @Component({
   selector: 'app-user-day',
@@ -37,9 +38,10 @@ export class UserDayComponent implements OnInit {
   readonly #userMealService = inject(UserMealService);
   readonly #snackbar = inject(SnackbarService);
   readonly mealStore = inject(UserMealStore);
+  readonly #app = inject(AppContext);
   readonly dialog = inject(MatDialog);
 
-  dailyTarget = 2350;
+  dailyTarget = this.#app.user?.caloriesTarget;
 
   ngOnInit(): void {
     this.loadMeals();
