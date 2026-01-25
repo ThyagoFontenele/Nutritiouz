@@ -1,25 +1,25 @@
 import { Routes } from '@angular/router';
-import { HomeComponent } from './home/home.component';
+import { UserDayComponent } from './user/user-day/user-day.component';
 import { LoginComponent } from './login/login.component';
 import { RegisterComponent } from './register/register.component';
 import { loginGuard } from './guards/login.guard';
 import { authGuard } from './guards/auth.guard';
-import { UserMealFormComponent } from './user-food/user-meal-form/user-meal-form.component';
+import { UserMealFormComponent } from './user/user-meal-form/user-meal-form.component';
 
 export const routes: Routes = [
   {
-    path: '',
+    path: 'signIn',
     component: LoginComponent,
     canActivate: [loginGuard],
   },
   {
-    path: 'register',
+    path: 'signUp',
     component: RegisterComponent,
     canActivate: [loginGuard],
   },
   {
-    path: 'home',
-    component: HomeComponent,
+    path: '',
+    component: UserDayComponent,
     canActivate: [authGuard],
   },
     {
