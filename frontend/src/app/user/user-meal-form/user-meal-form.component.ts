@@ -9,7 +9,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 
-import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { UserMealService } from '../user-meal.service';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
@@ -28,7 +27,6 @@ import { UserMealStore } from '../../shared/user-meal.store';
     MatIconModule,
     MatSelectModule,
     MatDatepickerModule,
-    NutritiouzToolbarComponent,
     MatDialogContent,
     MatDialogActions,
     MatDialogTitle
