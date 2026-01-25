@@ -27,7 +27,7 @@ type FoodDTO struct {
 	ByAI     bool   `json:"byAi"`
 }
 
-func (f *UserFood) ToResponse() FoodDTO {
+func (f *UserFood) ToResponse(quantity int) FoodDTO {
 	return FoodDTO{
 		ID:       f.ID,
 		Name:     f.Name,
@@ -37,5 +37,6 @@ func (f *UserFood) ToResponse() FoodDTO {
 		Carbs:    f.Carbs,
 		Fats:     f.Fats,
 		ByAI:     f.ByAI,
+		Quantity: quantity,
 	}
 }

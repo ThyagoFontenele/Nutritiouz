@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, filter, Observable } from 'rxjs';
 
-import { SessionInfo } from '../session-info.model';
+import { SessionInfo } from './session-info.model';
 import { User } from './user/user';
 
 @Injectable({

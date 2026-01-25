@@ -4,18 +4,20 @@ import { MatFabButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 
-import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
-import { CustomSpinnerComponent } from '../shared/custom-spinner/custom-spinner.component';
-import { UserMealService } from '../shared/user/user-meal.service';
-import { UserMeal } from '../shared/user/user-meal';
+import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
+import { CustomSpinnerComponent } from '../../shared/custom-spinner/custom-spinner.component';
+import { UserMealService } from '../user-meal.service';
 import { RouterLink } from '@angular/router';
-import { SnackbarService } from '../shared/snackbar.service';
+import { SnackbarService } from '../../shared/snackbar.service';
 import { MatAccordion, MatExpansionModule } from '@angular/material/expansion';
-import { MealType } from '../shared/user/meal-type';
+import { MealType } from '../../shared/meal-type';
 import { MatBadgeModule } from '@angular/material/badge';
+import { MatDialog } from '@angular/material/dialog';
+import { UserMealFormComponent } from '../user-meal-form/user-meal-form.component';
+import { UserMealStore } from '../../shared/user-meal.store';
 
 @Component({
-  selector: 'app-home',
+  selector: 'app-user-day',
   imports: [
     CommonModule,
     NutritiouzToolbarComponent,
@@ -28,15 +30,15 @@ import { MatBadgeModule } from '@angular/material/badge';
     MatAccordion,
     MatBadgeModule,
   ],
-  templateUrl: './home.component.html',
-  styleUrl: './home.component.scss',
+  templateUrl: './user-day.component.html',
+  styleUrls: ['./user-day.component.scss'],
 })
-export class HomeComponent implements OnInit {
+export class UserDayComponent implements OnInit {
   readonly #userMealService = inject(UserMealService);
   readonly #snackbar = inject(SnackbarService);
+  readonly mealStore = inject(UserMealStore);
+  readonly dialog = inject(MatDialog);
 
-  meals: UserMeal[] = [];
-  totalCalories = 0;
   dailyTarget = 2350;
 
   ngOnInit(): void {
@@ -44,26 +46,17 @@ export class HomeComponent implements OnInit {
   }
 
   loadMeals(): void {
+    this.mealStore.setLoading(true);
+
     this.#userMealService.list().subscribe({
       next: meals => {
-        this.meals = meals;
-
-        for (const meal of this.meals) {
-          meal.label = this.formatMealLabel(meal.type);
-
-          let calories = 0;
-          for (const food of meal.foods) {
-            calories += food.calories * (food.quantity ?? 1);
-          }
-
-          this.totalCalories += calories;
-          meal.calories = calories;
-        }
+        this.mealStore.setMeals(meals);
       },
       error: () => {
+        this.mealStore.setError('Erro ao carregar refeições');
         this.#snackbar.open('Erro ao carregar refeições. Tente novamente mais tarde.', 'Tentar novamente')
-        .onAction()
-        .subscribe(() => {this.loadMeals()});
+          .onAction()
+          .subscribe(() => this.loadMeals());
       }
     });
   }
@@ -81,6 +74,10 @@ export class HomeComponent implements OnInit {
       hour: '2-digit',
       minute: '2-digit'
     });
+  }
+
+  openFoodDialog(): void {
+    this.dialog.open(UserMealFormComponent);
   }
 
   private formatMealLabel(type: MealType): string {

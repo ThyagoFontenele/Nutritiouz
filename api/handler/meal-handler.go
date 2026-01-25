@@ -13,7 +13,6 @@ import (
 type AddFoodToMealRequest struct {
 	MealType schemas.MealType `json:"mealType"`
 	Day      string           `json:"day"` // formato: "2024-01-15"
-	Quantity int              `json:"quantity"`
 	Food     schemas.FoodDTO  `json:"food"`
 }
 
@@ -189,7 +188,7 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 		return
 	}
 
-	if request.Quantity <= 0 {
+	if request.Food.Quantity <= 0 {
 		sendError(ctx, http.StatusBadRequest, "quantity must be greater than 0")
 		return
 	}
@@ -232,7 +231,7 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 	}
 
 	var foodID uint
-
+	var food schemas.UserFood
 	// Se FoodID não foi fornecido, criar nova food
 	if request.Food.ID == 0 {
 		if request.Food.Name == "" {
@@ -240,7 +239,7 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 			return
 		}
 
-		newFood := schemas.UserFood{
+		food = schemas.UserFood{
 			Name:      request.Food.Name,
 			Weight:    request.Food.Weight,
 			Calories:  request.Food.Calories,
@@ -252,16 +251,15 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 			CreatedAt: time.Now().UTC(),
 		}
 
-		if err := db.Table(tables.UserFood).Create(&newFood).Error; err != nil {
+		if err := db.Table(tables.UserFood).Create(&food).Error; err != nil {
 			logger.Errorf("error creating food: %v", err.Error())
 			sendError(ctx, http.StatusInternalServerError, "error creating food")
 			return
 		}
 
-		foodID = newFood.ID
+		foodID = food.ID
 	} else {
 		// Verificar se o food existe
-		var food schemas.UserFood
 		if err := db.Table(tables.UserFood).First(&food, request.Food.ID).Error; err != nil {
 			sendError(ctx, http.StatusNotFound, "food not found")
 			return
@@ -276,7 +274,7 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 
 		if err == nil {
 			// Atualizar quantidade se já existe
-			existingMealFood.Quantity += request.Quantity
+			existingMealFood.Quantity += request.Food.Quantity
 			if err := db.Table(tables.MealFood).Save(&existingMealFood).Error; err != nil {
 				logger.Errorf("error updating food quantity: %v", err.Error())
 				sendError(ctx, http.StatusInternalServerError, "error updating food quantity")
@@ -291,7 +289,7 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 	userMealFood := schemas.MealFood{
 		MealID:   userMeal.ID,
 		FoodID:   foodID,
-		Quantity: request.Quantity,
+		Quantity: request.Food.Quantity,
 	}
 
 	if err := db.Table(tables.MealFood).Create(&userMealFood).Error; err != nil {
@@ -300,5 +298,6 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 		return
 	}
 
-	sendSuccess(ctx, userMealFood)
+	request.Food = food.ToResponse(request.Food.Quantity)
+	sendSuccess(ctx, request)
 }

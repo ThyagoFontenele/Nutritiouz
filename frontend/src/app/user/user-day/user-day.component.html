@@ -1,6 +1,10 @@
 <app-nutritiouz-toolbar></app-nutritiouz-toolbar>
 <div class="flex justify-center">
-  <a matFab extended routerLink="/user-meal/new" class="mr-4">
+  <a
+    matFab
+    extended
+    (click)="openFoodDialog()"
+    class="mr-4">
     <mat-icon>assignment_add</mat-icon>
     Registrar refeição
   </a>
@@ -11,7 +15,7 @@
 </div>
 <div class="daily-summary">
   <app-custom-spinner
-    [value]="totalCalories"
+    [value]="mealStore.totalCalories()"
     [max]="dailyTarget"
     [size]="150"
     [strokeWidth]="12"
@@ -21,12 +25,12 @@
 <div class="meals-container">
   <h2 class="mat-title-large">Refeições do dia</h2>
 
-  @if (meals.length === 0) {
+  @if (mealStore.meals().length === 0) {
     <p class="no-meals mat-body-medium">Nenhuma refeição registrada ainda</p>
   }
 
   <mat-accordion class="example-headers-align" multi>
-    @for (meal of meals; track meal.id) {
+    @for (meal of mealStore.meals(); track meal.id) {
       <mat-expansion-panel>
         <mat-expansion-panel-header>
           <mat-panel-title>{{ meal.label }}</mat-panel-title>

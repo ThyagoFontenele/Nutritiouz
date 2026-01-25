@@ -1,0 +1,110 @@
+<h2 mat-dialog-title>Registrar Refeição</h2>
+<mat-dialog-content class="w-full sm:w-[400px]">
+  <form [formGroup]="mealForm" class="form">
+    <mat-form-field appearance="outline">
+      <mat-label>Tipo de Refeição</mat-label>
+      <mat-select formControlName="mealType">
+        <mat-option [value]="1">Café da manhã</mat-option>
+        <mat-option [value]="2">Almoço</mat-option>
+        <mat-option [value]="3">Lanche</mat-option>
+        <mat-option [value]="4">Jantar</mat-option>
+      </mat-select>
+      @if (mealForm.get('mealType')?.hasError('required')) {
+        <mat-error>Tipo de refeição é obrigatório</mat-error>
+      }
+    </mat-form-field>
+
+    <div formGroupName="food">
+      <mat-form-field appearance="outline">
+        <mat-label>Nome do alimento</mat-label>
+        <input matInput formControlName="name" placeholder="Ex: Arroz integral">
+        @if (mealForm.get('food.name')?.hasError('required')) {
+          <mat-error>Nome é obrigatório</mat-error>
+        }
+        @if (mealForm.get('food.name')?.hasError('minlength')) {
+          <mat-error>Nome deve ter no mínimo 3 caracteres</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Peso (g)</mat-label>
+        <input matInput type="number" formControlName="weight" placeholder="100">
+        <span matTextSuffix>g</span>
+        @if (mealForm.get('food.weight')?.hasError('required')) {
+          <mat-error>Peso é obrigatório</mat-error>
+        }
+        @if (mealForm.get('food.weight')?.hasError('min')) {
+          <mat-error>Peso deve ser maior que 0</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Calorias</mat-label>
+        <input matInput type="number" formControlName="calories" placeholder="0">
+        <span matTextSuffix>kcal</span>
+        @if (mealForm.get('food.calories')?.hasError('required')) {
+          <mat-error>Calorias são obrigatórias</mat-error>
+        }
+        @if (mealForm.get('food.calories')?.hasError('min')) {
+          <mat-error>Valor deve ser maior ou igual a 0</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Proteínas</mat-label>
+        <input matInput type="number" formControlName="protein" placeholder="0">
+        <span matTextSuffix>g</span>
+        @if (mealForm.get('food.protein')?.hasError('required')) {
+          <mat-error>Proteínas são obrigatórias</mat-error>
+        }
+        @if (mealForm.get('food.protein')?.hasError('min')) {
+          <mat-error>Valor deve ser maior ou igual a 0</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Carboidratos</mat-label>
+        <input matInput type="number" formControlName="carbs" placeholder="0">
+        <span matTextSuffix>g</span>
+        @if (mealForm.get('food.carbs')?.hasError('required')) {
+          <mat-error>Carboidratos são obrigatórios</mat-error>
+        }
+        @if (mealForm.get('food.carbs')?.hasError('min')) {
+          <mat-error>Valor deve ser maior ou igual a 0</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Gorduras</mat-label>
+        <input matInput type="number" formControlName="fats" placeholder="0">
+        <span matTextSuffix>g</span>
+        @if (mealForm.get('food.fats')?.hasError('required')) {
+          <mat-error>Gorduras são obrigatórias</mat-error>
+        }
+        @if (mealForm.get('food.fats')?.hasError('min')) {
+          <mat-error>Valor deve ser maior ou igual a 0</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="button-group">
+
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button
+    mat-stroked-button
+    type="button"
+    (click)="onCancel()">
+    Cancelar
+  </button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="submit"
+    (click)="onSubmit()"
+    [disabled]="!mealForm.valid">
+  Salvar
+  </button>
+</mat-dialog-actions>

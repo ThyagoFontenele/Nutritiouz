@@ -1,4 +1,4 @@
-import { User } from './shared/user/user';
+import { User } from './user/user';
 
 export interface SessionInfo {
   user: User;

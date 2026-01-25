@@ -3,7 +3,7 @@ import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { Observable } from 'rxjs';
 import { first, map } from 'rxjs/operators';
 
-import { AppContext } from '../shared/app-context';
+import { AppContext } from '../app-context';
 
 export const authGuard: CanActivateFn = (): Observable<boolean | UrlTree> => {
   const router = inject(Router);

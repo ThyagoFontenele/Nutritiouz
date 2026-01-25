@@ -4,7 +4,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterOutlet } from '@angular/router';
 
 import { SessionInfoService } from './session-info.service';
-import { AppContext } from './shared/app-context';
+import { AppContext } from './app-context';
 import { NutritiouzToolbarComponent } from './shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 
 @Component({

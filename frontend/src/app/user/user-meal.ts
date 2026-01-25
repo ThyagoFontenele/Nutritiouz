@@ -1,5 +1,5 @@
-import { MealType } from "./meal-type";
-import { Food } from "./user-food";
+import { MealType } from "../shared/meal-type";
+import { Food } from "../shared/food";
 
 export interface UserMeal {
   id?: number;

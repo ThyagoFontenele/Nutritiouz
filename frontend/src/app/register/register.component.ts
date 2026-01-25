@@ -11,10 +11,10 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 
-import { AppContext } from '../shared/app-context';
+import { AppContext } from '../app-context';
 import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
-import { User } from '../shared/user/user';
-import { UserService } from '../shared/user/user.service';
+import { User } from '../user/user';
+import { UserService } from '../user/user.service';
 import { UserLoginForm } from './user-login-form.model';
 
 @Component({
