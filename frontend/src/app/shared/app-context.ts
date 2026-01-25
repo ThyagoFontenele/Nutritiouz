@@ -26,8 +26,8 @@ export class AppContext {
   }
 
   setSessionInfo(sessionInfo: SessionInfo): void {
-    this.today = new Date(sessionInfo.data.today);
-    this.setUser(sessionInfo.data.user);
+    this.today = new Date(sessionInfo.today);
+    this.setUser(sessionInfo.user);
 
     AppContext.readySubject.next(sessionInfo);
     this.sessionInfoSubject.next(sessionInfo);

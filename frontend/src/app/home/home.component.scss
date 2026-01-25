@@ -74,3 +74,70 @@
     }
   }
 }
+
+.food-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+
+
+  .food-calories {
+    font-weight: 600;
+    margin-left: auto;
+  }
+}
+
+mat-card {
+  border: none !important;
+  box-shadow: none !important;
+  background-color:  oklch(96.7% 0.001 286.375);
+}
+
+.nutrients {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-top: 8px;
+  padding-left: 8px;
+}
+
+.nutrient-item {
+  display: flex;
+  gap: 2px;
+  align-items: end;
+
+  .nutrient {
+    font-size: 1rem;
+  }
+
+  .label {
+    font-size: 0.85rem;
+    text-emphasis: 0.5;
+  }
+}
+
+.badge {
+  position: absolute;
+
+  &::before {
+    content: '';
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 100%;
+    top: -12px;
+    left: -8px;
+  }
+}
+
+.badge-protein::before {
+  background-color: #1976d2;
+}
+
+.badge-carbs::before {
+  background-color: #f57f17;
+}
+
+.badge-fats::before {
+  background-color: #d32f2f;
+}

@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { UserMeal } from './user-meal';
+import { AddFoodToMeal } from './add-food-to-meal';
 
 @Injectable({
   providedIn: 'root',
@@ -11,19 +12,20 @@ import { UserMeal } from './user-meal';
 export class UserMealService {
   readonly #httpClient = inject(HttpClient);
 
-  list(): Observable<{ data: UserMeal[] }> {
-    return this.#httpClient.get<{ data: UserMeal[] }>(`${environment.apiBaseUrl}/foods`);
+  list(day?: string): Observable<UserMeal[]> {
+    return this.#httpClient.get<UserMeal[]>(`${environment.apiBaseUrl}/meal`,
+      { params: new HttpParams({ fromObject: day ? { day } : {} }) });
   }
 
-  create(userFood: UserMeal): Observable<void> {
-    return this.#httpClient.post<void>(`${environment.apiBaseUrl}/food`, userFood);
+  addFood(request: AddFoodToMeal): Observable<void> {
+    return this.#httpClient.post<void>(`${environment.apiBaseUrl}/meal/food`, request);
   }
 
-  update(userFood: UserMeal): Observable<void> {
-    return this.#httpClient.put<void>(`${environment.apiBaseUrl}/food`, userFood);
+  removeFood(mealId: number, foodId: number): Observable<void> {
+    return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/meal/food?mealId=${mealId}&foodId=${foodId}`);
   }
 
   delete(id: number): Observable<void> {
-    return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/food?id=${id}`);
+    return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/meal?id=${id}`);
   }
 }

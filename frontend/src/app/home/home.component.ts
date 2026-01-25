@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { MatFabButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
-import { MatDividerModule } from '@angular/material/divider';
 
 import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { CustomSpinnerComponent } from '../shared/custom-spinner/custom-spinner.component';
@@ -11,6 +10,9 @@ import { UserMealService } from '../shared/user/user-meal.service';
 import { UserMeal } from '../shared/user/user-meal';
 import { RouterLink } from '@angular/router';
 import { SnackbarService } from '../shared/snackbar.service';
+import { MatAccordion, MatExpansionModule } from '@angular/material/expansion';
+import { MealType } from '../shared/user/meal-type';
+import { MatBadgeModule } from '@angular/material/badge';
 
 @Component({
   selector: 'app-home',
@@ -21,8 +23,10 @@ import { SnackbarService } from '../shared/snackbar.service';
     MatIcon,
     CustomSpinnerComponent,
     MatCardModule,
-    MatDividerModule,
-    RouterLink
+    RouterLink,
+    MatExpansionModule,
+    MatAccordion,
+    MatBadgeModule,
   ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
@@ -41,13 +45,19 @@ export class HomeComponent implements OnInit {
 
   loadMeals(): void {
     this.#userMealService.list().subscribe({
-      next: (response: any) => {
-        this.meals = response.data;
+      next: meals => {
+        this.meals = meals;
 
         for (const meal of this.meals) {
-          for (const food of meal.food) {
-            this.totalCalories += food.calories;
+          meal.label = this.formatMealLabel(meal.type);
+
+          let calories = 0;
+          for (const food of meal.foods) {
+            calories += food.calories * (food.quantity ?? 1);
           }
+
+          this.totalCalories += calories;
+          meal.calories = calories;
         }
       },
       error: () => {
@@ -72,4 +82,18 @@ export class HomeComponent implements OnInit {
       minute: '2-digit'
     });
   }
+
+  private formatMealLabel(type: MealType): string {
+    switch (type) {
+      case MealType.Breakfast:
+        return 'Café da manhã';
+      case MealType.Lunch:
+        return 'Almoço';
+      case MealType.Dinner:
+        return 'Jantar';
+      default:
+        return 'Lanche';
+    }
+  }
+
 }

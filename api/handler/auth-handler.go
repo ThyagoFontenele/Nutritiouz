@@ -48,7 +48,7 @@ func LoginHandler(ctx *gin.Context) {
 	ctx.SetSameSite(http.SameSiteLaxMode)
 	ctx.SetCookie("Authorization", tokentString, 3600*24, "/", domain, false, true)
 
-	sendSuccess(ctx, "login", "success")
+	sendSuccess(ctx, nil)
 }
 
 // func ConfirmEmailHandler(ctx *gin.Context) {
