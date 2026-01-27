@@ -15,7 +15,7 @@ export const loginGuard: CanActivateFn = (): Observable<boolean | UrlTree> => {
       first(),
       map(() => {
         if (localStorage.getItem('authenticated')) {
-          return router.createUrlTree(['/home']);
+          return router.createUrlTree(['']);
         }
 
         return true;
