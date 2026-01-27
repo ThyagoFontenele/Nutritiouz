@@ -16,7 +16,7 @@ func SubstitutionHandler(ctx *gin.Context) {
 	client := ai.NewClient("gpt-4.1-mini")
 
 	contextJSON := ai.SerializeContext(payload)
-	messages := ai.BuildMessages(contextJSON)
+	messages := ai.BuildMessagesFoodMacro(contextJSON)
 
 	result, err := ai.Retry(ctx, 3, func() (string, error) {
 		return client.Call(ctx, messages)
