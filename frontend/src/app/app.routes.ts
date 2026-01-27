@@ -22,7 +22,7 @@ export const routes: Routes = [
     component: UserDayComponent,
     canActivate: [authGuard],
   },
-    {
+  {
     path: 'user-meal/new',
     component: UserMealFormComponent
   },

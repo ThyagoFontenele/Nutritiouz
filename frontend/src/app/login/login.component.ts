@@ -48,7 +48,7 @@ export class LoginComponent {
       .subscribe({
         next: () => {
           localStorage.setItem('authenticated', 'true');
-          this.#router.navigate(['/home']);
+          this.#router.navigate(['']);
         },
         error: () => {
           this.#snackbar.open('Senha e/ou email inválidos');

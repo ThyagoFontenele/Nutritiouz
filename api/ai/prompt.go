@@ -27,7 +27,7 @@ Formato:
 - Não retorne sobre a preferência do país do usuário
 `
 
-const user string = `
+const userFoodReplace string = `
 Com base no contexto fornecido, sugira substituições alimentares adequadas.
 
 Objetivos da sugestão:
@@ -84,11 +84,46 @@ FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
 }
 `
 
-func BuildMessages(contextJSON string) []Message {
+const foodMacroSystem string = `
+Você é um assistente de apoio nutricional.
+
+Regras obrigatórias:
+- Você NÃO inventa valores nutricionais.
+- Você SEMPRE busca valores nutricionais em fontes confiáveis, como TACO, USDA ou similares.
+
+Formato:
+- Retorne SOMENTE JSON válido.
+- Não inclua texto fora do JSON.
+`
+
+const userfoodMacro string = `
+Com base no contexto fornecido, pesquise os macros nutrientes do alimento.
+
+FORMATO DE ENTRADA (contexto):
+{
+  "food": {
+    "name": "string",
+    "weight": number (gramas)
+  }
+};
+
+
+FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
+{
+  name: "string",
+  weight: number (em gramas),
+  calories: number,
+  protein: number (em gramas),
+  carbs: number (em gramas),
+  fats: number (em gramas)
+};
+`
+
+func BuildMessagesFoodMacro(contextJSON string) []Message {
 	return []Message{
-		{Role: "system", Content: system},
+		{Role: "system", Content: foodMacroSystem},
 		{Role: "assistant", Content: "Contexto:\n" + contextJSON},
-		{Role: "user", Content: user},
+		{Role: "user", Content: userfoodMacro},
 	}
 }
 

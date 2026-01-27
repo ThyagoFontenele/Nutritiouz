@@ -18,7 +18,7 @@ export const authGuard: CanActivateFn = (): Observable<boolean | UrlTree> => {
           return true;
         }
 
-        return router.createUrlTree(['']);
+        return router.createUrlTree(['/signIn']);
       }),
     );
 };
