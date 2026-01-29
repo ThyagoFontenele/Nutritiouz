@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatFabButton } from '@angular/material/button';
+import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 
@@ -16,13 +16,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { UserMealFormComponent } from '../user-meal-form/user-meal-form.component';
 import { UserMealStore } from '../../shared/user-meal.store';
 import { AppContext } from '../../app-context';
+import { SelectDayChipComponent } from '../../shared/select-day-chip/select-day-chip.component';
 
 @Component({
   selector: 'app-user-day',
   imports: [
     CommonModule,
     NutritiouzToolbarComponent,
-    MatFabButton,
     MatIcon,
     CustomSpinnerComponent,
     MatCardModule,
@@ -30,9 +30,11 @@ import { AppContext } from '../../app-context';
     MatExpansionModule,
     MatAccordion,
     MatBadgeModule,
+    MatButton,
+    SelectDayChipComponent
   ],
   templateUrl: './user-day.component.html',
-  styleUrls: ['./user-day.component.scss'],
+  styleUrl: './user-day.component.scss',
 })
 export class UserDayComponent implements OnInit {
   readonly #userMealService = inject(UserMealService);

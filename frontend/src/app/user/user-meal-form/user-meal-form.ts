@@ -3,7 +3,6 @@ import { MealType } from "../../shared/meal-type";
 
 export interface UserMealForm {
   mealType: FormControl<MealType | null>;
-  day: FormControl<string | null>;
   food: FormGroup<{
     id: FormControl<number | null>;
     name: FormControl<string | null>;

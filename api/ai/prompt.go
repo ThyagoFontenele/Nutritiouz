@@ -73,11 +73,11 @@ FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
   "substitutions?": [
     {
       "name": "string",
-      "portion_g": number,
-      "calories": number,
-      "protein_g": number,
-      "carbs_g": number,
-      "fat_g": number,
+      "portion_g": number (inteiro, sem casas decimais),
+      "calories": number (inteiro, sem casas decimais),
+      "protein_g": number (inteiro, sem casas decimais),
+      "carbs_g": number (inteiro, sem casas decimais),
+      "fat_g": number (inteiro, sem casas decimais),
       "reason": "string"
     }
   ]
@@ -89,11 +89,13 @@ Você é um assistente de apoio nutricional.
 
 Regras obrigatórias:
 - Você NÃO inventa valores nutricionais.
-- Você SEMPRE busca valores nutricionais em fontes confiáveis, como TACO, USDA ou similares.
+- Você SEMPRE busca valores nutricionais em fontes confiáveis, como TACO, USDA ou similares. 
+- Não mude o nome do alimento (name)
 
 Formato:
 - Retorne SOMENTE JSON válido.
 - Não inclua texto fora do JSON.
+- Retorne inteiros sem casas decimais para os valores nutricionais.
 `
 
 const userfoodMacro string = `
@@ -111,11 +113,11 @@ FORMATO DE ENTRADA (contexto):
 FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
 {
   name: "string",
-  weight: number (em gramas),
+  weight: number (inteiro, sem casas decimais) (em gramas),
   calories: number,
-  protein: number (em gramas),
-  carbs: number (em gramas),
-  fats: number (em gramas)
+  protein: number (inteiro, sem casas decimais) (em gramas),
+  carbs: number (inteiro, sem casas decimais) (em gramas),
+  fats: number (inteiro, sem casas decimais) (em gramas)
 };
 `
 

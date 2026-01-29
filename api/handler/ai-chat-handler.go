@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"github.com/ThyagoFontenele/Nutritiouz/ai"
@@ -27,5 +28,12 @@ func SubstitutionHandler(ctx *gin.Context) {
 		return
 	}
 
-	sendSuccess(ctx, result)
+	var parsed interface{}
+	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
+		// Se a IA não retornou JSON válido, responda erro genérico
+		sendError(ctx, http.StatusInternalServerError, "Invalid AI response format")
+		return
+	}
+
+	sendSuccess(ctx, parsed)
 }
