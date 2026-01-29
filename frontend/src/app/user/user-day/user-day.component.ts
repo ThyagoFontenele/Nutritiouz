@@ -7,7 +7,6 @@ import { MatCardModule } from '@angular/material/card';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { CustomSpinnerComponent } from '../../shared/custom-spinner/custom-spinner.component';
 import { UserMealService } from '../user-meal.service';
-import { RouterLink } from '@angular/router';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { MatAccordion, MatExpansionModule } from '@angular/material/expansion';
 import { MealType } from '../../shared/meal-type';
@@ -16,7 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { UserMealFormComponent } from '../user-meal-form/user-meal-form.component';
 import { UserMealStore } from '../../shared/user-meal.store';
 import { AppContext } from '../../app-context';
-import { SelectDayChipComponent } from '../../shared/select-day-chip/select-day-chip.component';
+import { DatapickerChipComponent } from '../../shared/select-day-chip/datapicker-chip.component';
 
 @Component({
   selector: 'app-user-day',
@@ -26,12 +25,11 @@ import { SelectDayChipComponent } from '../../shared/select-day-chip/select-day-
     MatIcon,
     CustomSpinnerComponent,
     MatCardModule,
-    RouterLink,
     MatExpansionModule,
     MatAccordion,
     MatBadgeModule,
     MatButton,
-    SelectDayChipComponent
+    DatapickerChipComponent
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',
