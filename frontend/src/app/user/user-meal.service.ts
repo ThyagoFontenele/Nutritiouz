@@ -6,6 +6,7 @@ import { environment } from '../../environments/environment';
 import { UserMeal } from './user-meal';
 import { MealType } from '../shared/meal-type';
 import { Food } from '../shared/food';
+import { UserMealFood } from '../shared/user-meal-food';
 
 @Injectable({
   providedIn: 'root',
@@ -18,8 +19,8 @@ export class UserMealService {
       { params: new HttpParams({ fromObject: day ? { day } : {} }) });
   }
 
-  addFood(request: any): Observable<{mealType: MealType, food: Food}> {
-    return this.#httpClient.post<{mealType: MealType, food: Food}>(`${environment.apiBaseUrl}/meal/food`, request);
+  addFood(mealFood: UserMealFood): Observable<{mealType: MealType, food: Food}> {
+    return this.#httpClient.post<{mealType: MealType, food: Food}>(`${environment.apiBaseUrl}/meal/food`, mealFood);
   }
 
   removeFood(mealId: number, foodId: number): Observable<void> {

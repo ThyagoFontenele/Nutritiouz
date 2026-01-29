@@ -18,17 +18,34 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline">
-        <mat-label>Peso (g)</mat-label>
-        <input matInput type="number" formControlName="weight" placeholder="100">
+        <mat-label>Peso da porção</mat-label>
+        <input matInput type="number" formControlName="weight" placeholder="100" (keydown)="preventDecimal($event)">
         <span matTextSuffix>g</span>
         @if (mealForm.get('food.weight')?.hasError('min')) {
           <mat-error>Peso deve ser maior que 0</mat-error>
         }
       </mat-form-field>
 
+      <button
+        mat-stroked-button
+        type="button"
+        class="w-full mb-1"
+        title="Completar macros com IA"
+        (click)="onFetchNutrients()"
+        [disabled]="!canFetchNutrients() || isLoadingNutrients() || fetchedNutrients()">
+        <mat-icon class="material-symbols-outlined">stars_2</mat-icon>
+        Buscar nutrientes com IA
+      </button>
+
+      @if (isLoadingNutrients()) {
+        <mat-progress-bar mode="indeterminate" class="mb-3"></mat-progress-bar>
+      } @else {
+        <div class="mb-4"></div>
+      }
+
       <mat-form-field appearance="outline">
         <mat-label>Calorias</mat-label>
-        <input matInput type="number" formControlName="calories" placeholder="0">
+        <input matInput type="number" formControlName="calories" placeholder="0" (keydown)="preventDecimal($event)">
         <span matTextSuffix>kcal</span>
         @if (mealForm.get('food.calories')?.hasError('min')) {
           <mat-error>Valor deve ser maior ou igual a 0</mat-error>
@@ -37,7 +54,7 @@
 
       <mat-form-field appearance="outline">
         <mat-label>Proteínas</mat-label>
-        <input matInput type="number" formControlName="protein" placeholder="0">
+        <input matInput type="number" formControlName="protein" placeholder="0" (keydown)="preventDecimal($event)">
         <span matTextSuffix>g</span>
         @if (mealForm.get('food.protein')?.hasError('min')) {
           <mat-error>Valor deve ser maior ou igual a 0</mat-error>
@@ -46,7 +63,7 @@
 
       <mat-form-field appearance="outline">
         <mat-label>Carboidratos</mat-label>
-        <input matInput type="number" formControlName="carbs" placeholder="0">
+        <input matInput type="number" formControlName="carbs" placeholder="0" (keydown)="preventDecimal($event)">
         <span matTextSuffix>g</span>
         @if (mealForm.get('food.carbs')?.hasError('min')) {
           <mat-error>Valor deve ser maior ou igual a 0</mat-error>
@@ -55,16 +72,20 @@
 
       <mat-form-field appearance="outline">
         <mat-label>Gorduras</mat-label>
-        <input matInput type="number" formControlName="fats" placeholder="0">
+        <input matInput type="number" formControlName="fats" placeholder="0" (keydown)="preventDecimal($event)">
         <span matTextSuffix>g</span>
         @if (mealForm.get('food.fats')?.hasError('min')) {
           <mat-error>Valor deve ser maior ou igual a 0</mat-error>
         }
       </mat-form-field>
-    </div>
-
-    <div class="button-group">
-
+      <mat-form-field appearance="outline">
+        <mat-label>Quantidade</mat-label>
+        <input matInput type="number" formControlName="quantity" placeholder="1" (keydown)="preventDecimal($event)">
+        <span matTextSuffix>porções</span>
+        @if (mealForm.get('food.quantity')?.hasError('min')) {
+          <mat-error>Quantidade deve ser maior que 0</mat-error>
+        }
+      </mat-form-field>
     </div>
   </form>
 </mat-dialog-content>
