@@ -140,3 +140,9 @@ mat-card {
 .badge-fats::before {
   background-color: #d32f2f;
 }
+
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}

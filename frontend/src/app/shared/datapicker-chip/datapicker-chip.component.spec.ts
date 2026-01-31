@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SelectDayChipComponent } from './select-day-chip.component';
+import { DatapickerChipComponent } from './datapicker-chip.component';
 
 describe('SelectDayChipComponent', () => {
-  let component: SelectDayChipComponent;
-  let fixture: ComponentFixture<SelectDayChipComponent>;
+  let component: DatapickerChipComponent;
+  let fixture: ComponentFixture<DatapickerChipComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SelectDayChipComponent]
+      imports: [DatapickerChipComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(SelectDayChipComponent);
+    fixture = TestBed.createComponent(DatapickerChipComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

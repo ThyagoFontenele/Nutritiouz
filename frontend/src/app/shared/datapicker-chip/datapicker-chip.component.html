@@ -1,0 +1,6 @@
+<mat-chip clickable (click)="picker.open()">
+  <mat-icon class="mat-primary-color" matChipAvatar>calendar_month</mat-icon>
+  {{day}}
+  <input matInput [matDatepicker]="picker" [formControl]="date" [max]="app.today">
+  <mat-datepicker #picker></mat-datepicker>
+</mat-chip>

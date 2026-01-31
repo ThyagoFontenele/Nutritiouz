@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func SubstitutionHandler(ctx *gin.Context) {
+func GetFoodMacroHandler(ctx *gin.Context) {
 	var payload map[string]any
 	if err := ctx.ShouldBindJSON(&payload); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid payload"})

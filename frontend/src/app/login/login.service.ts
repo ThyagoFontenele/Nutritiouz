@@ -1,17 +1,18 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { Login } from './login.model';
 import { environment } from '../../environments/environment';
+import { User } from '../user/user';
 
 @Injectable({
   providedIn: 'root',
 })
 export class LoginService {
-  constructor(private readonly httpClient: HttpClient) {}
+  readonly #httpClient = inject(HttpClient);
 
-  signIn(login: Login): Observable<void> {
-    return this.httpClient.post<void>(`${environment.apiBaseUrl}/auth/signIn`, login);
+  signIn(login: Login): Observable<User> {
+    return this.#httpClient.post<User>(`${environment.apiBaseUrl}/auth/signIn`, login);
   }
 }

@@ -14,9 +14,9 @@ import { UserMealFood } from '../shared/user-meal-food';
 export class UserMealService {
   readonly #httpClient = inject(HttpClient);
 
-  list(day?: string): Observable<UserMeal[]> {
+  list(date?: string): Observable<UserMeal[]> {
     return this.#httpClient.get<UserMeal[]>(`${environment.apiBaseUrl}/meal`,
-      { params: new HttpParams({ fromObject: day ? { day } : {} }) });
+      { params: new HttpParams({ fromObject: date ? { day: date } : {} }) });
   }
 
   addFood(mealFood: UserMealFood): Observable<{mealType: MealType, food: Food}> {
