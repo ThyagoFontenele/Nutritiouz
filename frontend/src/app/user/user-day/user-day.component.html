@@ -1,78 +1,87 @@
 <app-nutritiouz-toolbar></app-nutritiouz-toolbar>
-<app-datapicker-chip class="flex justify-center"></app-datapicker-chip>
-<div class="daily-summary">
-  <app-custom-spinner
-    [value]="mealStore.totalCalories()"
-    [max]="dailyTarget"
-    [size]="150"
-    [strokeWidth]="12"
-  ></app-custom-spinner>
-</div>
-
-<div class="meals-container">
-  <div class="flex flex-wrap justify-center items-center gap-4 mb-3">
-    <div class="mat-title-large">Refeições do dia</div>
-    <button
-      matButton
-      (click)="openFoodDialog()"
-      class="ml-auto"
-      color="primary">
-      <mat-icon>assignment_add</mat-icon>
-      Registrar
-    </button>
+<app-datapicker-chip (dateChange)="onDateChange($event)" class="flex justify-center"></app-datapicker-chip>
+@if (mealStore.loading()) {
+  <div class="loading-spinner">
+    <mat-spinner
+    strokeWidth="10"
+    diameter="120"
+    ></mat-spinner>
+  </div>
+}
+@else {
+  <div class="daily-summary">
+    <app-custom-spinner
+      [value]="mealStore.totalCalories()"
+      [max]="dailyTarget"
+      [size]="150"
+      [strokeWidth]="12"
+    ></app-custom-spinner>
   </div>
 
-  @if (mealStore.meals().length === 0) {
-    <p class="no-meals mat-body-medium">Nenhuma refeição registrada ainda</p>
-  }
+  <div class="meals-container">
+    <div class="flex flex-wrap justify-center items-center gap-4 mb-3">
+    <div class="mat-title-large">Refeições do dia</div>
+      <button
+        matButton
+        (click)="openFoodDialog()"
+        class="ml-auto"
+        color="primary">
+        <mat-icon>assignment_add</mat-icon>
+        Registrar
+      </button>
+    </div>
 
-  <mat-accordion class="example-headers-align" multi>
-    @for (meal of mealStore.meals(); track meal.id) {
-      <mat-expansion-panel>
-        <mat-expansion-panel-header>
-          <mat-panel-title>{{ meal.label }}</mat-panel-title>
-          <mat-panel-description>
-            {{ meal.calories }} kcal
-          </mat-panel-description>
-        </mat-expansion-panel-header>
-
-        <div class="meal-foods">
-          @if (meal.foods.length === 0) {
-            <p class="mat-body-medium">Nenhum alimento nesta refeição</p>
-          } @else {
-            @for (food of meal.foods; track food.id; let isLast = $last) {
-              <mat-card appearance="outlined" [class.mb-4]="!isLast">
-                <div class="food-item">
-                  <div class="food-header">
-                    <span class="food-name">{{ food.name }}</span>
-                    <span class="food-quantity">&nbsp;- {{ food.weight * food.quantity }}g</span>
-                    <span class="food-calories">{{ food.calories * food.quantity }} kcal</span>
-                  </div>
-                  <div class="nutrients">
-                    <span class="nutrient-item">
-                      <span class="badge badge-protein"></span>
-                      <span class="nutrient">{{ food.protein * food.quantity }}g</span>
-                      <span class="label opacity-60">Proteínas</span>
-                    </span>
-                    <span class="nutrient-item">
-                      <span class="badge badge-carbs"></span>
-                      <span class="nutrient">{{ food.carbs * food.quantity }}g</span>
-                      <span class="label opacity-60">Carboidratos</span>
-                    </span>
-                    <span class="nutrient-item">
-                      <span class="badge badge-fats"></span>
-                      <span class="nutrient">{{ food.fats * food.quantity }}g</span>
-                      <span class="label opacity-60">Gorduras</span>
-                    </span>
-                  </div>
-                </div>
-              </mat-card>
-            }
-          }
-        </div>
-      </mat-expansion-panel>
+    @if (mealStore.meals().length === 0) {
+      <p class="no-meals mat-body-medium">Nenhuma refeição registrada ainda</p>
     }
-  </mat-accordion>
 
+    <mat-accordion class="example-headers-align" multi>
+      @for (meal of mealStore.meals(); track meal.id) {
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ meal.label }}</mat-panel-title>
+            <mat-panel-description>
+              {{ meal.calories }} kcal
+            </mat-panel-description>
+          </mat-expansion-panel-header>
 
-</div>
+          <div class="meal-foods">
+            @if (meal.foods.length === 0) {
+              <p class="mat-body-medium">Nenhum alimento nesta refeição</p>
+            } @else {
+              @for (food of meal.foods; track food.id; let isLast = $last) {
+                <mat-card appearance="outlined" [class.mb-4]="!isLast">
+                  <div class="food-item">
+                    <div class="food-header">
+                      <span class="food-name">{{ food.name }}</span>
+                      <span class="food-quantity">&nbsp;- {{ food.weight * food.quantity }}g</span>
+                      <span class="food-calories">{{ food.calories * food.quantity }} kcal</span>
+                    </div>
+                    <div class="nutrients">
+                      <span class="nutrient-item">
+                        <span class="badge badge-protein"></span>
+                        <span class="nutrient">{{ food.protein * food.quantity }}g</span>
+                        <span class="label opacity-60">Proteínas</span>
+                      </span>
+                      <span class="nutrient-item">
+                        <span class="badge badge-carbs"></span>
+                        <span class="nutrient">{{ food.carbs * food.quantity }}g</span>
+                        <span class="label opacity-60">Carboidratos</span>
+                      </span>
+                      <span class="nutrient-item">
+                        <span class="badge badge-fats"></span>
+                        <span class="nutrient">{{ food.fats * food.quantity }}g</span>
+                        <span class="label opacity-60">Gorduras</span>
+                      </span>
+                    </div>
+                  </div>
+                </mat-card>
+              }
+            }
+          </div>
+        </mat-expansion-panel>
+      }
+    </mat-accordion>
+  </div>
+}
+

@@ -13,29 +13,26 @@ export interface UserMealState {
   providedIn: 'root'
 })
 export class UserMealStore {
-  // State
-  private readonly state = signal<UserMealState>({
+  readonly #state = signal<UserMealState>({
     meals: [],
     loading: false,
     error: null
   });
 
-  // Selectors
-  readonly meals = computed(() => this.state().meals);
-  readonly loading = computed(() => this.state().loading);
-  readonly error = computed(() => this.state().error);
+  readonly meals = computed(() => this.#state().meals);
+  readonly loading = computed(() => this.#state().loading);
+  readonly error = computed(() => this.#state().error);
 
   readonly totalCalories = computed(() => {
-    return this.state().meals.reduce((total, meal) => {
+    return this.#state().meals.reduce((total, meal) => {
       return total + meal.foods.reduce((mealTotal, food) => {
         return mealTotal + (food.calories * (food.quantity ?? 1));
       }, 0);
     }, 0);
   });
 
-  // Actions
   setMeals(meals: UserMeal[]): void {
-    this.state.update(state => ({
+    this.#state.update(state => ({
       ...state,
       meals: meals.map(meal => ({
         ...meal,
@@ -48,7 +45,7 @@ export class UserMealStore {
   }
 
   addFood(mealType: MealType, food: Food): void {
-    this.state.update(state => {
+    this.#state.update(state => {
       const meals = [...state.meals];
       const mealIndex = meals.findIndex(m => m.type === mealType);
 
@@ -58,9 +55,8 @@ export class UserMealStore {
         meal.calories = this.calculateMealCalories(meal);
         meals[mealIndex] = meal;
       } else {
-        // Criar nova refeição se não existir
         const newMeal: UserMeal = {
-          id: Date.now(), // ID temporário
+          id: Date.now(),
           type: mealType,
           label: this.formatMealLabel(mealType),
           foods: [food],
@@ -79,7 +75,7 @@ export class UserMealStore {
   }
 
   removeFood(mealId: number, foodId: number): void {
-    this.state.update(state => {
+    this.#state.update(state => {
       const meals = state.meals.map(meal => {
         if (meal.id === mealId) {
           const foods = meal.foods.filter(f => f.id !== foodId);
@@ -101,7 +97,7 @@ export class UserMealStore {
   }
 
   removeMeal(mealId: number): void {
-    this.state.update(state => ({
+    this.#state.update(state => ({
       ...state,
       meals: state.meals.filter(m => m.id !== mealId),
       error: null
@@ -109,22 +105,21 @@ export class UserMealStore {
   }
 
   setLoading(loading: boolean): void {
-    this.state.update(state => ({ ...state, loading }));
+    this.#state.update(state => ({ ...state, loading }));
   }
 
   setError(error: string | null): void {
-    this.state.update(state => ({ ...state, error, loading: false }));
+    this.#state.update(state => ({ ...state, error, loading: false }));
   }
 
   reset(): void {
-    this.state.set({
+    this.#state.set({
       meals: [],
       loading: false,
       error: null
     });
   }
 
-  // Helper methods
   private calculateMealCalories(meal: UserMeal): number {
     return meal.foods.reduce((total, food) => {
       return total + (food.calories * (food.quantity ?? 1));

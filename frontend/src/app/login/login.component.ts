@@ -10,6 +10,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { LoginService } from './login.service';
+import { AppContext } from '../app-context';
 
 @Component({
   selector: 'app-login',
@@ -32,6 +33,7 @@ export class LoginComponent {
   readonly #loginService = inject(LoginService);
   readonly #snackbar = inject(MatSnackBar);
   readonly #router = inject(Router);
+  readonly #app = inject(AppContext);
 
   hide = signal(true);
   form: FormGroup;
@@ -46,7 +48,8 @@ export class LoginComponent {
   signIn(): void {
     this.#loginService.signIn(this.form.value)
       .subscribe({
-        next: () => {
+        next: user => {
+          this.#app.setUser(user);
           localStorage.setItem('authenticated', 'true');
           this.#router.navigate(['']);
         },
