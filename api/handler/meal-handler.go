@@ -209,6 +209,8 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 		}
 	}
 
+	mealDay = time.Date(mealDay.Year(), mealDay.Month(), mealDay.Day(), 0, 0, 0, 0, time.UTC)
+
 	// Buscar ou criar a meal
 	var userMeal schemas.UserDayMeal
 	err = db.Table(tables.UserDayMeal).
