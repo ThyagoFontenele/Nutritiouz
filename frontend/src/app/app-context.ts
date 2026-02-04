@@ -10,7 +10,7 @@ import { User } from './user/user';
 export class AppContext {
   static instance: AppContext;
 
-  private static readonly readySubject = new BehaviorSubject<SessionInfo>({} as SessionInfo);
+  private static readonly readySubject = new BehaviorSubject<SessionInfo | null>(null);
   static readonly ready$ = AppContext
     .readySubject
     .pipe(filter(sessionInfo => !!sessionInfo));
@@ -18,7 +18,7 @@ export class AppContext {
   user!: User;
   today!: Date;
 
-  private readonly sessionInfoSubject = new BehaviorSubject<SessionInfo>({} as SessionInfo);
+  private readonly sessionInfoSubject = new BehaviorSubject<SessionInfo | null>(null);
   sessionInfo$: Observable<SessionInfo> = this.sessionInfoSubject.pipe(filter(sessionInfo => !!sessionInfo));
 
   constructor() {

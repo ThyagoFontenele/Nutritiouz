@@ -20,7 +20,7 @@ func InitializeDB() (*gorm.DB, error) {
 	host := os.Getenv("DB_HOST")
 	name := os.Getenv("DB_NAME")
 
-	dsn := fmt.Sprintf("%s:%s@tcp(%s)/%s?charset=utf8mb4&parseTime=True&loc=Local", user, pass, host, name)
+	dsn := fmt.Sprintf("%s:%s@tcp(%s)/%s?charset=utf8mb4&parseTime=True&loc=UTC", user, pass, host, name)
 	fmt.Println(dsn)
 	sqlDB, _ := sql.Open("mysql", dsn)
 	gormDB, err := gorm.Open(mysql.New(mysql.Config{

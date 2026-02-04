@@ -19,6 +19,7 @@ import { RouterLink } from '@angular/router';
 export class NutritiouzToolbarComponent {
 
   backButton = input(false);
+  isAuthenticated = input.required<boolean>();
 
   title = 'Nutritiouz';
 }

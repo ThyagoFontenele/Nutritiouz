@@ -1,4 +1,3 @@
-<app-nutritiouz-toolbar></app-nutritiouz-toolbar>
 <div class="main-view">
   <mat-card>
     <form [formGroup]="form" class="form">
@@ -20,7 +19,7 @@
           <mat-icon>{{hide() ? 'visibility_off' : 'visibility'}}</mat-icon>
         </button>
       </mat-form-field>
-      <a class="mat-label-large mat-primary-color" routerLink="register">
+      <a class="mat-label-large mat-primary-color" routerLink="../register">
         Criar uma conta
       </a>
       <button class="mt-4" mat-flat-button type="submit" (click)="signIn()">Entrar</button>

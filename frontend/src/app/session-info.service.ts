@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SessionInfo } from './session-info.model';
 import { environment } from '../environments/environment';
@@ -8,11 +8,9 @@ import { environment } from '../environments/environment';
   providedIn: 'root',
 })
 export class SessionInfoService {
-  constructor(private readonly httpClient: HttpClient) {
-
-  }
+  readonly #httpClient = inject(HttpClient);
 
   get(): Observable<SessionInfo> {
-    return this.httpClient.get<SessionInfo>(`${environment.apiBaseUrl}/sessionInfo`);
+    return this.#httpClient.get<SessionInfo>(`${environment.apiBaseUrl}/sessionInfo`);
   }
 }

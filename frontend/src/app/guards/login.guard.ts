@@ -1,24 +1,16 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, UrlTree } from '@angular/router';
-import { Observable } from 'rxjs';
-import { first, map } from 'rxjs/operators';
+import { CanActivateFn, Router } from '@angular/router';
+import { createAppGuard } from './create-app-guard';
 
-import { AppContext } from '../app-context';
-
-export const loginGuard: CanActivateFn = (): Observable<boolean | UrlTree> => {
+export const loginGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
-  const app = inject(AppContext);
 
-  return app
-    .sessionInfo$
-    .pipe(
-      first(),
-      map(() => {
-        if (localStorage.getItem('authenticated')) {
-          return router.createUrlTree(['']);
-        }
+  return createAppGuard(([app]) => {
+    console.log('guard login')
+    if (app.user) {
+      return router.createUrlTree(['']);
+    }
 
-        return true;
-      }),
-    );
+    return true;
+  })(route, state);
 };
