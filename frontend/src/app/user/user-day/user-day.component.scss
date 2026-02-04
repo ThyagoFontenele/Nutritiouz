@@ -7,7 +7,7 @@
 .meals-container {
   max-width: 800px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 16px;
 
   h2 {
     text-align: center;
@@ -58,7 +58,7 @@
 
 @media (max-width: 600px) {
   .meals-container {
-    padding: 0 8px;
+    padding: 8px;
   }
 
   .meal-card {

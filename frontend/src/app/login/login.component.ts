@@ -8,7 +8,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
-import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { LoginService } from './login.service';
 import { AppContext } from '../app-context';
 
@@ -23,7 +22,6 @@ import { AppContext } from '../app-context';
     MatIconModule,
     MatCardModule,
     MatButtonModule,
-    NutritiouzToolbarComponent
 ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
@@ -50,7 +48,6 @@ export class LoginComponent {
       .subscribe({
         next: user => {
           this.#app.setUser(user);
-          localStorage.setItem('authenticated', 'true');
           this.#router.navigate(['']);
         },
         error: () => {

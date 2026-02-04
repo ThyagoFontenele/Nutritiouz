@@ -116,7 +116,7 @@ export class UserMealFormComponent implements OnInit {
       const formValue = this.mealForm.controls.food.getRawValue()
 
       const userMealFood: UserMealFood = {
-        day: this.#route.snapshot.queryParamMap.get('day') ?? '',
+        day: this.#route.snapshot.queryParamMap.get('date') ?? '',
         mealType: this.mealForm.controls.mealType.value!,
         food: {
           id: 0,

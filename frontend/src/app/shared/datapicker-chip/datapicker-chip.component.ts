@@ -49,7 +49,9 @@ export class DatapickerChipComponent {
     const date = this.#route.snapshot.queryParams['date'];
 
     if (date) {
-      const parsedDate = new Date(date);
+      const [year, month, day] = date.split('-').map(Number);
+      const parsedDate = new Date(year, month - 1, day);
+      console.log(date, parsedDate)
       this.date.setValue(parsedDate);
       this.day = parsedDate.toLocaleDateString('pt-BR', {
         day: '2-digit',

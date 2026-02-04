@@ -4,7 +4,6 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 
-import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { CustomSpinnerComponent } from '../../shared/custom-spinner/custom-spinner.component';
 import { UserMealService } from '../user-meal.service';
 import { SnackbarService } from '../../shared/snackbar.service';
@@ -22,7 +21,6 @@ import { ActivatedRoute, Router } from '@angular/router';
   selector: 'app-user-day',
   imports: [
     CommonModule,
-    NutritiouzToolbarComponent,
     MatIcon,
     CustomSpinnerComponent,
     MatCardModule,

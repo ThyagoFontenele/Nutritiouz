@@ -8,12 +8,12 @@ import { UserMealFormComponent } from './user/user-meal-form/user-meal-form.comp
 
 export const routes: Routes = [
   {
-    path: 'signIn',
+    path: 'auth/login',
     component: LoginComponent,
     canActivate: [loginGuard],
   },
   {
-    path: 'signUp',
+    path: 'auth/register',
     component: RegisterComponent,
     canActivate: [loginGuard],
   },
