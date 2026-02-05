@@ -1,8 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
+import { MatDividerModule } from '@angular/material/divider';
 
 import { CustomSpinnerComponent } from '../../shared/custom-spinner/custom-spinner.component';
 import { UserMealService } from '../user-meal.service';
@@ -21,14 +23,16 @@ import { ActivatedRoute, Router } from '@angular/router';
   selector: 'app-user-day',
   imports: [
     CommonModule,
-    MatIcon,
+    MatIconModule,
     CustomSpinnerComponent,
     MatCardModule,
     MatExpansionModule,
     MatAccordion,
     MatBadgeModule,
-    MatButton,
+    MatButtonModule,
+    MatMenuModule,
     MatProgressSpinnerModule,
+    MatDividerModule,
     DatapickerChipComponent
   ],
   templateUrl: './user-day.component.html',

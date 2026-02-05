@@ -51,7 +51,7 @@ export class DatapickerChipComponent {
     if (date) {
       const [year, month, day] = date.split('-').map(Number);
       const parsedDate = new Date(year, month - 1, day);
-      console.log(date, parsedDate)
+
       this.date.setValue(parsedDate);
       this.day = parsedDate.toLocaleDateString('pt-BR', {
         day: '2-digit',

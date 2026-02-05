@@ -39,27 +39,10 @@ mat-card {
   justify-content: center;
 }
 
-@media (max-width: 900px) {
-  mat-card {
-    width: 500px;
-  }
-}
-
-@media (max-width: 600px) {
-  mat-card {
-    width: 350px;
-    box-shadow: none !important;
-  }
-
-  @include mat.card-overrides((
-    elevated-container-color: #fff,
-    subtitle-text-color: orange,
-  ));
-}
-
-
-@media (max-width: 380px) {
-  mat-card {
-    width: 300px;
-  }
+.material-symbols-outlined {
+  font-variation-settings:
+  'FILL' 0,
+  'wght' 400,
+  'GRAD' 0,
+  'opsz' 24
 }
