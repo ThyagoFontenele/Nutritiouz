@@ -10,6 +10,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Food } from '../../shared/food';
 
 import { UserMealService } from '../user-meal.service';
 import { SnackbarService } from '../../shared/snackbar.service';
@@ -19,6 +21,7 @@ import { UserMealStore } from '../../shared/user-meal.store';
 import { AiService } from '../../shared/ai.service';
 import { UserMealFood } from '../../shared/user-meal-food';
 import { ActivatedRoute } from '@angular/router';
+import { MealType } from '../../shared/meal-type';
 
 @Component({
   selector: 'app-user-meal-form',
@@ -47,8 +50,11 @@ export class UserMealFormComponent implements OnInit {
   readonly #aiService = inject(AiService);
   readonly #dialogRef = inject(MatDialogRef<UserMealFormComponent>);
   readonly #route = inject(ActivatedRoute);
+  readonly #data = inject<{ food: Food; mealId: number; mealType: MealType } | null>(MAT_DIALOG_DATA, { optional: true });
 
   readonly mealStore = inject(UserMealStore);
+
+  readonly isEditMode = !!this.#data;
 
   mealForm = this.#fb.group<UserMealForm>({
     mealType: new FormControl(null, [Validators.required]),
@@ -73,6 +79,8 @@ export class UserMealFormComponent implements OnInit {
   });
 
   readonly canFetchNutrients = computed(() => {
+    if (this.isEditMode) return false; // Desabilita AI no modo de edição
+
     const name = this.foodName();
     const weight = this.foodWeight();
     return !!(name && name.length >= 3 && weight && weight > 0);
@@ -82,6 +90,32 @@ export class UserMealFormComponent implements OnInit {
   readonly fetchedNutrients = signal(false);
 
   ngOnInit(): void {
+    // Se estiver em modo de edição, preencher o formulário
+    if (this.#data) {
+      const { food, mealType } = this.#data;
+
+      this.mealForm.patchValue({
+        mealType: mealType,
+        food: {
+          id: food.id,
+          name: food.name,
+          weight: food.weight,
+          calories: food.calories,
+          protein: food.protein,
+          carbs: food.carbs,
+          fats: food.fats,
+          quantity: food.quantity ?? 1
+        }
+      });
+
+      // Habilitar campos de nutrientes já preenchidos
+      const foodGroup = this.mealForm.get('food');
+      foodGroup?.get('calories')?.enable({ emitEvent: false });
+      foodGroup?.get('protein')?.enable({ emitEvent: false });
+      foodGroup?.get('carbs')?.enable({ emitEvent: false });
+      foodGroup?.get('fats')?.enable({ emitEvent: false });
+    }
+
     const foodGroup = this.mealForm.get('food');
     const nameControl = foodGroup?.get('name');
     const weightControl = foodGroup?.get('weight');
@@ -91,6 +125,10 @@ export class UserMealFormComponent implements OnInit {
     const fatsControl = foodGroup?.get('fats');
 
     const updateNutrientFields = () => {
+      if (this.isEditMode) {
+        return;
+      }
+
       const hasName = nameControl?.value && nameControl.value.length >= 3;
       const hasWeight = weightControl?.value && weightControl.value > 0;
 
@@ -111,41 +149,49 @@ export class UserMealFormComponent implements OnInit {
     weightControl?.valueChanges.subscribe(() => updateNutrientFields());
   }
 
-  onSubmit(): void {
-    if (this.mealForm.valid) {
-      const formValue = this.mealForm.controls.food.getRawValue()
-
-      const userMealFood: UserMealFood = {
-        day: this.#route.snapshot.queryParamMap.get('date') ?? '',
-        mealType: this.mealForm.controls.mealType.value!,
-        food: {
-          id: 0,
-          name: formValue.name!,
-          weight: formValue.weight!,
-          calories: formValue.calories!,
-          protein: formValue.protein!,
-          carbs: formValue.carbs!,
-          fats: formValue.fats!,
-          quantity: formValue.quantity!
-        }
-      }
-
-      this.#userMealService.addFood(userMealFood).subscribe({
-        next: result => {
-          this.#snackbar.open('Refeição registrada');
-          this.#dialogRef.close();
-          this.mealStore.addFood(result.mealType, result.food);
-        },
-        error: () => {
-          this.#snackbar.open('Erro ao registrar refeição', 'Tentar novamente')
-          .onAction()
-          .subscribe(() => this.onSubmit());
-        }
-      });
+  save(): void {
+    if (!this.mealForm.valid) {
+      return;
     }
+
+    const foodFormValue = this.mealForm.controls.food.getRawValue();
+
+    const userMealFood: UserMealFood = {
+      day: this.#route.snapshot.queryParamMap.get('date') ?? '',
+      mealType: this.mealForm.controls.mealType.value!,
+      food: {
+        id: this.isEditMode && this.#data ? this.#data.food.id! : 0,
+        name: foodFormValue.name!,
+        weight: foodFormValue.weight!,
+        calories: foodFormValue.calories!,
+        protein: foodFormValue.protein!,
+        carbs: foodFormValue.carbs!,
+        fats: foodFormValue.fats!,
+        quantity: foodFormValue.quantity!
+      }
+    };
+
+    this.#userMealService.saveFood(userMealFood).subscribe({
+      next: result => {
+        this.#snackbar.open(this.isEditMode ? 'Refeição atualizada' : 'Refeição registrada');
+
+        if (this.isEditMode) {
+          this.mealStore.updateFood(this.#data!.mealType, result.food);
+        } else {
+          this.mealStore.addFood(result.mealType, result.food);
+        }
+
+        this.#dialogRef.close();
+      },
+      error: () => {
+        this.#snackbar.open('Erro ao salvar refeição', 'Tentar novamente')
+          .onAction()
+          .subscribe(() => this.save());
+      }
+    });
   }
 
-  onCancel(): void {
+  close(): void {
     this.#dialogRef.close();
   }
 
@@ -156,8 +202,10 @@ export class UserMealFormComponent implements OnInit {
     }
   }
 
-  onFetchNutrients(): void {
-    if (!this.canFetchNutrients()) return;
+  fetchNutrients(): void {
+    if (!this.canFetchNutrients()) {
+      return;
+    }
 
     const foodGroup = this.mealForm.get('food');
     const caloriesControl = foodGroup?.get('calories');

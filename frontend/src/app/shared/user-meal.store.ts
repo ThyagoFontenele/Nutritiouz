@@ -76,21 +76,33 @@ export class UserMealStore {
 
   removeFood(mealId: number, foodId: number): void {
     this.#state.update(state => {
-      const meals = state.meals.map(meal => {
-        if (meal.id === mealId) {
-          const foods = meal.foods.filter(f => f.id !== foodId);
-          return {
-            ...meal,
-            foods,
-            calories: this.calculateMealCalories({ ...meal, foods })
-          };
-        }
-        return meal;
-      });
+      const meals =  state.meals;
+      const mealIndex = meals.findIndex(m => m.id === mealId);
+      const meal = meals[mealIndex];
+      const foodIndex = meal.foods.findIndex(f => f.id === foodId);
+      meal.calories = meal.calories - (meal.foods[foodIndex].calories * meal.foods[foodIndex].quantity);
+      meal.foods.splice(foodIndex, 1);
 
       return {
         ...state,
-        meals: meals.filter(m => m.foods.length > 0),
+        meals: meals,
+        error: null
+      };
+    });
+  }
+
+  updateFood(mealType: MealType, updatedFood: Food): void {
+    this.#state.update(state => {
+      const meals =  state.meals;
+      const mealIndex = meals.findIndex(m => m.type === mealType);
+      const meal = meals[mealIndex];
+      const foodIndex = meal.foods.findIndex(f => f.id === updatedFood.id);
+      meal.foods[foodIndex] = updatedFood;
+      meal.calories = this.calculateMealCalories(meal);
+
+      return {
+        ...state,
+        meals,
         error: null
       };
     });

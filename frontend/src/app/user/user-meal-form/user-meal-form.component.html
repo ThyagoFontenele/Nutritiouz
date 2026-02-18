@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>Registrar Refeição</h2>
+<h2 mat-dialog-title>{{ isEditMode ? 'Editar Refeição' : 'Registrar Refeição' }}</h2>
 <mat-dialog-content class="w-full sm:w-[400px]">
   <form [formGroup]="mealForm" class="form mt-4">
     <mat-form-field appearance="outline">
@@ -31,7 +31,7 @@
         type="button"
         class="w-full mb-1"
         title="Completar macros com IA"
-        (click)="onFetchNutrients()"
+        (click)="fetchNutrients()"
         [disabled]="!canFetchNutrients() || isLoadingNutrients() || fetchedNutrients()">
         <mat-icon class="material-symbols-outlined">stars_2</mat-icon>
         Buscar nutrientes com IA
@@ -93,14 +93,14 @@
   <button
     mat-stroked-button
     type="button"
-    (click)="onCancel()">
+    (click)="close()">
     Cancelar
   </button>
   <button
     mat-flat-button
     color="primary"
     type="submit"
-    (click)="onSubmit()"
+    (click)="save()"
     [disabled]="!mealForm.valid">
   Salvar
   </button>
