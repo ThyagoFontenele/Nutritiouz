@@ -21,6 +21,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MealType } from '../../shared/meal-type';
 import { Food } from '../../shared/food';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
+import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 
 @Component({
   selector: 'app-user-day',
@@ -36,7 +37,8 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/co
     MatMenuModule,
     MatProgressSpinnerModule,
     MatDividerModule,
-    DatapickerChipComponent
+    DatapickerChipComponent,
+    NutritiouzToolbarComponent
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',

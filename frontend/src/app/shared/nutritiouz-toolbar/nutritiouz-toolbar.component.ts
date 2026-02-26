@@ -22,8 +22,7 @@ export class NutritiouzToolbarComponent {
 
   backButton = input(false);
   isAuthenticated = input.required<boolean>();
-
-  title = 'Nutritiouz';
+  title = input('Nutritiouz');
 
   goToProfile(): void {
     this.#router.navigate(['/profile']);
