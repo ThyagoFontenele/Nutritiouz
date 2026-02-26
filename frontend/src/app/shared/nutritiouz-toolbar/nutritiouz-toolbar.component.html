@@ -5,4 +5,10 @@
     </button>
   }
   <span>{{title}}</span>
+  <span class="spacer"></span>
+  @if (isAuthenticated()) {
+    <button mat-icon-button (click)="goToProfile()" title="Perfil">
+      <mat-icon>account_circle</mat-icon>
+    </button>
+  }
 </mat-toolbar>

@@ -14,4 +14,8 @@ export class UserService {
   register(user: User): Observable<void> {
     return this.#httpClient.post<void>(`${environment.apiBaseUrl}/user`, user);
   }
+
+  update(user: User): Observable<User> {
+    return this.#httpClient.put<User>(`${environment.apiBaseUrl}/user`, user);
+  }
 }
