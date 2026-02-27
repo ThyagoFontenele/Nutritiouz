@@ -1,0 +1,26 @@
+<h2 mat-dialog-title>Sugestões de substituição</h2>
+<mat-dialog-content>
+    <p class="mat-body-medium explanation">{{ data.explanation }}</p>
+    <div class="substitution-list">
+    @for (sub of data.substitutions; track sub.name) {
+        <mat-card appearance="outlined" class="substitution-card" (click)="select(sub)">
+            <div class="sub-header">
+                <span class="sub-name">{{ sub.name }}</span>
+            </div>
+            <div>{{ sub.weight }}g
+                <span>- {{ sub.calories }} kcal</span>
+            </div>
+            
+            <div class="sub-macros">
+                <span class="macro"><span class="badge badge-protein"></span> {{ sub.protein }}g P</span>
+                <span class="macro"><span class="badge badge-carbs"></span> {{ sub.carbs }}g C</span>
+                <span class="macro"><span class="badge badge-fats"></span> {{ sub.fats }}g G</span>
+            </div>
+            <div class="mt-2 mat-body-small">{{ sub.reason }}</div>
+        </mat-card>
+    }
+    </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+    <button mat-button (click)="close()">Cancelar</button>
+</mat-dialog-actions>

@@ -22,6 +22,10 @@ import { MealType } from '../../shared/meal-type';
 import { Food } from '../../shared/food';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
+import { AiService, FoodReplacement } from '../../shared/ai.service';
+import { FoodReplaceDialogComponent } from '../../shared/food-replace-dialog/food-replace-dialog.component';
+import { FoodReplaceResultDialogComponent } from '../../shared/food-replace-result-dialog/food-replace-result-dialog.component';
+import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-user-day',
@@ -46,6 +50,7 @@ import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutr
 export class UserDayComponent implements OnInit {
   readonly #userMealService = inject(UserMealService);
   readonly #snackbar = inject(SnackbarService);
+  readonly #aiService = inject(AiService);
   readonly mealStore = inject(UserMealStore);
   readonly #app = inject(AppContext);
   readonly dialog = inject(MatDialog);
@@ -119,6 +124,54 @@ export class UserDayComponent implements OnInit {
       error: () => {
         this.#snackbar.open('Erro ao remover alimento. Tente novamente mais tarde.');
       }
+    });
+  }
+
+  openReplaceDialog(food: Food, mealId: number, mealType: MealType): void {
+    const dialogRef = this.dialog.open(FoodReplaceDialogComponent, {
+      data: { foodName: food.name },
+      width: '400px'
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (!result) return;
+
+      const snackRef: MatSnackBarRef<TextOnlySnackBar> = this.#snackbar.open('Gerando substituições com IA...', undefined, { duration: 0 });
+
+      this.#aiService.replaceFood(food, result.reason).subscribe({
+        next: response => {
+          snackRef.dismiss();
+          this.openReplaceResultDialog(response, mealId, mealType);
+        },
+        error: () => {
+          snackRef.dismiss();
+          this.#snackbar.open('Erro ao gerar substituições. Tente novamente mais tarde.');
+        }
+      });
+    });
+  }
+
+  private openReplaceResultDialog(response: { substitutions: FoodReplacement[]; explanation: string }, mealId: number, mealType: MealType): void {
+    const dialogRef = this.dialog.open(FoodReplaceResultDialogComponent, {
+      data: response,
+      width: '450px'
+    });
+
+    dialogRef.afterClosed().subscribe((selected: FoodReplacement | null) => {
+      if (!selected) return;
+
+      const replacementFood: Food = {
+        id: 0,
+        name: selected.name,
+        weight: selected.weight,
+        calories: selected.calories,
+        protein: selected.protein,
+        carbs: selected.carbs,
+        fats: selected.fats,
+        quantity: 1
+      };
+
+      this.openFoodDialog(replacementFood, mealId, mealType);
     });
   }
 

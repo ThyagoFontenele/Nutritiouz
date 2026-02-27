@@ -92,7 +92,7 @@
                           <span>Excluir</span>
                         </button>
                         <mat-divider></mat-divider>
-                        <button mat-menu-item>
+                        <button mat-menu-item (click)="openReplaceDialog(food, meal.id!, meal.type)">
                           <mat-icon class="material-symbols-outlined">question_exchange</mat-icon>
                           <span>Substituir</span>
                           <span class="ai-badge mat-primary-container">IA</span>
