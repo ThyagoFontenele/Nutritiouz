@@ -20,36 +20,8 @@ export interface FoodReplaceDialogData {
     MatInputModule,
     FormsModule
   ],
-  template: `
-    <h2 mat-dialog-title>Substituir alimento</h2>
-    <mat-dialog-content>
-      <p class="mat-body-medium">
-        A IA irá sugerir <strong>3 alimentos</strong> equivalentes para substituir
-        "<strong>{{ data.foodName }}</strong>" com base no seu perfil nutricional.
-      </p>
-      <mat-form-field class="w-full" appearance="outline">
-        <mat-label>Motivo da substituição (opcional)</mat-label>
-        <textarea matInput
-          [(ngModel)]="reason"
-          placeholder="Ex: Não quero mais comer arroz"
-          rows="3">
-        </textarea>
-        <mat-hint>Ajuda a IA a sugerir opções mais adequadas</mat-hint>
-      </mat-form-field>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button (click)="close()">Cancelar</button>
-      <button mat-flat-button color="primary" (click)="confirm()">Substituir</button>
-    </mat-dialog-actions>
-  `,
-  styles: [`
-    mat-dialog-content {
-      padding: 20px 0;
-    }
-    mat-form-field {
-      margin-top: 16px;
-    }
-  `]
+  templateUrl: './food-replace-dialog.component.html',
+  styleUrl: './food-replace-dialog.component.scss'
 })
 export class FoodReplaceDialogComponent {
   readonly data = inject<FoodReplaceDialogData>(MAT_DIALOG_DATA);
