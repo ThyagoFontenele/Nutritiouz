@@ -25,7 +25,6 @@ export class AppComponent {
 
   bootstrapping = signal(false);
   error = signal(false);
-  isAuthenticated = signal(false);
 
   constructor() {
     this.bootstrap();
@@ -38,12 +37,6 @@ export class AppComponent {
     this.#sessionInfoService.get()
       .subscribe({
         next: sessionInfo => {
-          if (sessionInfo.user) {
-            this.isAuthenticated.set(true);
-          } else {
-            this.isAuthenticated.set(false);
-          }
-
           this.#app.setSessionInfo(sessionInfo);
           this.bootstrapping.set(false);
         },

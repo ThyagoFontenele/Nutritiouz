@@ -19,7 +19,7 @@ export class UserMealService {
       { params: new HttpParams({ fromObject: date ? { day: date } : {} }) });
   }
 
-  addFood(mealFood: UserMealFood): Observable<{mealType: MealType, food: Food}> {
+  saveFood(mealFood: UserMealFood): Observable<{mealType: MealType, food: Food}> {
     return this.#httpClient.post<{mealType: MealType, food: Food}>(`${environment.apiBaseUrl}/meal/food`, mealFood);
   }
 

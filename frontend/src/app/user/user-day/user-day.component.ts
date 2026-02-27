@@ -1,8 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
+import { MatDividerModule } from '@angular/material/divider';
 
 import { CustomSpinnerComponent } from '../../shared/custom-spinner/custom-spinner.component';
 import { UserMealService } from '../user-meal.service';
@@ -16,20 +18,27 @@ import { AppContext } from '../../app-context';
 import { DatapickerChipComponent } from '../../shared/datapicker-chip/datapicker-chip.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MealType } from '../../shared/meal-type';
+import { Food } from '../../shared/food';
+import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
+import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 
 @Component({
   selector: 'app-user-day',
   imports: [
     CommonModule,
-    MatIcon,
+    MatIconModule,
     CustomSpinnerComponent,
     MatCardModule,
     MatExpansionModule,
     MatAccordion,
     MatBadgeModule,
-    MatButton,
+    MatButtonModule,
+    MatMenuModule,
     MatProgressSpinnerModule,
-    DatapickerChipComponent
+    MatDividerModule,
+    DatapickerChipComponent,
+    NutritiouzToolbarComponent
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',
@@ -66,9 +75,12 @@ export class UserDayComponent implements OnInit {
     });
   }
 
-  openFoodDialog(): void {
-    this.dialog.open(UserMealFormComponent);
+  openFoodDialog(food?: Food, mealId?: number, mealType?: MealType): void {
+    this.dialog.open(UserMealFormComponent, {
+      data: food && mealType ? { food, mealId, mealType } : null
+    });
   }
+
 
   onDateChange(date: string): void {
     this.#router.navigate([], {
@@ -77,6 +89,37 @@ export class UserDayComponent implements OnInit {
       queryParamsHandling: 'merge'
     });
     this.loadMeals(date);
+  }
+
+  confirmDeleteFood(mealId: number, foodId: number, foodName: string): void {
+    const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      data: {
+        title: 'Excluir alimento',
+        message: `<p>Tem certeza que deseja excluir "<span class="font-weight-bold">${foodName}</span>"?</p>
+        <p class="font-weight-bold">Esta ação não pode ser desfeita.</p>`,
+        confirmText: 'Excluir',
+        closeText: 'Cancelar'
+      },
+      width: '400px'
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        this.deleteFood(mealId, foodId);
+      }
+    });
+  }
+
+  private deleteFood(mealId: number, foodId: number): void {
+    this.#userMealService.removeFood(mealId, foodId).subscribe({
+      next: () => {
+        this.mealStore.removeFood(mealId, foodId);
+        this.#snackbar.open('Alimento removido com sucesso');
+      },
+      error: () => {
+        this.#snackbar.open('Erro ao remover alimento. Tente novamente mais tarde.');
+      }
+    });
   }
 
 }

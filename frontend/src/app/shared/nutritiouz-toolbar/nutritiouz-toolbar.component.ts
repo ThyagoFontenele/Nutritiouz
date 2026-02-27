@@ -1,9 +1,10 @@
 
-import { Component, input } from '@angular/core';
+import { Component, input, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AppContext } from '../../app-context';
 
 @Component({
   selector: 'app-nutritiouz-toolbar',
@@ -18,8 +19,17 @@ import { RouterLink } from '@angular/router';
 })
 export class NutritiouzToolbarComponent {
 
-  backButton = input(false);
-  isAuthenticated = input.required<boolean>();
+  readonly #router = inject(Router);
+  readonly #appContext = inject(AppContext);
 
-  title = 'Nutritiouz';
+  backButton = input(false);
+  title = input('Nutritiouz');
+
+  isAuthenticated(): boolean {
+    return !!this.#appContext.user;
+  }
+
+  goToProfile(): void {
+    this.#router.navigate(['/profile']);
+  }
 }

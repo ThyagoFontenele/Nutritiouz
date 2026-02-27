@@ -7,5 +7,5 @@ export interface UserMeal {
   foods: Food[];
   day: Date;
   label?: string;
-  calories?: number;
+  calories: number;
 }

@@ -55,10 +55,21 @@ func RemoveFoodFromMealHandler(ctx *gin.Context) {
 		return
 	}
 
-	if err := db.Table(tables.MealFood).Delete(&userMealFood).Error; err != nil {
+	if err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", mealID, foodID).Delete(&userMealFood).Error; err != nil {
 		logger.Errorf("error removing food from meal: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error removing food")
 		return
+	}
+
+	// Verificar se o food está em outras refeições
+	var count int64
+	if err := db.Table(tables.MealFood).Where("food_id = ?", foodID).Count(&count).Error; err != nil {
+		logger.Errorf("error counting food usage: %v", err.Error())
+	} else if count == 0 {
+		// Se não está em nenhuma outra refeição, deletar o food
+		if err := db.Table(tables.UserFood).Where("id = ?", foodID).Delete(&schemas.UserFood{}).Error; err != nil {
+			logger.Errorf("error deleting unused food: %v", err.Error())
+		}
 	}
 
 	sendSuccess(ctx, userMealFood)
@@ -175,7 +186,7 @@ func DeleteMealHandler(ctx *gin.Context) {
 	sendSuccess(ctx, userMeal)
 }
 
-func AddFoodToMealHandler(ctx *gin.Context) {
+func SaveMealFoodHandler(ctx *gin.Context) {
 	request := AddFoodToMealRequest{}
 
 	if err := ctx.BindJSON(&request); err != nil {
@@ -232,15 +243,9 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 		}
 	}
 
-	var foodID uint
 	var food schemas.UserFood
 	// Se FoodID não foi fornecido, criar nova food
 	if request.Food.ID == 0 {
-		if request.Food.Name == "" {
-			sendError(ctx, http.StatusBadRequest, "name is required when creating new food")
-			return
-		}
-
 		food = schemas.UserFood{
 			Name:      request.Food.Name,
 			Weight:    request.Food.Weight,
@@ -259,47 +264,95 @@ func AddFoodToMealHandler(ctx *gin.Context) {
 			return
 		}
 
-		foodID = food.ID
-	} else {
-		// Verificar se o food existe
-		if err := db.Table(tables.UserFood).First(&food, request.Food.ID).Error; err != nil {
-			sendError(ctx, http.StatusNotFound, "food not found")
+		createNewFood(ctx, userMeal, request, authedUser.ID)
+		return
+	}
+
+	// Verificar se o food existe
+	if err := db.Table(tables.UserFood).First(&food, request.Food.ID).Error; err != nil {
+		sendError(ctx, http.StatusNotFound, "food not found")
+		return
+	}
+
+	var existingMealFood schemas.MealFood
+	if err := db.Table(tables.MealFood).
+		Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).
+		First(&existingMealFood).Error; err != nil {
+		logger.Errorf("error getting existing meal food: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error getting existing meal food")
+		return
+	}
+
+	foodChanged := food.Name != request.Food.Name ||
+		food.Weight != request.Food.Weight ||
+		food.Calories != request.Food.Calories ||
+		food.Protein != request.Food.Protein ||
+		food.Carbs != request.Food.Carbs ||
+		food.Fats != request.Food.Fats
+
+	if foodChanged {
+		// Contar quantas vezes este food está sendo usado em meal_food
+		var usageCount int64
+		if err := db.Table(tables.MealFood).Where("food_id = ?", request.Food.ID).Count(&usageCount).Error; err != nil {
+			logger.Errorf("error counting food usage: %v", err.Error())
+			sendError(ctx, http.StatusInternalServerError, "error counting food usage")
 			return
 		}
 
-		foodID = request.Food.ID
+		if usageCount > 1 {
+			createNewFood(ctx, userMeal, request, authedUser.ID)
+			return
+		}
 
-		var existingMealFood schemas.MealFood
-		err = db.Table(tables.MealFood).
-			Where("meal_id = ? AND food_id = ?", userMeal.ID, foodID).
-			First(&existingMealFood).Error
+		// Está em apenas um meal_food, atualizar o UserFood existente
+		food.Name = request.Food.Name
+		food.Weight = request.Food.Weight
+		food.Calories = request.Food.Calories
+		food.Protein = request.Food.Protein
+		food.Carbs = request.Food.Carbs
+		food.Fats = request.Food.Fats
 
-		if err == nil {
-			// Atualizar quantidade se já existe
-			existingMealFood.Quantity += request.Food.Quantity
-			if err := db.Table(tables.MealFood).Save(&existingMealFood).Error; err != nil {
-				logger.Errorf("error updating food quantity: %v", err.Error())
-				sendError(ctx, http.StatusInternalServerError, "error updating food quantity")
-				return
-			}
-
-			sendSuccess(ctx, existingMealFood)
+		if err := db.Table(tables.UserFood).Save(&food).Error; err != nil {
+			logger.Errorf("error updating food: %v", err.Error())
+			sendError(ctx, http.StatusInternalServerError, "error updating food")
 			return
 		}
 	}
 
+	request.Food = food.ToResponse(request.Food.Quantity)
+	sendSuccess(ctx, request)
+}
+
+func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFoodToMealRequest, userId uint) {
+	newFood := schemas.UserFood{
+		Name:      request.Food.Name,
+		Weight:    request.Food.Weight,
+		Calories:  request.Food.Calories,
+		Protein:   request.Food.Protein,
+		Carbs:     request.Food.Carbs,
+		Fats:      request.Food.Fats,
+		ByAI:      false,
+		CreatedBy: userId,
+		CreatedAt: time.Now().UTC(),
+	}
+
+	if err := db.Table(tables.UserFood).Create(&newFood).Error; err != nil {
+		logger.Errorf("error creating new food: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error creating new food")
+		return
+	}
+
 	userMealFood := schemas.MealFood{
 		MealID:   userMeal.ID,
-		FoodID:   foodID,
+		FoodID:   newFood.ID,
 		Quantity: request.Food.Quantity,
 	}
 
 	if err := db.Table(tables.MealFood).Create(&userMealFood).Error; err != nil {
 		logger.Errorf("error adding food to meal: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error adding food to meal")
-		return
 	}
 
-	request.Food = food.ToResponse(request.Food.Quantity)
+	request.Food = newFood.ToResponse(request.Food.Quantity)
 	sendSuccess(ctx, request)
 }

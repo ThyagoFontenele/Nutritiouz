@@ -1,0 +1,78 @@
+﻿.edit-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.card-avatar-icon {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--mat-sys-primary-container, #eaddff);
+  color: var(--mat-sys-on-primary-container, #21005d);
+  border-radius: 50%;
+  font-size: 20px;
+  width: 40px !important;
+  height: 40px !important;
+}
+
+mat-card {
+  mat-card-header {
+    padding: 16px 16px 12px;
+  }
+
+  mat-card-content {
+    padding: 20px 16px 8px;
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+
+  mat-form-field {
+    width: 100%;
+  }
+
+  .col-span-2 {
+    grid-column: span 2;
+  }
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+
+  button {
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .edit-view {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+
+    .col-span-2 {
+      grid-column: span 1;
+    }
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+
+    button {
+      width: 100%;
+    }
+  }
+}

@@ -96,7 +96,7 @@ func DeleteUserHandler(ctx *gin.Context) {
 }
 
 func UpdateUserHandler(ctx *gin.Context) {
-	request := validators.SaveUserRequest{}
+	request := validators.UpdateUserRequest{}
 
 	ctx.BindJSON(&request)
 
@@ -111,41 +111,37 @@ func UpdateUserHandler(ctx *gin.Context) {
 		return
 	}
 
-	user := schemas.User{
-		ID:             request.ID,
-		Name:           request.Name,
-		Email:          request.Email,
-		Password:       request.Password,
-		Preferences:    request.Preferences,
-		Allergies:      request.Allergies,
-		Goal:           request.Goal,
-		DietType:       request.DietType,
-		Country:        "Brasil",
-		Height:         request.Height,
-		Weight:         request.Weight,
-		ActivityLevel:  request.ActivityLevel,
-		CaloriesTarget: request.CaloriesTarget,
-	}
-
 	persistedUser := schemas.User{}
 
-	if err := db.Table(tables.User).First(&persistedUser, user.ID).Error; err != nil {
+	if err := db.Table(tables.User).First(&persistedUser, request.ID).Error; err != nil {
 		sendError(ctx, http.StatusNotFound, "user not found")
 		return
 	}
 
-	persistedUser.Name = user.Name
-	persistedUser.Email = user.Email
-	persistedUser.Password = user.Password
-	persistedUser.Height = user.Height
-	persistedUser.Weight = user.Weight
-	persistedUser.Preferences = user.Preferences
-	persistedUser.Allergies = user.Allergies
-	persistedUser.Country = user.Country
-	persistedUser.DietType = user.DietType
-	persistedUser.Goal = user.Goal
-	persistedUser.ActivityLevel = user.ActivityLevel
-	persistedUser.CaloriesTarget = user.CaloriesTarget
+	persistedUser.Name = request.Name
+	persistedUser.Email = request.Email
+	persistedUser.Height = request.Height
+	persistedUser.Weight = request.Weight
+	persistedUser.Preferences = request.Preferences
+	persistedUser.Allergies = request.Allergies
+	persistedUser.Country = "Brasil"
+	persistedUser.DietType = request.DietType
+	persistedUser.Goal = request.Goal
+	persistedUser.ActivityLevel = request.ActivityLevel
+	persistedUser.CaloriesTarget = request.CaloriesTarget
+
+	// Only update password if provided and not empty
+	if request.Password != "" {
+		hash, cryptErr := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+
+		if cryptErr != nil {
+			logger.Errorf("error hashing password: %v", cryptErr.Error())
+			sendError(ctx, http.StatusInternalServerError, "internal error")
+			return
+		}
+
+		persistedUser.Password = string(hash)
+	}
 
 	if err := db.Table(tables.User).Save(&persistedUser).Error; err != nil {
 		logger.Errorf("error creating: %v", err.Error())
