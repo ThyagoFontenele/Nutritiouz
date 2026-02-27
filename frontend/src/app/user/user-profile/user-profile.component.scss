@@ -42,13 +42,9 @@
 }
 
 .cards {
-    display: flex;
-    gap: 2rem;
-    flex-wrap: wrap;
-}
-
-mat-card {
-    width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
 }
 
 .card-avatar-icon {
@@ -84,6 +80,10 @@ mat-card {
 }
 
 @media (max-width: 680px) {
+  .cards{
+    flex-wrap: wrap;
+  }
+
   .profile-view {
     padding: 16px;
   }

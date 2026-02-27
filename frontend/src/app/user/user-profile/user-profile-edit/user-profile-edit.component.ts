@@ -1,8 +1,10 @@
 ﻿import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { MatOption, provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -28,7 +30,9 @@ import { NutritiouzToolbarComponent } from '../../../shared/nutritiouz-toolbar/n
     MatLabel,
     MatIconModule,
     MatButtonModule,
+    MatCardModule,
     MatDatepickerModule,
+    MatDividerModule,
     MatOption,
     MatSelectModule,
     NutritiouzToolbarComponent,

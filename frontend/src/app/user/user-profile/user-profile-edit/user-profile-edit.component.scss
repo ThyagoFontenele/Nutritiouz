@@ -1,74 +1,78 @@
-﻿.main-view {
+﻿.edit-view {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+  margin: 0 auto;
   padding: 24px;
 }
 
-.profile-container {
-  width: 100%;
-  max-width: 600px;
+.card-avatar-icon {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--mat-sys-primary-container, #eaddff);
+  color: var(--mat-sys-on-primary-container, #21005d);
+  border-radius: 50%;
+  font-size: 20px;
+  width: 40px !important;
+  height: 40px !important;
+}
 
-  .form-section {
-    margin-bottom: 32px;
-
-    h3 {
-      margin-bottom: 16px;
-      color: rgba(0, 0, 0, 0.87);
-    }
-
-    form {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    mat-form-field {
-      width: 100%;
-    }
-
-    textarea {
-      font-family: inherit;
-      font-size: inherit;
-    }
+mat-card {
+  mat-card-header {
+    padding: 16px 16px 12px;
   }
 
-  .error-message {
-    color: #f44336;
-    font-size: 12px;
-    margin-top: 4px;
-    margin-left: 12px;
-  }
-
-  .form-actions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
-    margin-top: 32px;
-
-    button {
-      padding: 0 24px;
-    }
+  mat-card-content {
+    padding: 20px 16px 8px;
   }
 }
 
-@media (max-width: 640px) {
-  .main-view {
-    padding: 16px;
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+
+  mat-form-field {
+    width: 100%;
   }
 
-  .profile-container {
-    max-width: 100%;
+  .col-span-2 {
+    grid-column: span 2;
+  }
+}
 
-    .form-section {
-      margin-bottom: 24px;
+.form-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+
+  button {
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .edit-view {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+
+    .col-span-2 {
+      grid-column: span 1;
     }
+  }
 
-    .form-actions {
-      flex-direction: column;
+  .form-actions {
+    flex-direction: column-reverse;
 
-      button {
-        width: 100%;
-      }
+    button {
+      width: 100%;
     }
   }
 }
