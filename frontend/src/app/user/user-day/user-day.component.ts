@@ -59,6 +59,10 @@ export class UserDayComponent implements OnInit {
 
   dailyTarget = this.#app.user?.caloriesTarget;
 
+  goToProfile(): void {
+    this.#router.navigate(['/profile']);
+  }
+
   ngOnInit(): void {
     const date = this.#route.snapshot.queryParams['date'];
     this.loadMeals(date);

@@ -1,6 +1,10 @@
 ﻿<app-nutritiouz-toolbar
   [backButton]="true"
-  title="Editar Perfil"></app-nutritiouz-toolbar>
+  title="Editar Perfil">
+  <button mat-icon-button toolbarAction (click)="saveProfile()" title="Salvar" [disabled]="!isFormValid()">
+    <mat-icon>save</mat-icon>
+  </button>
+</app-nutritiouz-toolbar>
 
 <div class="edit-view">
 
@@ -132,13 +136,4 @@
       </form>
     </mat-card-content>
   </mat-card>
-
-  <div class="form-actions">
-    <button mat-stroked-button (click)="goBack()">Cancelar</button>
-    <button mat-flat-button color="primary" [disabled]="!isFormValid()" (click)="saveProfile()">
-      <mat-icon>save</mat-icon>
-      Salvar Alterações
-    </button>
-  </div>
-
 </div>

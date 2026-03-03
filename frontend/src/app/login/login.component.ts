@@ -10,6 +10,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { LoginService } from './login.service';
 import { AppContext } from '../app-context';
+import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 
 @Component({
   selector: 'app-login',
@@ -22,6 +23,7 @@ import { AppContext } from '../app-context';
     MatIconModule,
     MatCardModule,
     MatButtonModule,
+    NutritiouzToolbarComponent,
 ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',

@@ -125,7 +125,7 @@ const userFoodReplaceV2 string = `
 Com base no contexto fornecido, sugira exatamente 3 substituições alimentares adequadas.
 
 Objetivos da sugestão:
-- Trazer a substituição sempre com o valor nutricional próximo em proteina, carboidrato e gordura do alimento que está sendo substituído.
+- Trazer a substituição sempre do alimento que deve ser substituído.
 - Manter equivalência calórica dentro da tolerância.
 - Priorizar maior qualidade nutricional alinhada ao objetivo do usuário.
 - Respeitar todas as alergias, restrições e preferências.
@@ -138,7 +138,7 @@ Instruções (Importante):
 - Explique brevemente o motivo de cada sugestão no campo "reason" de cada substituição.
 - Retorne um campo "explanation" com um texto breve (máximo 2 frases) explicando a lógica geral das sugestões.
 - Retorne no formato JSON especificado.
-- Se food_to_replace estiver não for o nome de uma comida existente, retorne substitutions vazio e explanation explicando o motivo.
+- Se food_to_replace for um alimento inexistente, retorne substitutions vazio e explanation explicando o motivo.
 
 FORMATO DE ENTRADA (contexto):
 {

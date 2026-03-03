@@ -15,6 +15,7 @@ import { AppContext } from '../app-context';
 import { User } from '../user/user';
 import { UserService } from '../user/user.service';
 import { UserLoginForm } from './user-login-form.model';
+import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 
 @Component({
   selector: 'app-register',
@@ -33,6 +34,7 @@ import { UserLoginForm } from './user-login-form.model';
     MatStepperModule,
     MatOption,
     MatSelectModule,
+    NutritiouzToolbarComponent,
   ],
 })
 export class RegisterComponent {
