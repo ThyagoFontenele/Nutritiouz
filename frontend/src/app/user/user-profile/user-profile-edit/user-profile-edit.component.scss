@@ -3,8 +3,10 @@
   flex-direction: column;
   gap: 20px;
   align-items: center;
+  width: 100%;
   margin: 0 auto;
   padding: 24px;
+  box-sizing: border-box;
 }
 
 .card-avatar-icon {
@@ -20,6 +22,8 @@
 }
 
 mat-card {
+  width: 100%;
+  max-width: 800px;
   mat-card-header {
     padding: 16px 16px 12px;
   }
@@ -74,5 +78,18 @@ mat-card {
     button {
       width: 100%;
     }
+  }
+}
+
+@media (max-width: 450px) {
+  .edit-view {
+    padding: 0;
+    gap: 0;
+  }
+
+  mat-card{
+    border-radius: 0;
+    width: 100%;
+    max-width: none;
   }
 }

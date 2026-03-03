@@ -1,0 +1,91 @@
+mat-dialog-content {
+    max-width: 700px;
+}
+
+.explanation {
+    margin-bottom: 16px;
+    opacity: 0.8;
+}
+
+.substitution-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.substitution-card {
+    cursor: pointer;
+    padding: 12px 16px;
+    transition: background-color 0.2s;
+    width: 100%;
+}
+
+.substitution-card:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+}
+
+.sub-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sub-name {
+    font-weight: 500;
+    font-size: 16px;
+}
+
+.sub-calories {
+    font-weight: 500;
+    opacity: 0.7;
+}
+
+.sub-weight {
+    font-size: 13px;
+    opacity: 0.6;
+    margin-top: 2px;
+}
+
+.sub-macros {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.macro {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.badge {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.badge-protein {
+    background-color: #42a5f5;
+}
+
+.badge-carbs {
+    background-color: #ffa726;
+}
+
+.badge-fats {
+    background-color: #ef5350;
+}
+
+.ai-disclaimer {
+    margin-top: 16px;
+    opacity: 0.6;
+    font-style: italic;
+}
+
+.sub-reason {
+    margin-top: 8px;
+    opacity: 0.6;
+    font-style: italic;
+}

@@ -121,11 +121,80 @@ FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
 };
 `
 
+const userFoodReplaceV2 string = `
+Com base no contexto fornecido, sugira exatamente 3 substituições alimentares adequadas.
+
+Objetivos da sugestão:
+- Trazer a substituição sempre do alimento que deve ser substituído.
+- Manter equivalência calórica dentro da tolerância.
+- Priorizar maior qualidade nutricional alinhada ao objetivo do usuário.
+- Respeitar todas as alergias, restrições e preferências.
+- Se o campo "reason" estiver preenchido, considere esse motivo ao sugerir as substituições (ex: se o motivo for "não quero mais comer arroz", não sugira nenhum tipo de arroz).
+
+Instruções (Importante):
+- Utilize o campo country do user_profile para sugerir alimentos culturalmente compatíveis.
+- Não cite as seguintes informações do usuário no resultado: idade, peso, altura, gênero, country e nível de atividade.
+- Sugira exatamente 3 alimentos diferentes como substituição.
+- Explique brevemente o motivo de cada sugestão no campo "reason" de cada substituição.
+- Retorne um campo "explanation" com um texto breve (máximo 2 frases) explicando a lógica geral das sugestões.
+- Retorne no formato JSON especificado.
+- Se food_to_replace for um alimento inexistente, retorne substitutions vazio e explanation explicando o motivo.
+
+FORMATO DE ENTRADA (contexto):
+{
+  "user_profile": {
+    "age": number,
+    "weight_kg": number,
+    "height_cm": number,
+    "gender": "string",
+    "activity_level": "string",
+    "goal": "string",
+    "daily_calorie_target": number,
+    "allergies": "string",
+    "preferences": "string",
+    "country": "string"
+  },
+  "food_to_replace": {
+    "name": "string",
+    "weight": number,
+    "calories": number,
+    "protein": number,
+    "carbs": number,
+    "fats": number
+  },
+  "reason": "string"
+}
+
+FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
+{
+  "substitutions": [
+    {
+      "name": "string",
+      "weight": number (inteiro, sem casas decimais),
+      "calories": number (inteiro, sem casas decimais),
+      "protein": number (inteiro, sem casas decimais),
+      "carbs": number (inteiro, sem casas decimais),
+      "fats": number (inteiro, sem casas decimais),
+      "reason": "string"
+    }
+  ],
+  "explanation": "string"
+}
+`
+
 func BuildMessagesFoodMacro(contextJSON string) []Message {
 	return []Message{
 		{Role: "system", Content: foodMacroSystem},
 		{Role: "assistant", Content: "Contexto:\n" + contextJSON},
 		{Role: "user", Content: userfoodMacro},
+	}
+}
+
+func BuildMessagesFoodReplace(contextJSON string) []Message {
+	return []Message{
+		{Role: "system", Content: system},
+		{Role: "assistant", Content: "Contexto:\n" + contextJSON},
+		{Role: "user", Content: userFoodReplaceV2},
 	}
 }
 

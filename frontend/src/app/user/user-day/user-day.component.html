@@ -1,112 +1,117 @@
-<app-nutritiouz-toolbar></app-nutritiouz-toolbar>
+<app-nutritiouz-toolbar>
+  <button mat-icon-button toolbarAction (click)="goToProfile()" title="Perfil">
+    <mat-icon>account_circle</mat-icon>
+  </button>
+</app-nutritiouz-toolbar>
 
-<app-datapicker-chip (dateChange)="onDateChange($event)" class="flex justify-center"></app-datapicker-chip>
-@if (mealStore.loading()) {
-  <div class="loading-spinner">
-    <mat-spinner
-    strokeWidth="10"
-    diameter="120"
-    ></mat-spinner>
-  </div>
-}
-@else {
-  <div class="daily-summary">
-    <app-custom-spinner
-      [value]="mealStore.totalCalories()"
-      [max]="dailyTarget"
-      [size]="150"
-      [strokeWidth]="12"
-    ></app-custom-spinner>
-  </div>
-
-  <div class="meals-container mb-4">
-    <div class="flex flex-wrap justify-center items-center gap-4 mb-3">
-    <div class="mat-title-large">Refeições do dia</div>
-      <button
-        matButton
-        (click)="openFoodDialog()"
-        class="ml-auto"
-        color="primary">
-        <mat-icon class="material-symbols-outlined">assignment_add</mat-icon>
-        Registrar
-      </button>
+<div class="user-day-view">
+  <app-datapicker-chip (dateChange)="onDateChange($event)" class="flex justify-center"></app-datapicker-chip>
+  @if (mealStore.loading()) {
+    <div class="loading-spinner">
+      <mat-spinner
+      strokeWidth="10"
+      diameter="120"
+      ></mat-spinner>
+    </div>
+  }
+  @else {
+    <div class="daily-summary">
+      <app-custom-spinner
+        [value]="mealStore.totalCalories()"
+        [max]="dailyTarget"
+        [size]="150"
+        [strokeWidth]="12"
+      ></app-custom-spinner>
     </div>
 
-    @if (mealStore.meals().length === 0) {
-      <p class="no-meals mat-body-medium">Nenhuma refeição registrada ainda</p>
-    }
+    <div class="meals-container mb-4">
+      <div class="flex flex-wrap justify-center items-center gap-4 mb-3">
+      <div class="mat-title-large">Refeições do dia</div>
+        <button
+          matButton
+          (click)="openFoodDialog()"
+          class="ml-auto"
+          color="primary">
+          <mat-icon class="material-symbols-outlined">assignment_add</mat-icon>
+          Registrar
+        </button>
+      </div>
 
-    <mat-accordion multi>
-      @for (meal of mealStore.meals(); track meal.id) {
-        <mat-expansion-panel>
-          <mat-expansion-panel-header>
-            <mat-panel-title>{{ meal.label }}</mat-panel-title>
-            <mat-panel-description>
-              {{ meal.calories }} kcal
-            </mat-panel-description>
-          </mat-expansion-panel-header>
-
-          <div class="meal-foods">
-            @if (meal.foods.length === 0) {
-              <p class="mat-body-medium">Nenhum alimento nesta refeição</p>
-            } @else {
-              @for (food of meal.foods; track food.id; let isLast = $last) {
-                <mat-card appearance="outlined" class="w-full" [class.mb-4]="!isLast">
-                  <div class="food-item">
-                    <div class="food-header">
-                      <div class="food-name">{{ food.name }}</div>
-                      <span class="food-calories">{{ food.calories * food.quantity }}</span>
-                    </div>
-                    <div class="food-weight">{{ food.weight * food.quantity }}g</div>
-                    <mat-card-footer>
-                      <div class="nutrients">
-                        <span class="nutrient-item">
-                          <span class="badge badge-protein"></span>
-                          <span class="nutrient">{{ food.protein * food.quantity }}g</span>
-                          <span class="label opacity-60">Proteínas</span>
-                        </span>
-                        <span class="nutrient-item">
-                          <span class="badge badge-carbs"></span>
-                          <span class="nutrient">{{ food.carbs * food.quantity }}g</span>
-                          <span class="label opacity-60">Carboidratos</span>
-                        </span>
-                        <span class="nutrient-item">
-                          <span class="badge badge-fats"></span>
-                          <span class="nutrient">{{ food.fats * food.quantity }}g</span>
-                          <span class="label opacity-60">Gorduras</span>
-                        </span>
-                      </div>
-                      <button
-                        matIconButton
-                        [matMenuTriggerFor]="menu"
-                        aria-label="Example icon-button with a menu">
-                        <mat-icon class="material-symbols-outlined">more_vert</mat-icon>
-                      </button>
-                      <mat-menu #menu="matMenu">
-                        <button mat-menu-item (click)="openFoodDialog(food, meal.id, meal.type)">
-                          <mat-icon class="material-symbols-outlined">edit</mat-icon>
-                          <span>Editar</span>
-                        </button>
-                        <button mat-menu-item (click)="confirmDeleteFood(meal.id!, food.id!, food.name)">
-                          <mat-icon class="material-symbols-outlined">delete</mat-icon>
-                          <span>Excluir</span>
-                        </button>
-                        <mat-divider></mat-divider>
-                        <button mat-menu-item>
-                          <mat-icon class="material-symbols-outlined">question_exchange</mat-icon>
-                          <span>Substituir</span>
-                          <span class="ai-badge mat-primary-container">IA</span>
-                        </button>
-                      </mat-menu>
-                    </mat-card-footer>
-                  </div>
-                </mat-card>
-              }
-            }
-          </div>
-        </mat-expansion-panel>
+      @if (mealStore.meals().length === 0) {
+        <p class="no-meals mat-body-medium">Nenhuma refeição registrada ainda</p>
       }
-    </mat-accordion>
-  </div>
-}
 
+      <mat-accordion multi>
+        @for (meal of mealStore.meals(); track meal.id) {
+          <mat-expansion-panel>
+            <mat-expansion-panel-header>
+              <mat-panel-title>{{ meal.label }}</mat-panel-title>
+              <mat-panel-description>
+                {{ meal.calories }} kcal
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <div class="meal-foods">
+              @if (meal.foods.length === 0) {
+                <p class="mat-body-medium">Nenhum alimento nesta refeição</p>
+              } @else {
+                @for (food of meal.foods; track food.id; let isLast = $last) {
+                  <mat-card appearance="outlined" class="w-full" [class.mb-4]="!isLast">
+                    <div class="food-item">
+                      <div class="food-header">
+                        <div class="food-name">{{ food.name }}</div>
+                        <span class="food-calories">{{ food.calories * food.quantity }}</span>
+                      </div>
+                      <div class="food-weight">{{ food.weight * food.quantity }}g</div>
+                      <mat-card-footer>
+                        <div class="nutrients">
+                          <span class="nutrient-item">
+                            <span class="badge badge-protein"></span>
+                            <span class="nutrient">{{ food.protein * food.quantity }}g</span>
+                            <span class="label opacity-60">Proteínas</span>
+                          </span>
+                          <span class="nutrient-item">
+                            <span class="badge badge-carbs"></span>
+                            <span class="nutrient">{{ food.carbs * food.quantity }}g</span>
+                            <span class="label opacity-60">Carboidratos</span>
+                          </span>
+                          <span class="nutrient-item">
+                            <span class="badge badge-fats"></span>
+                            <span class="nutrient">{{ food.fats * food.quantity }}g</span>
+                            <span class="label opacity-60">Gorduras</span>
+                          </span>
+                        </div>
+                        <button
+                          matIconButton
+                          [matMenuTriggerFor]="menu"
+                          aria-label="Example icon-button with a menu">
+                          <mat-icon class="material-symbols-outlined">more_vert</mat-icon>
+                        </button>
+                        <mat-menu #menu="matMenu">
+                          <button mat-menu-item (click)="openFoodDialog(food, meal.id, meal.type)">
+                            <mat-icon class="material-symbols-outlined">edit</mat-icon>
+                            <span>Editar</span>
+                          </button>
+                          <button mat-menu-item (click)="confirmDeleteFood(meal.id!, food.id!, food.name)">
+                            <mat-icon class="material-symbols-outlined">delete</mat-icon>
+                            <span>Excluir</span>
+                          </button>
+                          <mat-divider></mat-divider>
+                          <button mat-menu-item (click)="openReplaceDialog(food, meal.id!, meal.type)">
+                            <mat-icon class="material-symbols-outlined">question_exchange</mat-icon>
+                            <span>Substituir</span>
+                            <span class="ai-badge mat-primary-container">IA</span>
+                          </button>
+                        </mat-menu>
+                      </mat-card-footer>
+                    </div>
+                  </mat-card>
+                }
+              }
+            </div>
+          </mat-expansion-panel>
+        }
+      </mat-accordion>
+    </div>
+  }
+</div>

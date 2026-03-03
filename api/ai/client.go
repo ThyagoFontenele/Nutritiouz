@@ -49,11 +49,15 @@ type ChatResponse struct {
 }
 
 func (c *Client) Call(ctx context.Context, messages []Message) (string, error) {
+	return c.CallWithMaxTokens(ctx, messages, 400)
+}
+
+func (c *Client) CallWithMaxTokens(ctx context.Context, messages []Message, maxTokens int) (string, error) {
 	reqBody := ChatRequest{
 		Model:       c.model,
 		Messages:    messages,
 		Temperature: 0.2,
-		MaxTokens:   400,
+		MaxTokens:   maxTokens,
 	}
 
 	body, _ := json.Marshal(reqBody)
