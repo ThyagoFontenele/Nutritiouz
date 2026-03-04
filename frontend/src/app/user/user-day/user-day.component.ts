@@ -26,6 +26,7 @@ import { AiService, FoodReplacement } from '../../shared/ai.service';
 import { FoodReplaceDialogComponent } from '../../shared/food-replace-dialog/food-replace-dialog.component';
 import { FoodReplaceResultDialogComponent } from '../../shared/food-replace-result-dialog/food-replace-result-dialog.component';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
+import { LoginService } from '../../login/login.service';
 
 @Component({
   selector: 'app-user-day',
@@ -56,11 +57,37 @@ export class UserDayComponent implements OnInit {
   readonly dialog = inject(MatDialog);
   readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
+  readonly #loginService = inject(LoginService);
 
-  dailyTarget = this.#app.user?.caloriesTarget;
+  dailyTarget = this.#app.user!.caloriesTarget;
 
   goToProfile(): void {
     this.#router.navigate(['/profile']);
+  }
+
+  confirmLogout(): void {
+    const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      data: {
+        title: 'Sair',
+        message: '<p>Tem certeza que deseja sair do aplicativo?</p>',
+        confirmText: 'Sair',
+        closeText: 'Cancelar',
+      },
+      width: '400px',
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (!confirmed) {
+        return;
+      }
+
+      this.#loginService.logout().subscribe(() => {
+          this.#app.clearSession();
+          setTimeout(() => {
+            this.#router.navigate(['/auth/login']);
+          }, 200);
+        });
+    });
   }
 
   ngOnInit(): void {

@@ -13,6 +13,7 @@ func initializeRoutes(router *gin.Engine) {
 	{
 		//Auth
 		r.POST("/auth/signIn", handler.LoginHandler)
+		r.POST("/auth/logout", handler.LogoutHandler)
 		//Session
 		r.GET("/sessionInfo", middleware.Auth, handler.ShowSessionInfoHandler)
 		//User

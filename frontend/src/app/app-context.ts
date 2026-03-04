@@ -15,7 +15,7 @@ export class AppContext {
     .readySubject
     .pipe(filter(sessionInfo => !!sessionInfo));
 
-  user!: User;
+  user?: User;
   today!: Date;
 
   private readonly sessionInfoSubject = new BehaviorSubject<SessionInfo | null>(null);
@@ -39,5 +39,9 @@ export class AppContext {
     }
 
     this.user = user;
+  }
+
+  clearSession(): void {
+    this.user = undefined;
   }
 }

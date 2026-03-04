@@ -53,27 +53,30 @@ export class UserProfileEditComponent {
   userPreferencesForm: FormGroup;
   userPasswordForm: FormGroup;
 
+  get user(): User {
+    return this.#app.user!;
+  }
+
+
   constructor() {
     this.maxDate = new Date(this.#app.today.getFullYear() - 14, this.#app.today.getMonth(), this.#app.today.getDate());
     this.minDate = new Date(this.#app.today.getFullYear() - 100, 1, 1);
 
-    const user = this.#app.user;
-
     this.userInfoForm = this.#formBuilder.group({
-      name: new FormControl(user.name || '', [Validators.required]),
-      height: new FormControl(user.height || null, [Validators.required]),
-      weight: new FormControl(user.weight || null, [Validators.required]),
-      gender: new FormControl(user.gender || null, [Validators.required]),
-      birthDate: new FormControl(user.birthDate || null, [Validators.required]),
+      name: new FormControl(this.user.name || '', [Validators.required]),
+      height: new FormControl(this.user.height || null, [Validators.required]),
+      weight: new FormControl(this.user.weight || null, [Validators.required]),
+      gender: new FormControl(this.user.gender || null, [Validators.required]),
+      birthDate: new FormControl(this.user.birthDate || null, [Validators.required]),
     });
 
     this.userPreferencesForm = this.#formBuilder.group({
-      activityLevel: new FormControl(user.activityLevel || null, [Validators.required]),
-      goal: new FormControl(user.goal || null, [Validators.required]),
-      caloriesTarget: new FormControl(user.caloriesTarget || null, [Validators.required]),
-      dietType: new FormControl(user.dietType || null, [Validators.required]),
-      allergies: new FormControl(user.allergies || ''),
-      preferences: new FormControl(user.preferences || ''),
+      activityLevel: new FormControl(this.user.activityLevel || null, [Validators.required]),
+      goal: new FormControl(this.user.goal || null, [Validators.required]),
+      caloriesTarget: new FormControl(this.user.caloriesTarget || null, [Validators.required]),
+      dietType: new FormControl(this.user.dietType || null, [Validators.required]),
+      allergies: new FormControl(this.user.allergies || ''),
+      preferences: new FormControl(this.user.preferences || ''),
     });
 
     this.userPasswordForm = this.#formBuilder.group({
@@ -118,7 +121,7 @@ export class UserProfileEditComponent {
     }
 
     const user: User = {
-      id: this.#app.user.id,
+      id: this.user.id,
       name: this.userInfoForm.value.name,
       height: parseFloat(this.userInfoForm.value.height),
       weight: parseFloat(this.userInfoForm.value.weight),
@@ -130,7 +133,7 @@ export class UserProfileEditComponent {
       dietType: parseInt(this.userPreferencesForm.value.dietType),
       allergies: this.userPreferencesForm.value.allergies,
       preferences: this.userPreferencesForm.value.preferences,
-      email: this.#app.user.email,
+      email: this.user.email,
       password: this.userPasswordForm.value.password || undefined,
     };
 
