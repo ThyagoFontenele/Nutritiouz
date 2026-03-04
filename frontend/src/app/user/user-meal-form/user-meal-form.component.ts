@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, computed, signal } from '@angular/core';
+import { Component, inject, OnInit, computed, signal, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -10,7 +10,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Observable, of, Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs/operators';
 import { Food } from '../../shared/food';
 
 import { UserMealService } from '../user-meal.service';
@@ -38,12 +41,13 @@ import { MealType } from '../../shared/meal-type';
     MatProgressBarModule,
     MatDialogContent,
     MatDialogActions,
-    MatDialogTitle
+    MatDialogTitle,
+    MatAutocompleteModule
   ],
   templateUrl: './user-meal-form.component.html',
   styleUrls: ['./user-meal-form.component.scss']
 })
-export class UserMealFormComponent implements OnInit {
+export class UserMealFormComponent implements OnInit, OnDestroy {
   readonly #fb = inject(FormBuilder);
   readonly #userMealService = inject(UserMealService);
   readonly #snackbar = inject(SnackbarService);
@@ -88,6 +92,9 @@ export class UserMealFormComponent implements OnInit {
 
   readonly isLoadingNutrients = signal(false);
   readonly fetchedNutrients = signal(false);
+
+  filteredFoods$!: Observable<Food[]>;
+  readonly #destroy$ = new Subject<void>();
 
   ngOnInit(): void {
     // Se estiver em modo de edição, preencher o formulário
@@ -147,6 +154,30 @@ export class UserMealFormComponent implements OnInit {
 
     nameControl?.valueChanges.subscribe(() => updateNutrientFields());
     weightControl?.valueChanges.subscribe(() => updateNutrientFields());
+
+    this.filteredFoods$ = this.mealForm.controls.food.controls.name.valueChanges.pipe(
+      takeUntil(this.#destroy$),
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(value => {
+        if (!value || value.length < 3) return of([]);
+        return this.#userMealService.searchFood(value);
+      })
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.#destroy$.next();
+    this.#destroy$.complete();
+  }
+
+  selectFood(event: MatAutocompleteSelectedEvent): void {
+    this.mealForm.controls.food.patchValue(event.option.value);
+    this.fetchedNutrients.set(true);
+  }
+
+  displayFoodName(food: Food | string): string {
+    return typeof food === 'string' ? food : food?.name ?? '';
   }
 
   save(): void {

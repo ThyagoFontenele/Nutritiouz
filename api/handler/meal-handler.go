@@ -323,6 +323,35 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 	sendSuccess(ctx, request)
 }
 
+func SearchUserFoodHandler(ctx *gin.Context) {
+	query := ctx.Query("q")
+	if len(query) < 3 {
+		sendError(ctx, http.StatusBadRequest, "query must be at least 3 characters")
+		return
+	}
+
+	authedUser := GetAuthedUser(ctx)
+
+	var foods []schemas.UserFood
+	if err := db.Table(tables.UserFood+" uf").
+		Select("uf.*").
+		Joins("INNER JOIN (SELECT MAX(id) as max_id FROM "+tables.UserFood+" WHERE created_by = ? AND name LIKE ? GROUP BY name) grouped ON uf.id = grouped.max_id", authedUser.ID, "%"+query+"%").
+		Order("uf.created_at DESC").
+		Limit(10).
+		Find(&foods).Error; err != nil {
+		logger.Errorf("error searching user foods: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error searching foods")
+		return
+	}
+
+	results := make([]schemas.FoodDTO, len(foods))
+	for i, f := range foods {
+		results[i] = f.ToResponse(1)
+	}
+
+	sendSuccess(ctx, results)
+}
+
 func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFoodToMealRequest, userId uint) {
 	newFood := schemas.UserFood{
 		Name:      request.Food.Name,
