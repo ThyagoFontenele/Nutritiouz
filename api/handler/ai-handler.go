@@ -48,11 +48,11 @@ type ReplaceFoodRequest struct {
 
 type ReplaceFoodPayload struct {
 	Name     string `json:"name" binding:"required"`
-	Weight   int    `json:"weight" binding:"required"`
-	Calories int    `json:"calories" binding:"required"`
-	Protein  int    `json:"protein" binding:"required"`
-	Carbs    int    `json:"carbs" binding:"required"`
-	Fats     int    `json:"fats" binding:"required"`
+	Weight   int    `json:"weight"`
+	Calories int    `json:"calories"`
+	Protein  int    `json:"protein"`
+	Carbs    int    `json:"carbs"`
+	Fats     int    `json:"fats"`
 }
 
 var genderLabels = map[schemas.UserGenderType]string{

@@ -27,6 +27,11 @@ export class UserMealService {
     return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/meal/food?mealId=${mealId}&foodId=${foodId}`);
   }
 
+  searchFood(query: string): Observable<Food[]> {
+    return this.#httpClient.get<Food[]>(`${environment.apiBaseUrl}/food/search`,
+      { params: new HttpParams({ fromObject: { q: query } }) });
+  }
+
   delete(id: number): Observable<void> {
     return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/meal?id=${id}`);
   }

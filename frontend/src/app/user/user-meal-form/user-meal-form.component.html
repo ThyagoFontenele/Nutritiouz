@@ -14,7 +14,17 @@
     <div formGroupName="food">
       <mat-form-field appearance="outline">
         <mat-label>Nome do alimento</mat-label>
-        <input matInput formControlName="name" placeholder="Ex: Arroz integral">
+        <input matInput formControlName="name" placeholder="Ex: Arroz integral"
+          [matAutocomplete]="foodAuto">
+        <mat-autocomplete #foodAuto="matAutocomplete"
+          [displayWith]="displayFoodName"
+          (optionSelected)="selectFood($event)">
+          @for (food of filteredFoods$ | async; track food.id) {
+            <mat-option [value]="food">
+              {{ food.name }} — {{ food.weight }}g
+            </mat-option>
+          }
+        </mat-autocomplete>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
