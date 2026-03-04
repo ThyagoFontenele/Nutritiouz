@@ -337,7 +337,7 @@ func SearchUserFoodHandler(ctx *gin.Context) {
 		Select("uf.*").
 		Joins("INNER JOIN (SELECT MAX(id) as max_id FROM "+tables.UserFood+" WHERE created_by = ? AND name LIKE ? GROUP BY name) grouped ON uf.id = grouped.max_id", authedUser.ID, "%"+query+"%").
 		Order("uf.created_at DESC").
-		Limit(10).
+		Limit(5).
 		Find(&foods).Error; err != nil {
 		logger.Errorf("error searching user foods: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error searching foods")
