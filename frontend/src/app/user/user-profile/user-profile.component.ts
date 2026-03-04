@@ -35,7 +35,7 @@ export class UserProfileComponent {
   readonly #app = inject(AppContext);
 
   get user(): User {
-    return this.#app.user;
+    return this.#app.user!;
   }
 
   genderLabel(gender?: UserGenderType): string {

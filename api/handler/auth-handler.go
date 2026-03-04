@@ -51,6 +51,15 @@ func LoginHandler(ctx *gin.Context) {
 	sendSuccess(ctx, user.ToResponse())
 }
 
+func LogoutHandler(ctx *gin.Context) {
+	domain := os.Getenv("COOKIE_DOMAIN")
+
+	ctx.SetSameSite(http.SameSiteLaxMode)
+	ctx.SetCookie("Authorization", "", -1, "/", domain, false, true)
+
+	sendSuccess(ctx, gin.H{"message": "logout successful"})
+}
+
 // func ConfirmEmailHandler(ctx *gin.Context) {
 // 	token := ctx.Query("token")
 

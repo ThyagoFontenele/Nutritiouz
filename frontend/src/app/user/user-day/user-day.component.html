@@ -1,7 +1,17 @@
 <app-nutritiouz-toolbar>
-  <button mat-icon-button toolbarAction (click)="goToProfile()" title="Perfil">
-    <mat-icon>account_circle</mat-icon>
+  <button mat-icon-button toolbarAction [matMenuTriggerFor]="userMenu" title="Menu">
+    <mat-icon>more_vert</mat-icon>
   </button>
+  <mat-menu #userMenu="matMenu">
+    <button mat-menu-item (click)="goToProfile()">
+      <mat-icon>account_circle</mat-icon>
+      <span>Perfil</span>
+    </button>
+    <button mat-menu-item (click)="confirmLogout()">
+      <mat-icon>logout</mat-icon>
+      <span>Sair</span>
+    </button>
+  </mat-menu>
 </app-nutritiouz-toolbar>
 
 <div class="user-day-view">

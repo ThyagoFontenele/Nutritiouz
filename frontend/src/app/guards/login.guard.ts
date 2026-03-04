@@ -6,7 +6,6 @@ export const loginGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   return createAppGuard(([app]) => {
-    console.log('guard login')
     if (app.user) {
       return router.createUrlTree(['']);
     }

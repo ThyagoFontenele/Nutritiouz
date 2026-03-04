@@ -15,4 +15,8 @@ export class LoginService {
   signIn(login: Login): Observable<User> {
     return this.#httpClient.post<User>(`${environment.apiBaseUrl}/auth/signIn`, login);
   }
+
+  logout(): Observable<void> {
+    return this.#httpClient.post<void>(`${environment.apiBaseUrl}/auth/logout`, {});
+  }
 }
