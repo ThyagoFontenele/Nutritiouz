@@ -15,10 +15,8 @@ type User struct {
 	ActivityLevel  UserActivityLevel `json:"activityLevel"`
 	Goal           UserGoal          `json:"goal"`
 	DietType       UserDietType      `json:"dietType"`
-	Description    string            `json:"description"`
 	CaloriesTarget int               `json:"caloriesTarget"`
 	Allergies      string            `json:"allergies"`
-	Preferences    string            `json:"preferences"`
 	Country        string            `json:"country"`
 	BirthDate      time.Time         `json:"birthDate"`
 	CreatedAt      time.Time         `json:"createdAt"`
@@ -34,10 +32,8 @@ type UserResponse struct {
 	DietType       UserDietType      `json:"dietType"`
 	ActivityLevel  UserActivityLevel `json:"activityLevel"`
 	Goal           UserGoal          `json:"goal"`
-	Description    string            `json:"description"`
 	CaloriesTarget int               `json:"caloriesTarget"`
 	Allergies      string            `json:"allergies"`
-	Preferences    string            `json:"preferences"`
 	Country        string            `json:"country"`
 	BirthDate      time.Time         `json:"birthDate"`
 	CreatedAt      time.Time         `json:"createdAt"`
@@ -55,9 +51,7 @@ func (u *User) ToResponse() UserResponse {
 		ActivityLevel:  u.ActivityLevel,
 		CaloriesTarget: u.CaloriesTarget,
 		Goal:           u.Goal,
-		Description:    u.Description,
 		Allergies:      u.Allergies,
-		Preferences:    u.Preferences,
 		Country:        u.Country,
 		BirthDate:      u.BirthDate,
 		CreatedAt:      u.CreatedAt,

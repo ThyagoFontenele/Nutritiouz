@@ -61,10 +61,9 @@ var genderLabels = map[schemas.UserGenderType]string{
 }
 
 var activityLabels = map[schemas.UserActivityLevel]string{
-	schemas.Sedentary:        "Sedentário",
-	schemas.LightlyActive:    "Levemente ativo",
-	schemas.ModeratelyActive: "Moderadamente ativo",
-	schemas.VeryActive:       "Muito ativo",
+	schemas.NoActivity:       "Nenhuma atividade física",
+	schemas.ModerateActivity: "Atividade física moderada",
+	schemas.IntenseActivity:  "Atividade física intensa",
 }
 
 var goalLabels = map[schemas.UserGoal]string{
@@ -97,7 +96,6 @@ func ReplaceFoodHandler(ctx *gin.Context) {
 			"goal":                 goalLabels[user.Goal],
 			"daily_calorie_target": user.CaloriesTarget,
 			"allergies":            user.Allergies,
-			"preferences":          user.Preferences,
 			"country":              user.Country,
 		},
 		"food_to_replace": map[string]any{

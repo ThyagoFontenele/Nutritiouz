@@ -3,8 +3,7 @@ package schemas
 type UserActivityLevel uint8
 
 const (
-	Sedentary        UserActivityLevel = 1
-	LightlyActive    UserActivityLevel = 2
-	ModeratelyActive UserActivityLevel = 3
-	VeryActive       UserActivityLevel = 4
+	NoActivity       UserActivityLevel = 1
+	ModerateActivity UserActivityLevel = 2
+	IntenseActivity  UserActivityLevel = 3
 )

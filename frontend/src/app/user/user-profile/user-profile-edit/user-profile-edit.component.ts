@@ -73,10 +73,9 @@ export class UserProfileEditComponent {
     this.userPreferencesForm = this.#formBuilder.group({
       activityLevel: new FormControl(this.user.activityLevel || null, [Validators.required]),
       goal: new FormControl(this.user.goal || null, [Validators.required]),
-      caloriesTarget: new FormControl(this.user.caloriesTarget || null, [Validators.required]),
+      caloriesTarget: new FormControl(this.user.caloriesTarget || null),
       dietType: new FormControl(this.user.dietType || null, [Validators.required]),
       allergies: new FormControl(this.user.allergies || ''),
-      preferences: new FormControl(this.user.preferences || ''),
     });
 
     this.userPasswordForm = this.#formBuilder.group({
@@ -120,6 +119,8 @@ export class UserProfileEditComponent {
       return;
     }
 
+    const preferencesValues = this.userPreferencesForm.getRawValue(); // getRawValue inclui campos desabilitados
+
     const user: User = {
       id: this.user.id,
       name: this.userInfoForm.value.name,
@@ -127,12 +128,11 @@ export class UserProfileEditComponent {
       weight: parseFloat(this.userInfoForm.value.weight),
       gender: parseInt(this.userInfoForm.value.gender),
       birthDate: this.userInfoForm.value.birthDate,
-      activityLevel: parseInt(this.userPreferencesForm.value.activityLevel),
-      goal: parseInt(this.userPreferencesForm.value.goal),
-      caloriesTarget: parseInt(this.userPreferencesForm.value.caloriesTarget),
-      dietType: parseInt(this.userPreferencesForm.value.dietType),
-      allergies: this.userPreferencesForm.value.allergies,
-      preferences: this.userPreferencesForm.value.preferences,
+      activityLevel: parseInt(preferencesValues.activityLevel),
+      goal: parseInt(preferencesValues.goal),
+      caloriesTarget: parseInt(preferencesValues.caloriesTarget),
+      dietType: parseInt(preferencesValues.dietType),
+      allergies: preferencesValues.allergies,
       email: this.user.email,
       password: this.userPasswordForm.value.password || undefined,
     };

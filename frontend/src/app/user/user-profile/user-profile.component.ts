@@ -45,10 +45,9 @@ export class UserProfileComponent {
 
   activityLabel(level?: UserActivityLevel): string {
     const map: Record<number, string> = {
-      1: 'Sedentário',
-      2: 'Levemente ativo',
-      3: 'Moderadamente ativo',
-      4: 'Muito ativo',
+      1: 'Nenhuma atividade física',
+      2: 'Atividade física moderada',
+      3: 'Atividade física intensa',
     };
     return level != null ? (map[level] ?? '—') : '—';
   }
