@@ -60,6 +60,34 @@ export class UserDayComponent implements OnInit {
   readonly #loginService = inject(LoginService);
 
   dailyTarget = this.#app.user!.caloriesTarget;
+  
+  getMealIcon(type: MealType): string {
+    switch (type) {
+      case MealType.Breakfast:
+        return 'free_breakfast';
+      case MealType.Lunch:
+        return 'sunny';
+      case MealType.Dinner:
+        return 'bedtime';
+      case MealType.Snack:
+      default:
+        return 'cookie';
+    }
+  }
+
+  getMealClass(type: MealType): string {
+    switch (type) {
+      case MealType.Breakfast:
+        return 'meal-breakfast';
+      case MealType.Lunch:
+        return 'meal-lunch';
+      case MealType.Dinner:
+        return 'meal-dinner';
+      case MealType.Snack:
+      default:
+        return 'meal-snack';
+    }
+  }
 
   goToProfile(): void {
     this.#router.navigate(['/profile']);
@@ -172,7 +200,7 @@ export class UserDayComponent implements OnInit {
       this.#aiService.replaceFood(food, result.reason).subscribe({
         next: response => {
           snackRef.dismiss();
-          this.openReplaceResultDialog(response, mealId, mealType);
+          this.openReplaceResultDialog(response, mealId, mealType, food.id!);
         },
         error: () => {
           snackRef.dismiss();
@@ -182,7 +210,7 @@ export class UserDayComponent implements OnInit {
     });
   }
 
-  private openReplaceResultDialog(response: { substitutions: FoodReplacement[]; explanation: string }, mealId: number, mealType: MealType): void {
+  private openReplaceResultDialog(response: { substitutions: FoodReplacement[]; explanation: string }, mealId: number, mealType: MealType, foodId: number): void {
     const dialogRef = this.dialog.open(FoodReplaceResultDialogComponent, {
       data: response,
       width: '450px'
@@ -192,7 +220,7 @@ export class UserDayComponent implements OnInit {
       if (!selected) return;
 
       const replacementFood: Food = {
-        id: 0,
+        id: foodId,
         name: selected.name,
         weight: selected.weight,
         calories: selected.calories,

@@ -53,9 +53,14 @@
 
       <mat-accordion multi>
         @for (meal of mealStore.meals(); track meal.id) {
-          <mat-expansion-panel>
+          <mat-expansion-panel [class]="getMealClass(meal.type)">
             <mat-expansion-panel-header>
-              <mat-panel-title>{{ meal.label }}</mat-panel-title>
+              <mat-panel-title>
+                <div class="meal-header">
+                  <mat-icon class="material-symbols-outlined mr-2">{{ getMealIcon(meal.type) }}</mat-icon>
+                  <span>{{ meal.label }}</span>
+                </div>
+              </mat-panel-title>
               <mat-panel-description>
                 {{ meal.calories }} kcal
               </mat-panel-description>
@@ -65,8 +70,8 @@
               @if (meal.foods.length === 0) {
                 <p class="mat-body-medium">Nenhum alimento nesta refeição</p>
               } @else {
-                @for (food of meal.foods; track food.id; let isLast = $last) {
-                  <mat-card appearance="outlined" class="w-full" [class.mb-4]="!isLast">
+                @for (food of meal.foods; track food.id) {
+                  <mat-card appearance="outlined" class="w-full">
                     <div class="food-item">
                       <div class="food-header">
                         <div class="food-name">{{ food.name }}</div>

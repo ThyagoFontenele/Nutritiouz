@@ -65,10 +65,23 @@
   margin-bottom: 8px;
 }
 
+.meal-header {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  min-width: 150px;
+  gap: 8px;
+
+  span {
+    font-size: 1rem;
+  }
+}
+
 mat-card {
   border: none !important;
   box-shadow: none !important;
-  background-color:  oklch(96.7% 0.001 286.375);
+  background-color:  #F2F0F0;
+  margin-top: 8px;
 }
 
 mat-card-footer {
@@ -141,4 +154,65 @@ mat-card-footer {
   padding: 2px 8px;
   margin-left: 16px;
   border-radius: 0.25rem;
+}
+
+mat-panel-description {
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.meal-header {
+  mat-icon {
+    color: #fafafa;
+    border-radius: 50%;
+    padding: 0.25rem;
+  }
+}
+
+.meal-breakfast {
+  mat-expansion-panel-header {
+    background-color: #FFF7E3;
+  }
+
+  .meal-header {
+    mat-icon {
+      background-color: #E07E00;
+    }
+  }
+}
+
+.meal-lunch {
+  mat-expansion-panel-header {
+    background-color: #EBFFE3;
+  }
+
+  .meal-header {
+    mat-icon {
+      background-color: #61E000;
+    }
+  }
+}
+
+.meal-dinner {
+  mat-expansion-panel-header {
+    background-color: #E3EBFF;
+  }
+
+  .meal-header {
+    mat-icon {
+      background-color: #0061E0;
+    }
+  }
+}
+
+.meal-snack {
+  mat-expansion-panel-header {
+    background-color: #F7E3FF;
+  }
+
+  .meal-header {
+    mat-icon {
+      background-color: #7F00E0;
+    }
+  }
 }
