@@ -1,0 +1,44 @@
+<app-nutritiouz-toolbar>
+  <button mat-icon-button toolbarAction [matMenuTriggerFor]="userMenu" title="Menu">
+    <mat-icon>more_vert</mat-icon>
+  </button>
+  <mat-menu #userMenu="matMenu">
+    <button mat-menu-item (click)="confirmLogout()">
+      <mat-icon>logout</mat-icon>
+      <span>Sair</span>
+    </button>
+  </mat-menu>
+</app-nutritiouz-toolbar>
+
+<div class="patient-list-view">
+  <div class="header">
+    <div class="mat-title-large">Meus Pacientes</div>
+    <button mat-flat-button (click)="openInviteDialog()">
+      <mat-icon>person_add</mat-icon>
+      Convidar paciente
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-spinner">
+      <mat-spinner strokeWidth="8" diameter="80"></mat-spinner>
+    </div>
+  } @else if (patients().length === 0) {
+    <div class="empty-state">
+      <mat-icon class="empty-icon">group</mat-icon>
+      <p class="mat-body-large">Nenhum paciente ainda</p>
+      <p class="mat-body-medium">Envie um convite para começar a acompanhar seus pacientes.</p>
+    </div>
+  } @else {
+    <mat-list>
+      @for (patient of patients(); track patient.id) {
+        <mat-list-item>
+          <mat-icon matListItemIcon>account_circle</mat-icon>
+          <span matListItemTitle>{{ patient.name }}</span>
+          <span matListItemLine>{{ patient.email }}</span>
+          <span matListItemMeta class="calories-badge">{{ patient.caloriesTarget }} kcal/dia</span>
+        </mat-list-item>
+      }
+    </mat-list>
+  }
+</div>

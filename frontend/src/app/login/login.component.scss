@@ -16,3 +16,12 @@
     max-width: 600px;
   }
 }
+
+.role-toggle {
+  width: 100%;
+  margin-bottom: 1.5rem;
+
+  mat-button-toggle {
+    flex: 1;
+  }
+}

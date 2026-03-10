@@ -62,3 +62,36 @@ CREATE TABLE nutritiouz.UserAiHistory (
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
 );
+
+CREATE TABLE nutritiouz.Nutritionist (
+    id          int           NOT NULL AUTO_INCREMENT,
+    name        nvarchar(256) NOT NULL,
+    email       nvarchar(256) NOT NULL,
+    password    nvarchar(256) NOT NULL,
+    phone       nvarchar(20)  NOT NULL,
+    crn         nvarchar(20)  NOT NULL,
+    created_at  datetime      NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY unique_nutritionist_email (email),
+    UNIQUE KEY unique_nutritionist_crn (crn)
+);
+
+CREATE TABLE nutritiouz.NutritionistPatient (
+    nutritionist_id int      NOT NULL,
+    user_id         int      NOT NULL,
+    created_at      datetime NOT NULL,
+    PRIMARY KEY (nutritionist_id, user_id),
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
+);
+
+CREATE TABLE nutritiouz.PatientInvite (
+    id              int           NOT NULL AUTO_INCREMENT,
+    nutritionist_id int           NOT NULL,
+    user_email      nvarchar(256) NOT NULL,
+    status          tinyint       NOT NULL DEFAULT 1,
+    created_at      datetime      NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE,
+    INDEX idx_invite_email_status (user_email, status)
+);
