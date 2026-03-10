@@ -1,0 +1,15 @@
+<mat-dialog-content>
+  <mat-icon class="invite-icon">medical_services</mat-icon>
+  <h2 class="font-weight-medium">Convite de nutricionista</h2>
+  <div class="invite-info">
+    <span>
+      <strong>{{ data.nutritionistName }}</strong> convidou você para ser acompanhado(a) como paciente no Nutritiouz. 
+      <br>
+    </span>
+    <span class="font-weight-medium">Deseja aceitar o convite?</span>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="respond(false)">Recusar</button>
+  <button mat-flat-button (click)="respond(true)">Aceitar</button>
+</mat-dialog-actions>

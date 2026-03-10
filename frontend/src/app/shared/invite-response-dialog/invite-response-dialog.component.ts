@@ -20,40 +20,8 @@ import { PatientInviteResponse } from '../../nutritionist/nutritionist.service';
     MatButtonModule,
     MatIconModule,
   ],
-  template: `
-    <h2 mat-dialog-title>Convite de nutricionista</h2>
-    <mat-dialog-content>
-      <div class="invite-info">
-        <mat-icon class="invite-icon">medical_services</mat-icon>
-        <p class="mat-body-large">
-          <strong>{{ data.nutritionistName }}</strong> convidou você para ser acompanhado(a) como paciente no Nutritiouz.
-        </p>
-        <p class="mat-body-medium">Deseja aceitar o convite?</p>
-      </div>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button (click)="respond(false)">Recusar</button>
-      <button mat-flat-button (click)="respond(true)">Aceitar</button>
-    </mat-dialog-actions>
-  `,
-  styles: [`
-    mat-dialog-content {
-      padding: 20px 0;
-    }
-    .invite-info {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 12px;
-    }
-    .invite-icon {
-      font-size: 48px;
-      width: 48px;
-      height: 48px;
-      color: #1976d2;
-    }
-  `],
+  templateUrl: './invite-response-dialog.component.html',
+  styleUrl: './invite-response-dialog.component.scss',
 })
 export class InviteResponseDialogComponent {
   readonly data = inject<PatientInviteResponse>(MAT_DIALOG_DATA);

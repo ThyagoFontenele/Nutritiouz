@@ -13,7 +13,11 @@
 <div class="patient-list-view">
   <div class="header">
     <div class="mat-title-large">Meus Pacientes</div>
-    <button mat-flat-button (click)="openInviteDialog()">
+     <button
+        matButton
+        (click)="openInviteDialog()"
+        class="ml-auto"
+        color="primary">
       <mat-icon>person_add</mat-icon>
       Convidar paciente
     </button>
