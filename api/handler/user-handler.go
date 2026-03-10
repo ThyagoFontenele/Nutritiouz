@@ -47,9 +47,7 @@ func CreateUserHandler(ctx *gin.Context) {
 		Goal:           request.Goal,
 		DietType:       request.DietType,
 		ActivityLevel:  request.ActivityLevel,
-		Description:    request.Description,
 		Allergies:      request.Allergies,
-		Preferences:    request.Preferences,
 		CaloriesTarget: request.CaloriesTarget,
 		Country:        "Brasil",
 		CreatedAt:      time.Now().UTC(),
@@ -122,7 +120,6 @@ func UpdateUserHandler(ctx *gin.Context) {
 	persistedUser.Email = request.Email
 	persistedUser.Height = request.Height
 	persistedUser.Weight = request.Weight
-	persistedUser.Preferences = request.Preferences
 	persistedUser.Allergies = request.Allergies
 	persistedUser.Country = "Brasil"
 	persistedUser.DietType = request.DietType

@@ -151,7 +151,6 @@ FORMATO DE ENTRADA (contexto):
     "goal": "string",
     "daily_calorie_target": number,
     "allergies": "string",
-    "preferences": "string",
     "country": "string"
   },
   "food_to_replace": {

@@ -4,10 +4,9 @@ export enum UserGenderType {
 }
 
 export enum UserActivityLevel {
-  Sedentary = 1,
-  LightlyActive,
-  ModeratelyActive,
-  VeryActive,
+  NoActivity = 1,
+  ModerateActivity,
+  IntenseActivity,
 }
 
 export enum UserGoal {
@@ -30,8 +29,6 @@ export interface User {
   height?: number;
   weight?: number;
   caloriesTarget: number;
-  description?: string;
-  preferences?: string;
   allergies?: string;
   gender?: UserGenderType;
   birthDate?: Date;

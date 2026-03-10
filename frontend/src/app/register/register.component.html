@@ -42,10 +42,9 @@
           <mat-label>Nível de Atividade</mat-label>
           <mat-select formControlName="activityLevel">
             <mat-option value="">Selecione</mat-option>
-            <mat-option value="1">Sedentário (pouco ou nenhum exercício)</mat-option>
-            <mat-option value="2">Levemente ativo (exercício leve 1-3 dias/semana)</mat-option>
-            <mat-option value="3">Moderadamente ativo (exercício moderado 3-5 dias/semana)</mat-option>
-            <mat-option value="4">Muito ativo (exercício intenso 6-7 dias/semana)</mat-option>
+            <mat-option value="1">Nenhuma atividade física</mat-option>
+            <mat-option value="2">Atividade física moderada</mat-option>
+            <mat-option value="3">Atividade física intensa</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field>
@@ -58,8 +57,9 @@
           </mat-select>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Meta Calórica Diária</mat-label>
-          <input matInput type="number" formControlName="caloriesTarget" placeholder="2000">
+          <mat-label>Gasto Calórico Diário</mat-label>
+          <input matInput type="number" formControlName="caloriesTarget" placeholder="0" readonly>
+          <span matTextSuffix>kcal</span>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Tipo de Dieta</mat-label>
@@ -73,10 +73,6 @@
         <mat-form-field>
           <mat-label>Alergias (opcional)</mat-label>
           <textarea matInput formControlName="allergies" placeholder="Ex: Lactose, Glúten" rows="3"></textarea>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>Preferências Alimentares (opcional)</mat-label>
-          <textarea matInput formControlName="preferences" placeholder="Ex: Prefiro alimentos integrais" rows="3"></textarea>
         </mat-form-field>
         <div class="step-actions">
           <button mat-button matStepperPrevious>Voltar</button>
