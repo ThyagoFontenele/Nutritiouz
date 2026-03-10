@@ -6,6 +6,10 @@ export const authGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   return createAppGuard(([app]) => {
+    if (app.isNutritionist) {
+      return router.createUrlTree(['/nutritionist/patients']);
+    }
+
     if (app.user) {
       return true;
     }

@@ -31,8 +31,9 @@ func LoginHandler(ctx *gin.Context) {
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256,
 		jwt.MapClaims{
-			"sub": user.ID,
-			"exp": time.Now().Add(time.Hour * 24).Unix(),
+			"sub":  user.ID,
+			"role": "user",
+			"exp":  time.Now().Add(time.Hour * 24).Unix(),
 		})
 
 	tokentString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))

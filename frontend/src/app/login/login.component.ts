@@ -1,6 +1,7 @@
 import { Component, signal, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,8 +24,9 @@ import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutriti
     MatIconModule,
     MatCardModule,
     MatButtonModule,
+    MatButtonToggleModule,
     NutritiouzToolbarComponent,
-],
+  ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -36,6 +38,7 @@ export class LoginComponent {
   readonly #app = inject(AppContext);
 
   hide = signal(true);
+  isNutritionist = signal(false);
   form: FormGroup;
 
   constructor() {
@@ -46,16 +49,29 @@ export class LoginComponent {
   }
 
   signIn(): void {
-    this.#loginService.signIn(this.form.value)
-      .subscribe({
-        next: user => {
-          this.#app.setUser(user);
-          this.#router.navigate(['']);
-        },
-        error: () => {
-          this.#snackbar.open('Senha e/ou email inválidos');
-        },
-      });
+    if (this.isNutritionist()) {
+      this.#loginService.nutritionistSignIn(this.form.value)
+        .subscribe({
+          next: nutritionist => {
+            this.#app.setNutritionist(nutritionist);
+            this.#router.navigate(['/nutritionist/patients']);
+          },
+          error: () => {
+            this.#snackbar.open('Senha e/ou email inválidos');
+          },
+        });
+    } else {
+      this.#loginService.signIn(this.form.value)
+        .subscribe({
+          next: user => {
+            this.#app.setUser(user);
+            this.#router.navigate(['']);
+          },
+          error: () => {
+            this.#snackbar.open('Senha e/ou email inválidos');
+          },
+        });
+    }
   }
 
   toggleHide(event: MouseEvent) {

@@ -29,5 +29,13 @@ func initializeRoutes(router *gin.Engine) {
 		//Nutri-Chat
 		r.POST("/ai/food/macro", middleware.RequireAuth, handler.GetFoodMacroHandler)
 		r.POST("/ai/food/replace", middleware.RequireAuth, handler.ReplaceFoodHandler)
+		//Nutritionist
+		r.POST("/nutritionist", handler.CreateNutritionistHandler)
+		r.POST("/auth/nutritionist/signIn", handler.NutritionistLoginHandler)
+		r.GET("/nutritionist/patients", middleware.RequireNutritionistAuth, handler.ListPatientsHandler)
+		r.POST("/nutritionist/invite", middleware.RequireNutritionistAuth, handler.SendInviteHandler)
+		//Patient Invites
+		r.GET("/user/invites", middleware.RequireAuth, handler.GetPendingInvitesHandler)
+		r.PUT("/user/invites/:id", middleware.RequireAuth, handler.RespondInviteHandler)
 	}
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, filter, Observable } from 'rxjs';
 
+import { Nutritionist } from './nutritionist/nutritionist';
 import { SessionInfo } from './session-info.model';
 import { User } from './user/user';
 
@@ -16,6 +17,8 @@ export class AppContext {
     .pipe(filter(sessionInfo => !!sessionInfo));
 
   user?: User;
+  nutritionist?: Nutritionist;
+  role?: 'user' | 'nutritionist';
   today!: Date;
 
   private readonly sessionInfoSubject = new BehaviorSubject<SessionInfo | null>(null);
@@ -25,15 +28,25 @@ export class AppContext {
     AppContext.instance = this;
   }
 
+  get isNutritionist(): boolean {
+    return this.role === 'nutritionist';
+  }
+
   setSessionInfo(sessionInfo: SessionInfo): void {
     this.today = new Date(sessionInfo.today);
-    this.setUser(sessionInfo.user);
+    this.role = sessionInfo.role;
+
+    if (sessionInfo.role === 'nutritionist') {
+      this.nutritionist = sessionInfo.nutritionist;
+    } else {
+      this.setUser(sessionInfo.user);
+    }
 
     AppContext.readySubject.next(sessionInfo);
     this.sessionInfoSubject.next(sessionInfo);
   }
 
-  setUser(user: User): void {
+  setUser(user?: User): void {
     if (!user) {
       return;
     }
@@ -41,7 +54,14 @@ export class AppContext {
     this.user = user;
   }
 
+  setNutritionist(nutritionist: Nutritionist): void {
+    this.nutritionist = nutritionist;
+    this.role = 'nutritionist';
+  }
+
   clearSession(): void {
     this.user = undefined;
+    this.nutritionist = undefined;
+    this.role = undefined;
   }
 }

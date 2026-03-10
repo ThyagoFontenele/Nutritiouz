@@ -1,0 +1,26 @@
+mat-dialog-content {
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+
+  h2 {
+    align-self: center;
+  }
+}
+
+.invite-info {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  margin: 1rem 0;
+  gap: 1rem;
+}
+
+.invite-icon {
+  font-size: 2rem;
+  text-align: center;
+  width: 100%;
+  height: 100%;
+  margin: 1rem 0;
+  color: #1976d2;
+}

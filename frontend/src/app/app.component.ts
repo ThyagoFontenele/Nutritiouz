@@ -6,6 +6,7 @@ import { RouterOutlet } from '@angular/router';
 import { SessionInfoService } from './session-info.service';
 import { AppContext } from './app-context';
 import { NutritiouzToolbarComponent } from './shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
+import { InviteNotificationService } from './shared/invite-notification.service';
 
 @Component({
   selector: 'app-root',
@@ -14,7 +15,7 @@ import { NutritiouzToolbarComponent } from './shared/nutritiouz-toolbar/nutritio
     MatButtonModule,
     MatProgressSpinnerModule,
     NutritiouzToolbarComponent
-],
+  ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
@@ -22,6 +23,7 @@ export class AppComponent {
 
   readonly #sessionInfoService = inject(SessionInfoService);
   readonly #app = inject(AppContext);
+  readonly #inviteNotification = inject(InviteNotificationService);
 
   bootstrapping = signal(false);
   error = signal(false);
@@ -39,6 +41,10 @@ export class AppComponent {
         next: sessionInfo => {
           this.#app.setSessionInfo(sessionInfo);
           this.bootstrapping.set(false);
+
+          if (!this.#app.isNutritionist && this.#app.user) {
+            this.#inviteNotification.checkPendingInvites();
+          }
         },
         error: () => {
           this.bootstrapping.set(false);

@@ -1,0 +1,59 @@
+<app-nutritiouz-toolbar [backButton]="true"></app-nutritiouz-toolbar>
+<div class="register-view">
+  <mat-stepper orientation="horizontal" linear #stepper>
+
+    <mat-step [stepControl]="personalForm" label="Dados profissionais">
+      <form [formGroup]="personalForm">
+        <mat-form-field>
+          <mat-label>Nome completo</mat-label>
+          <input matInput formControlName="name">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Telefone</mat-label>
+          <input matInput formControlName="phone" placeholder="(11) 99999-9999">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>CRN</mat-label>
+          <input matInput formControlName="crn" placeholder="CRN-3 00000">
+        </mat-form-field>
+        <div class="step-actions">
+          <button mat-button matStepperNext class="next-btn" [disabled]="!personalForm.valid">Avançar</button>
+        </div>
+      </form>
+    </mat-step>
+
+    <mat-step [stepControl]="credentialsForm" label="Dados de acesso">
+      <form [formGroup]="credentialsForm">
+        <mat-form-field>
+          <mat-label>Email</mat-label>
+          <input matInput formControlName="email">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Senha</mat-label>
+          <input matInput [type]="hide() ? 'password' : 'text'" formControlName="password"/>
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="toggleHide($event)"
+            [attr.aria-label]="'Hide password'"
+            [attr.aria-pressed]="hide()"
+          >
+            <mat-icon>{{hide() ? 'visibility_off' : 'visibility'}}</mat-icon>
+          </button>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Confirme sua senha</mat-label>
+          <input matInput [type]="hide() ? 'password' : 'text'" formControlName="confirmPassword"/>
+        </mat-form-field>
+        <div class="step-actions">
+          <button mat-button matStepperPrevious>Voltar</button>
+          <button mat-button class="next-btn"
+            [disabled]="!personalForm.valid || !credentialsForm.valid"
+            (click)="register()">Concluir</button>
+        </div>
+      </form>
+    </mat-step>
+
+  </mat-stepper>
+</div>
