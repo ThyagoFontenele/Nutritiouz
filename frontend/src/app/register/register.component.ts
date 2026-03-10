@@ -128,7 +128,6 @@ export class RegisterComponent {
     const birthDate = this.userInfoForm.controls['birthDate'].value;
     const gender = this.userInfoForm.controls['gender'].value;
     const activityLevel = this.userPreferencesForm.controls['activityLevel'].value;
-    console.log('update')
 
     // Validar se todos os campos necessários estão preenchidos
     if (!height || !weight || !birthDate || !gender || !activityLevel) {
