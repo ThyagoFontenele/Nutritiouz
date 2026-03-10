@@ -10,6 +10,7 @@ import { nutritionistGuard } from './guards/nutritionist.guard';
 import { UserMealFormComponent } from './user/user-meal-form/user-meal-form.component';
 import { NutritionistRegisterComponent } from './nutritionist-register/nutritionist-register.component';
 import { PatientListComponent } from './nutritionist/patient-list/patient-list.component';
+import { PatientDetailComponent } from './nutritionist/patient-detail/patient-detail.component';
 
 export const routes: Routes = [
   {
@@ -30,6 +31,11 @@ export const routes: Routes = [
   {
     path: 'nutritionist/patients',
     component: PatientListComponent,
+    canActivate: [nutritionistGuard],
+  },
+  {
+    path: 'nutritionist/patients/:id',
+    component: PatientDetailComponent,
     canActivate: [nutritionistGuard],
   },
   {

@@ -1,10 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { Nutritionist } from './nutritionist';
 import { environment } from '../../environments/environment';
 import { User } from '../user/user';
+import { Food } from '../shared/food';
 
 export interface PatientInviteResponse {
   id: number;
@@ -26,6 +27,31 @@ export class NutritionistService {
 
   listPatients(): Observable<User[]> {
     return this.#httpClient.get<User[]>(`${environment.apiBaseUrl}/nutritionist/patients`);
+  }
+
+  getPatient(id: number): Observable<User> {
+    return this.#httpClient.get<User>(`${environment.apiBaseUrl}/nutritionist/patients/${id}`);
+  }
+
+  listPatientFoods(patientId: number): Observable<Food[]> {
+    return this.#httpClient.get<Food[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods`);
+  }
+
+  createPatientFood(patientId: number, food: Omit<Food, 'id' | 'quantity'>): Observable<Food> {
+    return this.#httpClient.post<Food>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods`, food);
+  }
+
+  updatePatientFood(patientId: number, foodId: number, food: Omit<Food, 'id' | 'quantity'>): Observable<Food> {
+    return this.#httpClient.put<Food>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods/${foodId}`, food);
+  }
+
+  deletePatientFood(patientId: number, foodId: number): Observable<void> {
+    return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods/${foodId}`);
+  }
+
+  searchNutritionistFoods(query: string): Observable<Food[]> {
+    return this.#httpClient.get<Food[]>(`${environment.apiBaseUrl}/nutritionist/foods/search`,
+      { params: new HttpParams({ fromObject: { q: query } }) });
   }
 
   sendInvite(email: string): Observable<void> {

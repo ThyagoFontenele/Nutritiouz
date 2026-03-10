@@ -1,0 +1,42 @@
+<mat-card appearance="outlined">
+  <mat-card-header>
+    <mat-icon mat-card-avatar class="card-avatar-icon">track_changes</mat-icon>
+    <mat-card-title>Preferências e Metas</mat-card-title>
+  </mat-card-header>
+  <mat-divider></mat-divider>
+  <mat-card-content>
+    <mat-list>
+      <mat-list-item>
+        <mat-icon matListItemIcon>local_fire_department</mat-icon>
+        <span matListItemTitle>Meta Calórica</span>
+        <span matListItemLine>{{ user().caloriesTarget ? user().caloriesTarget + ' kcal/dia' : '—' }}</span>
+      </mat-list-item>
+      <mat-divider></mat-divider>
+      <mat-list-item>
+        <mat-icon matListItemIcon>fitness_center</mat-icon>
+        <span matListItemTitle>Nível de Atividade</span>
+        <span matListItemLine>{{ activityLabel(user().activityLevel) }}</span>
+      </mat-list-item>
+      <mat-divider></mat-divider>
+      <mat-list-item>
+        <mat-icon matListItemIcon>flag</mat-icon>
+        <span matListItemTitle>Meta</span>
+        <span matListItemLine>{{ goalLabel(user().goal) }}</span>
+      </mat-list-item>
+      <mat-divider></mat-divider>
+      <mat-list-item>
+        <mat-icon matListItemIcon>restaurant</mat-icon>
+        <span matListItemTitle>Tipo de Dieta</span>
+        <span matListItemLine>{{ dietLabel(user().dietType) }}</span>
+      </mat-list-item>
+      @if (user().allergies) {
+        <mat-divider></mat-divider>
+        <mat-list-item>
+          <mat-icon matListItemIcon>warning</mat-icon>
+          <span matListItemTitle>Alergias</span>
+          <span matListItemLine>{{ user().allergies }}</span>
+        </mat-list-item>
+      }
+    </mat-list>
+  </mat-card-content>
+</mat-card>

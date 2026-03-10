@@ -78,6 +78,10 @@ export class PatientListComponent implements OnInit {
     });
   }
 
+  goToPatient(patient: User): void {
+    this.#router.navigate(['/nutritionist/patients', patient.id]);
+  }
+
   confirmLogout(): void {
     const dialogRef = this.#dialog.open(ConfirmationDialogComponent, {
       data: {

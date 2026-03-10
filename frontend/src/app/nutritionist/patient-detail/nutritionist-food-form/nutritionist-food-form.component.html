@@ -1,0 +1,85 @@
+<h2 mat-dialog-title>{{ isEditMode ? 'Editar Alimento' : 'Novo Alimento' }}</h2>
+<mat-dialog-content class="w-full sm:w-[400px]">
+  <form [formGroup]="foodForm" class="form mt-4">
+    <mat-form-field appearance="outline">
+      <mat-label>Nome do alimento</mat-label>
+      <input matInput formControlName="name" placeholder="Ex: Arroz integral"
+        [matAutocomplete]="foodAuto">
+      <mat-autocomplete #foodAuto="matAutocomplete"
+        [displayWith]="displayFoodName"
+        (optionSelected)="selectFood($event)">
+        @for (food of filteredFoods$ | async; track food.id) {
+          <mat-option [value]="food">
+            {{ food.name }} — {{ food.weight }}g
+          </mat-option>
+        }
+      </mat-autocomplete>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Peso da porção</mat-label>
+      <input matInput type="number" formControlName="weight" placeholder="100" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>g</span>
+      @if (foodForm.get('weight')?.hasError('min')) {
+        <mat-error>Peso deve ser maior que 0</mat-error>
+      }
+    </mat-form-field>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="w-full mb-1"
+      title="Completar macros com IA"
+      (click)="fetchNutrients()"
+      [disabled]="!canFetchNutrients() || isLoadingNutrients() || fetchedNutrients()">
+      <mat-icon class="material-symbols-outlined">stars_2</mat-icon>
+      Buscar nutrientes com IA
+    </button>
+
+    @if (isLoadingNutrients()) {
+      <mat-progress-bar mode="indeterminate" class="mb-3"></mat-progress-bar>
+    } @else {
+      <div class="mb-4"></div>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Calorias</mat-label>
+      <input matInput type="number" formControlName="calories" placeholder="0" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>kcal</span>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Proteínas</mat-label>
+      <input matInput type="number" formControlName="protein" placeholder="0" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>g</span>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Carboidratos</mat-label>
+      <input matInput type="number" formControlName="carbs" placeholder="0" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>g</span>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Gorduras</mat-label>
+      <input matInput type="number" formControlName="fats" placeholder="0" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>g</span>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button
+    mat-stroked-button
+    type="button"
+    (click)="close()">
+    Cancelar
+  </button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="submit"
+    (click)="save()"
+    [disabled]="!foodForm.valid">
+    Salvar
+  </button>
+</mat-dialog-actions>

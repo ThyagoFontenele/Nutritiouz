@@ -1,12 +1,13 @@
 package tables
 
 const (
-	User                = "User"
-	UserFood            = "UserFood"
-	UserDayMeal         = "UserDayMeal"
-	MealFood            = "MealFood"
-	UserAiHistory       = "UserAiHistory"
-	Nutritionist        = "Nutritionist"
-	NutritionistPatient = "NutritionistPatient"
-	PatientInvite       = "PatientInvite"
+	User                    = "User"
+	UserFood                = "UserFood"
+	UserDayMeal             = "UserDayMeal"
+	MealFood                = "MealFood"
+	UserAiHistory           = "UserAiHistory"
+	Nutritionist            = "Nutritionist"
+	NutritionistPatient     = "NutritionistPatient"
+	PatientInvite           = "PatientInvite"
+	NutritionistPatientFood = "NutritionistPatientFood"
 )

@@ -1,0 +1,62 @@
+.patient-detail-view {
+  padding: 24px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  margin-top: 48px;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  .avatar mat-icon {
+    font-size: 64px;
+    width: 64px;
+    height: 64px;
+    color: var(--mat-sys-primary, #6750a4);
+  }
+
+  .header-info {
+    flex: 1;
+
+    h2 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .email {
+      color: rgba(0, 0, 0, 0.54);
+      font-size: 0.875rem;
+    }
+  }
+}
+
+.cards {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  padding-top: 24px;
+}
+
+@media (max-width: 680px) {
+  .patient-detail-view {
+    padding: 16px;
+  }
+
+  .cards {
+    flex-wrap: wrap;
+  }
+
+  .profile-header {
+    flex-wrap: wrap;
+  }
+}

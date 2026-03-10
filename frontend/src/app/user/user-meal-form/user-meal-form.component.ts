@@ -93,6 +93,8 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
   readonly isLoadingNutrients = signal(false);
   readonly fetchedNutrients = signal(false);
 
+  selectedFoodId: number | null = null;
+
   filteredFoods$!: Observable<Food[]>;
   readonly #destroy$ = new Subject<void>();
 
@@ -172,8 +174,14 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
   }
 
   selectFood(event: MatAutocompleteSelectedEvent): void {
-    this.mealForm.controls.food.patchValue(event.option.value);
+    const food: Food = event.option.value;
+    this.selectedFoodId = food.id ?? null;
+    this.mealForm.controls.food.patchValue(food);
     this.fetchedNutrients.set(true);
+  }
+
+  onFoodNameInput(): void {
+    this.selectedFoodId = null;
   }
 
   displayFoodName(food: Food | string): string {
@@ -191,7 +199,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
       day: this.#route.snapshot.queryParamMap.get('date') ?? '',
       mealType: this.mealForm.controls.mealType.value!,
       food: {
-        id: this.isEditMode && this.#data ? this.#data.food.id! : 0,
+        id: this.isEditMode && this.#data ? this.#data.food.id! : (this.selectedFoodId ?? 0),
         name: foodFormValue.name!,
         weight: foodFormValue.weight!,
         calories: foodFormValue.calories!,

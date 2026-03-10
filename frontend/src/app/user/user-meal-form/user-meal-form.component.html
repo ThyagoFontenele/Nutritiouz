@@ -15,13 +15,16 @@
       <mat-form-field appearance="outline">
         <mat-label>Nome do alimento</mat-label>
         <input matInput formControlName="name" placeholder="Ex: Arroz integral"
-          [matAutocomplete]="foodAuto">
+          [matAutocomplete]="foodAuto" (input)="onFoodNameInput()">
         <mat-autocomplete #foodAuto="matAutocomplete"
           [displayWith]="displayFoodName"
           (optionSelected)="selectFood($event)">
           @for (food of filteredFoods$ | async; track food.id) {
             <mat-option [value]="food">
               {{ food.name }} — {{ food.weight }}g
+              @if (food.byNutritionist) {
+                <span class="nutri-badge mat-primary-container">Nutri</span>
+              }
             </mat-option>
           }
         </mat-autocomplete>

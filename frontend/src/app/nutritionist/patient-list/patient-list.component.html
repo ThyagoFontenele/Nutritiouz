@@ -36,7 +36,7 @@
   } @else {
     <mat-list>
       @for (patient of patients(); track patient.id) {
-        <mat-list-item>
+        <mat-list-item class="clickable" (click)="goToPatient(patient)">
           <mat-icon matListItemIcon>account_circle</mat-icon>
           <span matListItemTitle>{{ patient.name }}</span>
           <span matListItemLine>{{ patient.email }}</span>

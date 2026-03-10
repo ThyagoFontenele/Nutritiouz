@@ -1,0 +1,33 @@
+<app-nutritiouz-toolbar
+    [backButton]="true"
+    title="Paciente"></app-nutritiouz-toolbar>
+
+@if (loading()) {
+  <div class="loading-spinner">
+    <mat-spinner strokeWidth="8" diameter="80"></mat-spinner>
+  </div>
+} @else if (patient(); as p) {
+  <div class="patient-detail-view">
+    <div class="profile-header">
+      <div class="avatar">
+        <mat-icon>account_circle</mat-icon>
+      </div>
+      <div class="header-info">
+        <h2>{{ p.name }}</h2>
+        <span class="email">{{ p.email }}</span>
+      </div>
+    </div>
+
+    <mat-tab-group>
+      <mat-tab label="Perfil">
+        <div class="cards">
+          <app-personal-data-card [user]="p"></app-personal-data-card>
+          <app-preferences-goals-card [user]="p"></app-preferences-goals-card>
+        </div>
+      </mat-tab>
+      <mat-tab label="Comidas">
+        <app-patient-foods-tab [patientId]="p.id!"></app-patient-foods-tab>
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+}
