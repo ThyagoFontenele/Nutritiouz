@@ -7,7 +7,6 @@ import { AppContext } from '../../app-context';
 import { User } from '../user';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { PersonalDataCardComponent } from '../../shared/personal-data-card/personal-data-card.component';
-import { PreferencesGoalsCardComponent } from '../../shared/preferences-goals-card/preferences-goals-card.component';
 
 @Component({
   selector: 'app-user-profile',
@@ -19,7 +18,6 @@ import { PreferencesGoalsCardComponent } from '../../shared/preferences-goals-ca
     MatIconModule,
     NutritiouzToolbarComponent,
     PersonalDataCardComponent,
-    PreferencesGoalsCardComponent,
   ],
 })
 export class UserProfileComponent {

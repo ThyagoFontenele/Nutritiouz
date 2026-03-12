@@ -20,10 +20,7 @@
 
     <mat-tab-group>
       <mat-tab label="Perfil">
-        <div class="cards">
-          <app-personal-data-card [user]="p"></app-personal-data-card>
-          <app-preferences-goals-card [user]="p"></app-preferences-goals-card>
-        </div>
+        <app-personal-data-card [user]="p"></app-personal-data-card>
       </mat-tab>
       <mat-tab label="Comidas">
         <app-patient-foods-tab [patientId]="p.id!"></app-patient-foods-tab>

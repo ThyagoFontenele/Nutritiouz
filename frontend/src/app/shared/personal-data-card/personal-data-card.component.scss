@@ -1,3 +1,11 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 1rem;
+  gap: 1rem;
+}
+
 .card-avatar-icon {
   display: flex !important;
   align-items: center;
@@ -11,6 +19,9 @@
 }
 
 mat-card {
+  width: 100%;
+  max-width: 400px;
+
   mat-card-header {
     padding: 16px 16px 12px;
   }
@@ -27,5 +38,12 @@ mat-card {
       height: auto !important;
       min-height: 56px;
     }
+  }
+}
+
+@media (max-width: 900px) {
+  mat-card {
+    max-width: none;
+    width: 100%;
   }
 }

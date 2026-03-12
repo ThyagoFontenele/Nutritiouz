@@ -6,7 +6,10 @@ import { MatListModule } from '@angular/material/list';
 
 import {
   User,
+  UserActivityLevel,
+  UserDietType,
   UserGenderType,
+  UserGoal,
 } from '../../user/user';
 
 @Component({
@@ -32,5 +35,32 @@ export class PersonalDataCardComponent {
   birthDateFormatted(date?: Date): string {
     if (!date) return '—';
     return new Date(date).toLocaleDateString('pt-BR');
+  }
+  
+  activityLabel(level?: UserActivityLevel): string {
+    const map: Record<number, string> = {
+      1: 'Nenhuma atividade física',
+      2: 'Atividade física moderada',
+      3: 'Atividade física intensa',
+    };
+    return level != null ? (map[level] ?? '—') : '—';
+  }
+
+  goalLabel(goal?: UserGoal): string {
+    const map: Record<number, string> = {
+      1: 'Perder peso',
+      2: 'Manter peso',
+      3: 'Ganhar peso',
+    };
+    return goal != null ? (map[goal] ?? '—') : '—';
+  }
+
+  dietLabel(diet?: UserDietType): string {
+    const map: Record<number, string> = {
+      1: 'Tradicional',
+      2: 'Vegetariana',
+      3: 'Vegana',
+    };
+    return diet != null ? (map[diet] ?? '—') : '—';
   }
 }

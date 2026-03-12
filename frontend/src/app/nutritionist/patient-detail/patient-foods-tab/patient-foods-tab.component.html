@@ -1,7 +1,7 @@
 <div class="foods-tab">
   <div class="foods-header">
     <span class="mat-title-medium">Alimentos criados</span>
-    <button mat-flat-button color="primary" (click)="openAddDialog()">
+    <button mat-button color="primary" (click)="openAddDialog()">
       <mat-icon>add</mat-icon>
       Adicionar Comida
     </button>
@@ -20,35 +20,10 @@
   } @else {
     <div class="foods-grid">
       @for (food of foods(); track food.id) {
-        <mat-card appearance="outlined" class="food-card">
-          <div class="food-card-header">
-            <div class="food-info">
-              <span class="food-name">{{ food.name }}</span>
-              <span class="food-weight">{{ food.weight }}g</span>
-            </div>
-            <div class="food-actions">
-              <span class="food-calories">{{ food.calories }} kcal</span>
-              <button mat-icon-button [matMenuTriggerFor]="foodMenu">
-                <mat-icon>more_vert</mat-icon>
-              </button>
-              <mat-menu #foodMenu="matMenu">
-                <button mat-menu-item (click)="openEditDialog(food)">
-                  <mat-icon>edit</mat-icon>
-                  <span>Editar</span>
-                </button>
-                <button mat-menu-item (click)="confirmDelete(food)">
-                  <mat-icon>delete</mat-icon>
-                  <span>Remover</span>
-                </button>
-              </mat-menu>
-            </div>
-          </div>
-          <div class="food-macros">
-            <span class="macro"><span class="badge badge-protein"></span> {{ food.protein }}g P</span>
-            <span class="macro"><span class="badge badge-carbs"></span> {{ food.carbs }}g C</span>
-            <span class="macro"><span class="badge badge-fats"></span> {{ food.fats }}g G</span>
-          </div>
-        </mat-card>
+        <app-food-card
+          [food]="food"
+          [editable]="false"
+        ></app-food-card>
       }
     </div>
   }

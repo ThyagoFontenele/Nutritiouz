@@ -40,13 +40,6 @@
   }
 }
 
-.cards {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  padding-top: 24px;
-}
-
 @media (max-width: 680px) {
   .patient-detail-view {
     padding: 16px;

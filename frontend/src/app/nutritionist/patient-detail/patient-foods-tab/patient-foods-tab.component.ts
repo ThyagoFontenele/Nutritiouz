@@ -1,9 +1,7 @@
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { Food } from '../../../shared/food';
@@ -11,6 +9,7 @@ import { NutritionistService } from '../../nutritionist.service';
 import { NutritionistFoodFormComponent } from '../nutritionist-food-form/nutritionist-food-form.component';
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 import { SnackbarService } from '../../../shared/snackbar.service';
+import { FoodCardComponent } from '../../../shared/food-card/food-card.component';
 
 @Component({
   selector: 'app-patient-foods-tab',
@@ -18,10 +17,9 @@ import { SnackbarService } from '../../../shared/snackbar.service';
   styleUrl: './patient-foods-tab.component.scss',
   imports: [
     MatButtonModule,
-    MatCardModule,
     MatIconModule,
-    MatMenuModule,
     MatProgressSpinnerModule,
+    FoodCardComponent,
   ],
 })
 export class PatientFoodsTabComponent implements OnInit {

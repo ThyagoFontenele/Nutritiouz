@@ -41,12 +41,6 @@
   }
 }
 
-.cards {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-}
-
 @media (max-width: 680px) {
   .cards {
     flex-wrap: wrap;

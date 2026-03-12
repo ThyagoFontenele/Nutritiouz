@@ -7,7 +7,6 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { NutritionistService } from '../nutritionist.service';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { PersonalDataCardComponent } from '../../shared/personal-data-card/personal-data-card.component';
-import { PreferencesGoalsCardComponent } from '../../shared/preferences-goals-card/preferences-goals-card.component';
 import { PatientFoodsTabComponent } from './patient-foods-tab/patient-foods-tab.component';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { User } from '../../user/user';
@@ -22,7 +21,6 @@ import { User } from '../../user/user';
     MatTabsModule,
     NutritiouzToolbarComponent,
     PersonalDataCardComponent,
-    PreferencesGoalsCardComponent,
     PatientFoodsTabComponent,
   ],
 })

@@ -31,40 +31,6 @@
   }
 }
 
-.food-header {
-  display: flex;
-  align-items: center;
-
-  .food-name {
-    font-weight: 500;
-  }
-
-  .food-calories {
-    margin-left: auto;
-    font-weight: 600;
-    font-size: 1.25rem;
-    letter-spacing: 0.07rem;
-    position: relative;
-
-    &::after {
-      letter-spacing: normal;
-      position: absolute;
-      font-weight: 300;
-      bottom: -1.25rem;
-      right: 0;
-      content: 'kcal';
-      font-size: 0.9rem;
-      color: #666;
-    }
-  }
-}
-
-.food-weight {
-  color: #666;
-  font-size: 0.9rem;
-  margin-bottom: 8px;
-}
-
 .meal-header {
   display: flex;
   align-items: center;
@@ -77,83 +43,10 @@
   }
 }
 
-mat-card {
-  border: none !important;
-  box-shadow: none !important;
-  background-color:  #F2F0F0;
-  margin-top: 8px;
-}
-
-mat-card-footer {
-  display: flex;
-  margin-top: 8px;
-  padding-left: 8px;
-
-  .nutrients {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 32px;
-    margin-right: 1rem;
-  }
-
-  button {
-    align-self: flex-end;
-    margin-left: auto;
-  }
-}
-
-.nutrient-item {
-  display: flex;
-  gap: 2px;
-  align-items: end;
-
-  .nutrient {
-    font-size: 1rem;
-  }
-
-  .label {
-    font-size: 0.85rem;
-    text-emphasis: 0.5;
-  }
-}
-
-.badge {
-  position: absolute;
-
-  &::before {
-    content: '';
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border-radius: 100%;
-    top: -12px;
-    left: -8px;
-  }
-}
-
-.badge-protein::before {
-  background-color: #1976d2;
-}
-
-.badge-carbs::before {
-  background-color: #f57f17;
-}
-
-.badge-fats::before {
-  background-color: #d32f2f;
-}
-
 .loading-spinner {
   display: flex;
   justify-content: center;
   margin-top: 24px;
-}
-
-.ai-badge {
-  font-size: 0.75rem;
-  padding: 2px 8px;
-  margin-left: 16px;
-  border-radius: 0.25rem;
 }
 
 mat-panel-description {
