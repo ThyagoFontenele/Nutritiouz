@@ -1,0 +1,30 @@
+<div class="foods-tab">
+  <div class="foods-header">
+    <span class="mat-title-medium">Alimentos criados</span>
+    <button mat-button color="primary" (click)="openAddDialog()">
+      <mat-icon>add</mat-icon>
+      Adicionar Comida
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-spinner">
+      <mat-spinner strokeWidth="6" diameter="60"></mat-spinner>
+    </div>
+  } @else if (foods().length === 0) {
+    <div class="empty-state">
+      <mat-icon class="empty-icon">restaurant</mat-icon>
+      <p class="mat-body-large">Nenhum alimento criado</p>
+      <p class="mat-body-medium">Crie alimentos personalizados para este paciente.</p>
+    </div>
+  } @else {
+    <div class="foods-grid">
+      @for (food of foods(); track food.id) {
+        <app-food-card
+          [food]="food"
+          [editable]="false"
+        ></app-food-card>
+      }
+    </div>
+  }
+</div>

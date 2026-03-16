@@ -51,7 +51,14 @@ export class UserMealStore {
 
       if (mealIndex !== -1) {
         const meal = { ...meals[mealIndex] };
-        meal.foods = [...meal.foods, food];
+        const existingFoodIndex = meals[mealIndex].foods.findIndex(f => f.id === food.id);
+        
+        if (existingFoodIndex !== -1) {
+          meal.foods.splice(existingFoodIndex, 1, food);
+        } else {
+          meal.foods = [...meal.foods, food];
+        }
+        
         meal.calories = this.calculateMealCalories(meal);
         meals[mealIndex] = meal;
       } else {

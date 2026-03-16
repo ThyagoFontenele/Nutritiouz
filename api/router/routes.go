@@ -33,7 +33,14 @@ func initializeRoutes(router *gin.Engine) {
 		r.POST("/nutritionist", handler.CreateNutritionistHandler)
 		r.POST("/auth/nutritionist/signIn", handler.NutritionistLoginHandler)
 		r.GET("/nutritionist/patients", middleware.RequireNutritionistAuth, handler.ListPatientsHandler)
+		r.GET("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.GetPatientHandler)
 		r.POST("/nutritionist/invite", middleware.RequireNutritionistAuth, handler.SendInviteHandler)
+		//Nutritionist Patient Foods
+		r.GET("/nutritionist/patients/:id/foods", middleware.RequireNutritionistAuth, handler.ListPatientFoodsHandler)
+		r.POST("/nutritionist/patients/:id/foods", middleware.RequireNutritionistAuth, handler.CreatePatientFoodHandler)
+		r.PUT("/nutritionist/patients/:id/foods/:foodId", middleware.RequireNutritionistAuth, handler.UpdatePatientFoodHandler)
+		r.DELETE("/nutritionist/patients/:id/foods/:foodId", middleware.RequireNutritionistAuth, handler.DeletePatientFoodHandler)
+		r.GET("/nutritionist/foods/search", middleware.RequireNutritionistAuth, handler.SearchNutritionistFoodsHandler)
 		//Patient Invites
 		r.GET("/user/invites", middleware.RequireAuth, handler.GetPendingInvitesHandler)
 		r.PUT("/user/invites/:id", middleware.RequireAuth, handler.RespondInviteHandler)

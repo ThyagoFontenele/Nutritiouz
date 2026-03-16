@@ -16,15 +16,16 @@ type UserFood struct {
 }
 
 type FoodDTO struct {
-	ID       uint   `json:"id"`
-	Name     string `json:"name"`
-	Weight   int    `json:"weight"`
-	Calories int    `json:"calories"`
-	Protein  int    `json:"protein"`
-	Carbs    int    `json:"carbs"`
-	Fats     int    `json:"fats"`
-	Quantity int    `json:"quantity"`
-	ByAI     bool   `json:"byAi"`
+	ID             uint   `json:"id"`
+	Name           string `json:"name"`
+	Weight         int    `json:"weight"`
+	Calories       int    `json:"calories"`
+	Protein        int    `json:"protein"`
+	Carbs          int    `json:"carbs"`
+	Fats           int    `json:"fats"`
+	Quantity       int    `json:"quantity"`
+	ByAI           bool   `json:"byAi"`
+	ByNutritionist bool   `json:"byNutritionist"`
 }
 
 func (f *UserFood) ToResponse(quantity int) FoodDTO {

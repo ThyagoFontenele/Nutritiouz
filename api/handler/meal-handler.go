@@ -274,15 +274,6 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 		return
 	}
 
-	var existingMealFood schemas.MealFood
-	if err := db.Table(tables.MealFood).
-		Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).
-		First(&existingMealFood).Error; err != nil {
-		logger.Errorf("error getting existing meal food: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error getting existing meal food")
-		return
-	}
-
 	foodChanged := food.Name != request.Food.Name ||
 		food.Weight != request.Food.Weight ||
 		food.Calories != request.Food.Calories ||
@@ -317,8 +308,40 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 			sendError(ctx, http.StatusInternalServerError, "error updating food")
 			return
 		}
+	} else {
+		// Verifica se o food já existe na meal
+		var mealFood schemas.MealFood
+		err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).First(&mealFood).Error
+		if err == nil {
+			// Já existe, aumenta a quantidade
+			mealFood.Quantity += request.Food.Quantity
+			if err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).Save(&mealFood).Error; err != nil {
+				logger.Errorf("error updating meal food quantity: %v", err.Error())
+				sendError(ctx, http.StatusInternalServerError, "error updating meal food quantity")
+				return
+			}
+			request.Food = food.ToResponse(mealFood.Quantity)
+			sendSuccess(ctx, request)
+			return
+		} else {
+			// Não existe, adiciona novo mealFood
+			mealFood = schemas.MealFood{
+				MealID:   userMeal.ID,
+				FoodID:   food.ID,
+				Quantity: request.Food.Quantity,
+			}
+			if err := db.Table(tables.MealFood).Create(&mealFood).Error; err != nil {
+				logger.Errorf("error adding food to meal: %v", err.Error())
+				sendError(ctx, http.StatusInternalServerError, "error adding food to meal")
+				return
+			}
+			request.Food = food.ToResponse(mealFood.Quantity)
+			sendSuccess(ctx, request)
+			return
+		}
 	}
 
+	// fallback (não deveria chegar aqui)
 	request.Food = food.ToResponse(request.Food.Quantity)
 	sendSuccess(ctx, request)
 }
@@ -332,24 +355,57 @@ func SearchUserFoodHandler(ctx *gin.Context) {
 
 	authedUser := GetAuthedUser(ctx)
 
-	var foods []schemas.UserFood
-	if err := db.Table(tables.UserFood+" uf").
+	// Own foods: deduplicated by name (most recent entry per name)
+	var ownFoods []schemas.UserFood
+	db.Table(tables.UserFood+" uf").
 		Select("uf.*").
 		Joins("INNER JOIN (SELECT MAX(id) as max_id FROM "+tables.UserFood+" WHERE created_by = ? AND name LIKE ? GROUP BY name) grouped ON uf.id = grouped.max_id", authedUser.ID, "%"+query+"%").
 		Order("uf.created_at DESC").
 		Limit(5).
-		Find(&foods).Error; err != nil {
-		logger.Errorf("error searching user foods: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error searching foods")
-		return
+		Find(&ownFoods)
+
+	// Nutritionist foods linked to this patient via bridge table
+	var nutriFoods []schemas.UserFood
+	db.Table(tables.UserFood+" uf").
+		Select("uf.*").
+		Joins("INNER JOIN "+tables.NutritionistPatientFood+" npf ON npf.food_id = uf.id").
+		Where("npf.patient_id = ? AND uf.name LIKE ?", authedUser.ID, "%"+query+"%").
+		Order("uf.created_at DESC").
+		Limit(5).
+		Find(&nutriFoods)
+
+	nutriFoodIDSet := make(map[uint]bool)
+	for _, f := range nutriFoods {
+		nutriFoodIDSet[f.ID] = true
 	}
 
-	results := make([]schemas.FoodDTO, len(foods))
-	for i, f := range foods {
-		results[i] = f.ToResponse(1)
+	// Merge: own foods first, then nutri foods not already included, capped at 5
+	merged := make([]schemas.FoodDTO, 0, 5)
+	seen := make(map[uint]bool)
+
+	for _, f := range ownFoods {
+		if len(merged) >= 5 {
+			break
+		}
+		dto := f.ToResponse(1)
+		dto.ByNutritionist = nutriFoodIDSet[f.ID]
+		merged = append(merged, dto)
+		seen[f.ID] = true
 	}
 
-	sendSuccess(ctx, results)
+	for _, f := range nutriFoods {
+		if len(merged) >= 5 {
+			break
+		}
+		if seen[f.ID] {
+			continue
+		}
+		dto := f.ToResponse(1)
+		dto.ByNutritionist = true
+		merged = append(merged, dto)
+	}
+
+	sendSuccess(ctx, merged)
 }
 
 func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFoodToMealRequest, userId uint) {

@@ -45,6 +45,14 @@ mat-list-item {
   border-bottom: 1px solid #f0f0f0;
 }
 
+.clickable {
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+}
+
 @media (max-width: 600px) {
   .patient-list-view {
     padding: 16px 8px;

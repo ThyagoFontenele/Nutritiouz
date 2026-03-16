@@ -30,7 +30,6 @@ CREATE TABLE nutritiouz.UserFood (
     created_by  int           NOT NULL,
     created_at  datetime      NOT NULL,
     PRIMARY KEY (id),
-    FOREIGN KEY (created_by) REFERENCES User(id) ON DELETE CASCADE,
     INDEX idx_created_by (created_by)
 );
 
@@ -94,4 +93,19 @@ CREATE TABLE nutritiouz.PatientInvite (
     PRIMARY KEY (id),
     FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE,
     INDEX idx_invite_email_status (user_email, status)
+);
+
+CREATE TABLE nutritiouz.NutritionistPatientFood (
+    id              int      NOT NULL AUTO_INCREMENT,
+    nutritionist_id int      NOT NULL,
+    patient_id      int      NOT NULL,
+    food_id         int      NOT NULL,
+    created_at      datetime NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE,
+    FOREIGN KEY (patient_id) REFERENCES User(id) ON DELETE CASCADE,
+    FOREIGN KEY (food_id) REFERENCES UserFood(id) ON DELETE CASCADE,
+    INDEX idx_npf_nutritionist (nutritionist_id),
+    INDEX idx_npf_patient (patient_id),
+    INDEX idx_npf_food (food_id)
 );

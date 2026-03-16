@@ -5,7 +5,6 @@ import {
   MatDialogActions,
   MatDialogContent,
   MatDialogRef,
-  MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -14,7 +13,6 @@ import { PatientInviteResponse } from '../../nutritionist/nutritionist.service';
 @Component({
   selector: 'app-invite-response-dialog',
   imports: [
-    MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
     MatButtonModule,

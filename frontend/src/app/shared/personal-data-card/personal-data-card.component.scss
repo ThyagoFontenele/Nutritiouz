@@ -1,0 +1,49 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 1rem;
+  gap: 1rem;
+}
+
+.card-avatar-icon {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--mat-sys-primary-container, #eaddff);
+  color: var(--mat-sys-on-primary-container, #21005d);
+  border-radius: 50%;
+  font-size: 20px;
+  width: 40px !important;
+  height: 40px !important;
+}
+
+mat-card {
+  width: 100%;
+  max-width: 400px;
+
+  mat-card-header {
+    padding: 16px 16px 12px;
+  }
+
+  mat-card-content {
+    padding: 0 !important;
+
+    mat-list {
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    mat-list-item {
+      height: auto !important;
+      min-height: 56px;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  mat-card {
+    max-width: none;
+    width: 100%;
+  }
+}
