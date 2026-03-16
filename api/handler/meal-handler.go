@@ -308,8 +308,40 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 			sendError(ctx, http.StatusInternalServerError, "error updating food")
 			return
 		}
+	} else {
+		// Verifica se o food já existe na meal
+		var mealFood schemas.MealFood
+		err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).First(&mealFood).Error
+		if err == nil {
+			// Já existe, aumenta a quantidade
+			mealFood.Quantity += request.Food.Quantity
+			if err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).Save(&mealFood).Error; err != nil {
+				logger.Errorf("error updating meal food quantity: %v", err.Error())
+				sendError(ctx, http.StatusInternalServerError, "error updating meal food quantity")
+				return
+			}
+			request.Food = food.ToResponse(mealFood.Quantity)
+			sendSuccess(ctx, request)
+			return
+		} else {
+			// Não existe, adiciona novo mealFood
+			mealFood = schemas.MealFood{
+				MealID:   userMeal.ID,
+				FoodID:   food.ID,
+				Quantity: request.Food.Quantity,
+			}
+			if err := db.Table(tables.MealFood).Create(&mealFood).Error; err != nil {
+				logger.Errorf("error adding food to meal: %v", err.Error())
+				sendError(ctx, http.StatusInternalServerError, "error adding food to meal")
+				return
+			}
+			request.Food = food.ToResponse(mealFood.Quantity)
+			sendSuccess(ctx, request)
+			return
+		}
 	}
 
+	// fallback (não deveria chegar aqui)
 	request.Food = food.ToResponse(request.Food.Quantity)
 	sendSuccess(ctx, request)
 }
