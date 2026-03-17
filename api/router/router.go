@@ -2,6 +2,7 @@ package router
 
 import (
 	"os"
+	"strings"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -10,12 +11,12 @@ import (
 func Initialize() {
 	router := gin.Default()
 
-	frontendOrigin := os.Getenv("FRONTEND_ORIGIN") // ex: https://app.seudominio.com
-	allowOrigins := []string{frontendOrigin}
+	frontendOrigin := strings.TrimSpace(os.Getenv("FRONTEND_ORIGIN")) // ex: https://app.seudominio.com
+	var allowOrigins []string
 	allowCredentials := true
-	if frontendOrigin == "" {
-		// If no origin is configured, fall back to allowing all origins
-		// and disable credentials to avoid CORS validation errors.
+
+	// Handle empty or explicit wildcard origin: allow all origins but disable credentials
+	if frontendOrigin == "" || frontendOrigin == "*" {
 		allowOrigins = []string{"*"}
 		allowCredentials = false
 	}
