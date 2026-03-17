@@ -84,7 +84,6 @@ func ListMealsHandler(ctx *gin.Context) {
 
 	authedUser := GetAuthedUser(ctx)
 
-	// Parse da data
 	var mealDay time.Time
 	var err error
 	if request.Day == "" {
