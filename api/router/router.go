@@ -18,7 +18,7 @@ func Initialize() {
 	}))
 
 	initializeRoutes(router)
-	// Get the port from the environment
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
