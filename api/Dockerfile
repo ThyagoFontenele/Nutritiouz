@@ -1,6 +1,6 @@
 FROM golang:1.25.1
 WORKDIR /api
-COPY api/go.mod api/go.sum ./
+COPY ./go.mod ./go.sum ./
 RUN go mod tidy
 COPY . .
 RUN rm -f .env
