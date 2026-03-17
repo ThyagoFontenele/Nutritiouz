@@ -37,8 +37,10 @@ jobs:
     needs: build-and-push
     runs-on: self-hosted
     steps:
+      - name: docker login
+        run: echo ${{ secrets.DOCKERHUB_TOKEN }} | docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin
       - name: Pull docker image
-        run: docker pull fonthy/nutritiouz:lastest\
+        run: docker pull fonthy/nutritiouz:lastest
       - name: delete old container
         run: docker rm -f nutritiouz_api
       - run: docker run -d --name nutritiouz_api -p 8080:8080 --env-file /etc/environment --restart unless-stopped fonthy/nutritiouz:lastest
