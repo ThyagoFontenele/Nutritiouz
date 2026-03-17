@@ -2,7 +2,10 @@ version: '3.8'
 services:
   api:
     container_name: "nutritiouz_api"
-    image: fonthy/nutritiouz:latest
+    working_dir: /api
+    build:
+      context: .
+      dockerfile: Dockerfile
     restart: "always"
     env_file:
       - env/environment
