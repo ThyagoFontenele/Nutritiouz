@@ -45,4 +45,4 @@ jobs:
       - name: delete old container
         run: sudo docker rm -f nutritiouz_api || true
       - name: Run new container
-        run: sudo docker compose -f docker-compose.prod.yml up -d --remove-orphans
+        run: sudo docker run -d --name nutritiouz_api -p 8080:8080 --env-file /etc/environment --restart unless-stopped ${{ secrets.DOCKERHUB_USERNAME }}/nutritiouz:latest
