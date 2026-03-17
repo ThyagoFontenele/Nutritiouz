@@ -10,11 +10,21 @@ import (
 func Initialize() {
 	router := gin.Default()
 
+	frontendOrigin := os.Getenv("FRONTEND_ORIGIN") // ex: https://app.seudominio.com
+	allowOrigins := []string{frontendOrigin}
+	allowCredentials := true
+	if frontendOrigin == "" {
+		// If no origin is configured, fall back to allowing all origins
+		// and disable credentials to avoid CORS validation errors.
+		allowOrigins = []string{"*"}
+		allowCredentials = false
+	}
+
 	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{os.Getenv("FRONTEND_ORIGIN")}, // ex: https://app.seudominio.com
+		AllowOrigins:     allowOrigins,
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
-		AllowCredentials: true,
+		AllowCredentials: allowCredentials,
 	}))
 
 	initializeRoutes(router)
