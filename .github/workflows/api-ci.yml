@@ -5,6 +5,8 @@ on:
     branches: [ main ]
     paths:
       - 'api/**'
+      - 'docker-compose.prod.yml'
+      - 'Dockerfile'
 
 jobs:
   build-and-push:
