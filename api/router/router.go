@@ -24,6 +24,5 @@ func Initialize() {
 		port = "8080"
 	}
 
-	// Run the server
 	router.Run("0.0.0.0:" + port)
 }
