@@ -12,7 +12,7 @@ import (
 
 type AddFoodToMealRequest struct {
 	MealType schemas.MealType `json:"mealType"`
-	Day      string           `json:"day"` // formato: "2024-01-15"
+	Day      string           `json:"day"` // formato: 2024-01-15
 	Food     schemas.FoodDTO  `json:"food"`
 }
 
