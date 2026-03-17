@@ -42,6 +42,8 @@ jobs:
         run: echo ${{ secrets.DOCKERHUB_TOKEN }} | sudo docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin
       - name: Pull docker image
         run: sudo docker pull ${{ secrets.DOCKERHUB_USERNAME }}/nutritiouz:latest
+      - name: Clean docker volumes
+        run: sudo docker system prune -a -f
       - name: delete old container
         run: sudo docker rm -f nutritiouz_api || true
       - name: Run new container
