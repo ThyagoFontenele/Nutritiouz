@@ -1,5 +1,5 @@
 FROM golang:1.25.1
-WORKDIR /api
+WORKDIR ./api
 COPY ./go.mod ./go.sum ./
 RUN go mod tidy
 COPY . .
