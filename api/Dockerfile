@@ -1,11 +1,11 @@
-FROM golang:1.22.0
+FROM golang:1.25.1
 
 WORKDIR /api
 
 # Copia go.mod e go.sum
 COPY api/go.mod api/go.sum ./
 
-RUN go mod download
+RUN go mod tidy
 
 # Copia todo o código, exceto .env
 COPY api/ ./
