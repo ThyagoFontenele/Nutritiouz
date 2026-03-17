@@ -6,7 +6,6 @@ on:
     paths:
       - 'api/**'
       - 'docker-compose.prod.yml'
-      - 'Dockerfile'
 
 jobs:
   build-and-push:
@@ -31,7 +30,7 @@ jobs:
         uses: docker/build-push-action@v4
         with:
           context: ./api
-          file: ./Dockerfile
+          file: ./api/Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/nutritiouz:latest
 
