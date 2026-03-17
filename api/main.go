@@ -18,14 +18,5 @@ func main() {
 		return
 	}
 
-	// err = queue.InitializeRabbitMQ()
-	// if err != nil {
-	// 	logger.Errorf("rabbitmq initialization err: %v", err)
-	// 	return
-	// }
-	// defer queue.Close()
-
-	// queue.StartEmailConsumer()
-
 	router.Initialize()
 }
