@@ -2,7 +2,6 @@ version: '3.8'
 services:
   api:
     container_name: "nutritiouz_api"
-    working_dir: /api
     build:
       context: .
       dockerfile: Dockerfile
