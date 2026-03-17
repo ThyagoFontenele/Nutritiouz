@@ -38,9 +38,10 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: docker login
-        run: echo ${{ secrets.DOCKERHUB_TOKEN }} | docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin
+        run: echo ${{ secrets.DOCKERHUB_TOKEN }} | sudo docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin
       - name: Pull docker image
-        run: docker pull fonthy/nutritiouz:lastest
+        run: sudo docker pull ${{ secrets.DOCKERHUB_USERNAME }}/nutritiouz:latest
       - name: delete old container
-        run: docker rm -f nutritiouz_api
-      - run: docker run -d --name nutritiouz_api -p 8080:8080 --env-file /etc/environment --restart unless-stopped fonthy/nutritiouz:lastest
+        run: sudo docker rm -f nutritiouz_api || true
+      - name: Run new container
+        run: sudo docker run -d --name nutritiouz_api -p 8080:8080 --env-file /etc/environment --restart unless-stopped ${{ secrets.DOCKERHUB_USERNAME }}/nutritiouz:latest

@@ -32,6 +32,6 @@ func InitializeDB() (*gorm.DB, error) {
 		logger.Errorf("db todo error: %v", err)
 		return nil, err
 	}
-	// Return the DB
+
 	return gormDB, nil
 }
