@@ -3,7 +3,7 @@ services:
   api:
     container_name: "nutritiouz_api"
     build:
-      context: .
+      context: ./api
       dockerfile: Dockerfile
     restart: "always"
     env_file:
