@@ -17,7 +17,7 @@ type AddFoodToMealRequest struct {
 }
 
 type ListMealsRequest struct {
-	Day string `form:"day"` // formato: "2024-01-15"
+	Day string `form:"day"` // formato: 2024-01-15
 }
 
 func RemoveFoodFromMealHandler(ctx *gin.Context) {
