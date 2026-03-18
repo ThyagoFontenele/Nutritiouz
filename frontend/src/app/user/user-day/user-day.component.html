@@ -62,7 +62,15 @@
                 </div>
               </mat-panel-title>
               <mat-panel-description>
-                {{ meal.calories }} kcal
+                  <span>{{ meal.calories }} kcal</span>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="openFoodDialogForMeal($event, meal.type!)"
+                    [attr.aria-label]="'Adicionar alimento em ' + meal.label"
+                    title="Adicionar alimento">
+                    <mat-icon class="material-symbols-outlined">add</mat-icon>
+                  </button>
               </mat-panel-description>
             </mat-expansion-panel-header>
 
