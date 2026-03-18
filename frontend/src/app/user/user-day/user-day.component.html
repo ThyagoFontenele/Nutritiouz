@@ -32,6 +32,24 @@
         [size]="150"
         [strokeWidth]="12"
       ></app-custom-spinner>
+
+      <div class="macronutrients-card">
+        <span class="nutrient-item">
+        <span class="badge badge-protein"></span>
+        <span class="nutrient">{{ mealStore.totalProteins() | number:'1.0-0' }}g</span>
+        <span class="label opacity-60">Proteínas</span>
+        </span>
+        <span class="nutrient-item">
+        <span class="badge badge-carbs"></span>
+        <span class="nutrient">{{ mealStore.totalCarbs() | number:'1.0-0' }}g</span>
+        <span class="label opacity-60">Carboidratos</span>
+        </span>
+        <span class="nutrient-item">
+        <span class="badge badge-fats"></span>
+        <span class="nutrient">{{ mealStore.totalFats() | number:'1.0-0' }}g</span>
+        <span class="label opacity-60">Gorduras</span>
+        </span>
+      </div>
     </div>
 
     <div class="meals-container mb-4">

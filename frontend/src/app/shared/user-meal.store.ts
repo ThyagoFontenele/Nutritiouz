@@ -31,6 +31,30 @@ export class UserMealStore {
     }, 0);
   });
 
+  readonly totalProteins = computed(() => {
+    return this.#state().meals.reduce((total, meal) => {
+      return total + meal.foods.reduce((mealTotal, food) => {
+        return mealTotal + (food.protein * (food.quantity ?? 1));
+      }, 0);
+    }, 0);
+  });
+
+  readonly totalFats = computed(() => {
+    return this.#state().meals.reduce((total, meal) => {
+      return total + meal.foods.reduce((mealTotal, food) => {
+        return mealTotal + (food.fats * (food.quantity ?? 1));
+      }, 0);
+    }, 0);
+  });
+
+  readonly totalCarbs = computed(() => {
+    return this.#state().meals.reduce((total, meal) => {
+      return total + meal.foods.reduce((mealTotal, food) => {
+        return mealTotal + (food.carbs * (food.quantity ?? 1));
+      }, 0);
+    }, 0);
+  });
+
   setMeals(meals: UserMeal[]): void {
     this.#state.update(state => ({
       ...state,
