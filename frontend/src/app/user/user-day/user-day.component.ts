@@ -23,6 +23,7 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/co
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { LoginService } from '../../login/login.service';
 import { FoodCardComponent } from '../../shared/food-card/food-card.component';
+import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
 
 @Component({
   selector: 'app-user-day',
@@ -41,6 +42,7 @@ import { FoodCardComponent } from '../../shared/food-card/food-card.component';
     DatapickerChipComponent,
     NutritiouzToolbarComponent,
     FoodCardComponent,
+    NutrientItemComponent,
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',

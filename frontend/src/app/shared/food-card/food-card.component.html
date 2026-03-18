@@ -7,21 +7,9 @@
         <div class="food-weight">{{ food().weight * food().quantity }}g</div>
         <mat-card-footer>
         <div class="nutrients">
-            <span class="nutrient-item">
-            <span class="badge badge-protein"></span>
-            <span class="nutrient">{{ food().protein * food().quantity }}g</span>
-            <span class="label opacity-60">Proteínas</span>
-            </span>
-            <span class="nutrient-item">
-            <span class="badge badge-carbs"></span>
-            <span class="nutrient">{{ food().carbs * food().quantity }}g</span>
-            <span class="label opacity-60">Carboidratos</span>
-            </span>
-            <span class="nutrient-item">
-            <span class="badge badge-fats"></span>
-            <span class="nutrient">{{ food().fats * food().quantity }}g</span>
-            <span class="label opacity-60">Gorduras</span>
-            </span>
+            <app-nutrient-item type="protein" [value]="food().protein * food().quantity"></app-nutrient-item>
+            <app-nutrient-item type="carbs" [value]="food().carbs * food().quantity"></app-nutrient-item>
+            <app-nutrient-item type="fats" [value]="food().fats * food().quantity"></app-nutrient-item>
         </div>
         @if (editable()) {
             <button

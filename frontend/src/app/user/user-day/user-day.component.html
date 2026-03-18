@@ -1,17 +1,22 @@
 <app-nutritiouz-toolbar>
-  <button mat-icon-button toolbarAction [matMenuTriggerFor]="userMenu" title="Menu">
-    <mat-icon>more_vert</mat-icon>
-  </button>
-  <mat-menu #userMenu="matMenu">
-    <button mat-menu-item (click)="goToProfile()">
-      <mat-icon>account_circle</mat-icon>
-      <span>Perfil</span>
+  <div toolbarAction>
+    <button mat-icon-button>
+      <mat-icon>live_help</mat-icon>
     </button>
-    <button mat-menu-item (click)="confirmLogout()">
-      <mat-icon>logout</mat-icon>
-      <span>Sair</span>
+    <button mat-icon-button [matMenuTriggerFor]="userMenu" title="Menu">
+      <mat-icon>more_vert</mat-icon>
     </button>
-  </mat-menu>
+    <mat-menu #userMenu="matMenu">
+      <button mat-menu-item (click)="goToProfile()">
+        <mat-icon>account_circle</mat-icon>
+        <span>Perfil</span>
+      </button>
+      <button mat-menu-item (click)="confirmLogout()">
+        <mat-icon>logout</mat-icon>
+        <span>Sair</span>
+      </button>
+    </mat-menu>
+  </div>
 </app-nutritiouz-toolbar>
 
 <div class="user-day-view">
@@ -34,21 +39,9 @@
       ></app-custom-spinner>
 
       <div class="macronutrients-card">
-        <span class="nutrient-item">
-        <span class="badge badge-protein"></span>
-        <span class="nutrient">{{ mealStore.totalProteins() | number:'1.0-0' }}g</span>
-        <span class="label opacity-60">Proteínas</span>
-        </span>
-        <span class="nutrient-item">
-        <span class="badge badge-carbs"></span>
-        <span class="nutrient">{{ mealStore.totalCarbs() | number:'1.0-0' }}g</span>
-        <span class="label opacity-60">Carboidratos</span>
-        </span>
-        <span class="nutrient-item">
-        <span class="badge badge-fats"></span>
-        <span class="nutrient">{{ mealStore.totalFats() | number:'1.0-0' }}g</span>
-        <span class="label opacity-60">Gorduras</span>
-        </span>
+        <app-nutrient-item type="protein" [value]="mealStore.totalProteins()"></app-nutrient-item>
+        <app-nutrient-item type="carbs" [value]="mealStore.totalCarbs()"></app-nutrient-item>
+        <app-nutrient-item type="fats" [value]="mealStore.totalFats()"></app-nutrient-item>
       </div>
     </div>
 
