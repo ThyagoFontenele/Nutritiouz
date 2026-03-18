@@ -1,0 +1,14 @@
+.nutrient-item {
+  display: flex;
+  gap: 0.25rem;
+  align-items: end;
+
+  .nutrient {
+    font-size: 1rem;
+  }
+
+  .label {
+    font-size: 0.85rem;
+    text-emphasis: 0.5;
+  }
+}

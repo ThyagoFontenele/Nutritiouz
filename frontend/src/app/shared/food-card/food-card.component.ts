@@ -16,6 +16,7 @@ import { UserMealStore } from '../user-meal.store';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDivider } from '@angular/material/divider';
+import { NutrientItemComponent } from '../nutrient-item/nutrient-item.component';
 
 @Component({
   selector: 'app-food-card',
@@ -27,6 +28,7 @@ import { MatDivider } from '@angular/material/divider';
     MatIcon,
     MatMenuModule,
     MatDivider,
+    NutrientItemComponent,
   ],
 })
 export class FoodCardComponent {
