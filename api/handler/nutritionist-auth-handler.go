@@ -44,10 +44,8 @@ func NutritionistLoginHandler(ctx *gin.Context) {
 		return
 	}
 
-	domain := os.Getenv("COOKIE_DOMAIN")
-
-	ctx.SetSameSite(http.SameSiteLaxMode)
-	ctx.SetCookie("Authorization", tokenString, 3600*24, "/", domain, false, true)
+	ctx.SetSameSite(http.SameSiteNoneMode)
+	ctx.SetCookie("Authorization", tokenString, 3600*24, "/", "", false, true)
 
 	sendSuccess(ctx, nutritionist.ToResponse())
 }
