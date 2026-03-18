@@ -139,6 +139,12 @@ export class UserDayComponent implements OnInit {
     this.dialog.open(UserMealFormComponent, { data: null });
   }
 
+  openFoodDialogForMeal(event: MouseEvent, mealType: MealType): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.dialog.open(UserMealFormComponent, { data: { mealType } });
+  }
+
 
   onDateChange(date: string): void {
     this.#router.navigate([], {

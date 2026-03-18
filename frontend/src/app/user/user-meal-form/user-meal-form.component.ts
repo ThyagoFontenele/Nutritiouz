@@ -26,6 +26,12 @@ import { UserMealFood } from '../../shared/user-meal-food';
 import { ActivatedRoute } from '@angular/router';
 import { MealType } from '../../shared/meal-type';
 
+interface UserMealFormDialogData {
+  food?: Food;
+  mealId?: number;
+  mealType?: MealType;
+};
+
 @Component({
   selector: 'app-user-meal-form',
   imports: [
@@ -54,11 +60,11 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
   readonly #aiService = inject(AiService);
   readonly #dialogRef = inject(MatDialogRef<UserMealFormComponent>);
   readonly #route = inject(ActivatedRoute);
-  readonly #data = inject<{ food: Food; mealId: number; mealType: MealType } | null>(MAT_DIALOG_DATA, { optional: true });
+  readonly #data = inject<UserMealFormDialogData | null>(MAT_DIALOG_DATA, { optional: true });
 
   readonly mealStore = inject(UserMealStore);
 
-  readonly isEditMode = !!this.#data;
+  readonly isEditMode = !!this.#data?.food;
 
   mealForm = this.#fb.group<UserMealForm>({
     mealType: new FormControl(null, [Validators.required]),
@@ -99,8 +105,12 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
   readonly #destroy$ = new Subject<void>();
 
   ngOnInit(): void {
-    // Se estiver em modo de edição, preencher o formulário
-    if (this.#data) {
+    if (this.#data?.mealType) {
+      this.mealForm.patchValue({ mealType: this.#data.mealType });
+    }
+
+    // Se estiver em modo de edição, preencher o formulário completo
+    if (this.#data?.food && this.#data.mealType) {
       const { food, mealType } = this.#data;
 
       this.mealForm.patchValue({
@@ -199,7 +209,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
       day: this.#route.snapshot.queryParamMap.get('date') ?? '',
       mealType: this.mealForm.controls.mealType.value!,
       food: {
-        id: this.isEditMode && this.#data ? this.#data.food.id! : (this.selectedFoodId ?? 0),
+        id: this.isEditMode && this.#data?.food ? this.#data.food.id! : (this.selectedFoodId ?? 0),
         name: foodFormValue.name!,
         weight: foodFormValue.weight!,
         calories: foodFormValue.calories!,
@@ -214,7 +224,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
       next: result => {
         this.#snackbar.open(this.isEditMode ? 'Refeição atualizada' : 'Refeição registrada');
 
-        if (this.isEditMode) {
+        if (this.isEditMode && this.#data?.mealType) {
           this.mealStore.updateFood(this.#data!.mealType, result.food);
         } else {
           this.mealStore.addFood(result.mealType, result.food);

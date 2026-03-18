@@ -50,6 +50,10 @@
 }
 
 mat-panel-description {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
   font-size: 0.9rem;
   color: #666;
 }
