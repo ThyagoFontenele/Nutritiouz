@@ -1,7 +1,10 @@
 .daily-summary {
   display: flex;
+  width: 100%;
   justify-content: center;
-  margin: 30px auto;
+  align-items: center;
+  flex-direction: column;
+  margin-top: 2rem;
 }
 
 .meals-container {
@@ -111,5 +114,30 @@ mat-panel-description {
     mat-icon {
       background-color: #7F00E0;
     }
+  }
+}
+
+.macronutrients-card {
+  display: flex;
+  flex-direction: row;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 2rem 3rem;
+  justify-content: center;
+}
+
+.nutrient-item {
+  display: flex;
+  gap: 0.25rem;
+  align-items: end;
+
+  .nutrient {
+    font-size: 1rem;
+  }
+
+  .label {
+    font-size: 0.85rem;
+    text-emphasis: 0.5;
   }
 }

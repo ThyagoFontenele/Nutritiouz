@@ -58,48 +58,6 @@ mat-card {
   margin-bottom: 8px;
 }
 
-
-.nutrient-item {
-  display: flex;
-  gap: 2px;
-  align-items: end;
-
-  .nutrient {
-    font-size: 1rem;
-  }
-
-  .label {
-    font-size: 0.85rem;
-    text-emphasis: 0.5;
-  }
-}
-
-.badge {
-  position: absolute;
-
-  &::before {
-    content: '';
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border-radius: 100%;
-    top: -12px;
-    left: -8px;
-  }
-}
-
-.badge-protein::before {
-  background-color: #1976d2;
-}
-
-.badge-carbs::before {
-  background-color: #f57f17;
-}
-
-.badge-fats::before {
-  background-color: #d32f2f;
-}
-
 .ai-badge {
   font-size: 0.75rem;
   padding: 2px 8px;
