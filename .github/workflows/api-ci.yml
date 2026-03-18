@@ -6,6 +6,12 @@ on:
     paths:
       - 'api/**'
       - 'docker-compose.prod.yml'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Motivo do deploy manual
+        required: false
+        default: Deploy manual
 
 jobs:
   build-and-push:
