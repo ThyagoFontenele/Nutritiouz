@@ -44,15 +44,15 @@ func LoginHandler(ctx *gin.Context) {
 		return
 	}
 
-	ctx.SetSameSite(http.SameSiteNoneMode)
-	ctx.SetCookie("Authorization", tokentString, 3600*24, "/", "", false, true)
+	ctx.SetSameSite(http.SameSiteLaxMode)
+	ctx.SetCookie("Authorization", tokentString, 3600*24, "/", "", true, true)
 
 	sendSuccess(ctx, user.ToResponse())
 }
 
 func LogoutHandler(ctx *gin.Context) {
-	ctx.SetSameSite(http.SameSiteNoneMode)
-	ctx.SetCookie("Authorization", "", -1, "/", "", false, true)
+	ctx.SetSameSite(http.SameSiteLaxMode)
+	ctx.SetCookie("Authorization", "", -1, "/", "", true, true)
 
 	sendSuccess(ctx, gin.H{"message": "logout successful"})
 }
