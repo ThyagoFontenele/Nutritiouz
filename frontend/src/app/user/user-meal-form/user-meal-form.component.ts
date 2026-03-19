@@ -230,8 +230,13 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
         }
 
         this.#dialogRef.close();
-      },
-      error: () => {
+      },  
+      error: e => {
+        if (e.error.errorCode != 500) {
+          this.#snackbar.open(e.error.message);
+          return;
+        }
+
         this.#snackbar.open('Erro ao salvar refeição', 'Tentar novamente')
           .onAction()
           .subscribe(() => this.save());
