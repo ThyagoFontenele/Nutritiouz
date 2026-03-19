@@ -181,11 +181,69 @@ FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
 }
 `
 
+const userFoodSuggestion string = `
+Com base no contexto fornecido, sugira exatamente 1 alimento ideal de entre os candidatos fornecidos.
+
+Objetivos da sugestão:
+- Selecionar o melhor alimento do array de candidatos com base no objective nutricional do usuário.
+- Manter equivalência calórica dentro da tolerância.
+- Priorizar maior qualidade nutricional alinhada ao objetivo do usuário.
+- Respeitar todas as alergias, restrições e preferências.
+
+Instruções (Importante):
+- Utilize o campo country do user_profile para sugerir alimentos culturalmente compatíveis.
+- Não cite as seguintes informações do usuário no resultado: idade, peso, altura, gênero, country e nível de atividade.
+- Avalie todos os candidatos e selecione o melhor.
+- Não sugira alimentos fora do array de candidatos fornecidos.
+- Retorne um campo "reason" com um texto breve explicando por que este alimento foi selecionado.
+- Retorne um campo "explanation" com um texto breve (máximo 2 frases) explicando a lógica geral da sugestão.
+- Retorne no formato JSON especificado.
+- Se nenhum candidato for adequado (ex: todos contêm alérgeno do usuário), retorne suggestion vazio e explanation explicando o motivo.
+
+FORMATO DE ENTRADA (contexto):
+{
+  "user_profile": {
+    "age": number,
+    "weight_kg": number,
+    "height_cm": number,
+    "gender": "string",
+    "activity_level": "string",
+    "goal": "string",
+    "daily_calorie_target": number,
+    "allergies": "string",
+    "country": "string"
+  },
+  "foods": ["string", "string", ...]
+}
+
+FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
+{
+  "suggestion": {
+    "name": "string",
+    "weight": number (inteiro, sem casas decimais, em gramas),
+    "calories": number (inteiro, sem casas decimais),
+    "protein": number (inteiro, sem casas decimais),
+    "carbs": number (inteiro, sem casas decimais),
+    "fats": number (inteiro, sem casas decimais),
+    "reason": "string"
+  },
+  "explanation": "string"
+}
+`
+
 func BuildMessagesFoodMacro(contextJSON string) []Message {
 	return []Message{
 		{Role: "system", Content: foodMacroSystem},
 		{Role: "assistant", Content: "Contexto:\n" + contextJSON},
 		{Role: "user", Content: userfoodMacro},
+	}
+}
+
+func BuildMessagesFoodSuggestion(contextJSON string) []Message {
+	return []Message{
+		{Role: "system", Content: system},
+		{Role: "assistant", Content: "Contexto:\n" + contextJSON},
+		{Role: "user", Content: userFoodSuggestion},
 	}
 }
 

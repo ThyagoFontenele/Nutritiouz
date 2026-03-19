@@ -1,0 +1,26 @@
+<h2 mat-dialog-title>Sugestão de alimento</h2>
+<mat-dialog-content>
+    <p class="mat-body-medium explanation">{{ data.explanation }}</p>
+    <div class="suggestion-container">
+        <mat-card appearance="outlined" class="suggestion-card" (click)="select(data.suggestion)">
+            <div class="card-header">
+                <span class="food-name">{{ data.suggestion.name }}</span>
+            </div>
+            <div class="weight-calories">{{ data.suggestion.weight }}g
+                <span>- {{ data.suggestion.calories }} kcal</span>
+            </div>
+            
+            <div class="macros">
+                <span class="macro"><span class="badge badge-protein"></span> {{ data.suggestion.protein }}g P</span>
+                <span class="macro"><span class="badge badge-carbs"></span> {{ data.suggestion.carbs }}g C</span>
+                <span class="macro"><span class="badge badge-fats"></span> {{ data.suggestion.fats }}g G</span>
+            </div>
+            <div class="mt-2 mat-body-small reason">{{ data.suggestion.reason }}</div>
+        </mat-card>
+    </div>
+    <p class="ai-disclaimer mat-body-small">A IA pode cometer enganos. Confira as informações nutricionais antes de utilizar.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+    <button mat-button (click)="close()">Cancelar</button>
+    <button mat-flat-button color="primary" (click)="select(data.suggestion)">Usar</button>
+</mat-dialog-actions>

@@ -25,6 +25,10 @@ import { LoginService } from '../../login/login.service';
 import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
 import { FoodCandidatesDialogComponent } from '../../shared/food-candidates-dialog/food-candidates-dialog.component';
+import { FoodSuggestResultDialogComponent } from '../../shared/food-suggest-result-dialog/food-suggest-result-dialog.component';
+import { AiService, FoodSuggestion } from '../../shared/ai.service';
+import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
+import { Food } from '../../shared/food';
 
 @Component({
   selector: 'app-user-day',
@@ -57,6 +61,7 @@ export class UserDayComponent implements OnInit {
   readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
   readonly #loginService = inject(LoginService);
+  readonly #aiService = inject(AiService);
 
   dailyTarget = this.#app.user!.caloriesTarget;
   
@@ -138,8 +143,8 @@ export class UserDayComponent implements OnInit {
     });
   }
 
-  openFoodDialog(): void {
-    this.dialog.open(UserMealFormComponent, { data: null });
+  openFoodDialog(data?: any): void {
+    this.dialog.open(UserMealFormComponent, data);
   }
 
   openFoodDialogForMeal(event: MouseEvent, mealType: MealType): void {
@@ -158,7 +163,46 @@ export class UserDayComponent implements OnInit {
         return;
       }
 
-      this.#snackbar.open(`Lista enviada para IA com ${foods.length} comidas.`);
+      const snackRef: MatSnackBarRef<TextOnlySnackBar> = this.#snackbar.open('Gerando sugestão com IA...', undefined, { duration: 0 });
+
+      this.#aiService.suggestFood(foods).subscribe({
+        next: response => {
+          snackRef.dismiss();
+          this.openSuggestResultDialog(response);
+        },
+        error: () => {
+          snackRef.dismiss();
+          this.#snackbar.open('Erro ao gerar sugestão. Tente novamente mais tarde.');
+        }
+      });
+    });
+  }
+
+  private openSuggestResultDialog(response: { suggestion: any; explanation: string }): void {
+    const dialogRef = this.dialog.open(FoodSuggestResultDialogComponent, {
+      data: response,
+      width: '450px'
+    });
+
+    dialogRef.afterClosed().subscribe((selected: any | null) => {
+      if (!selected) return;
+
+      dialogRef.afterClosed().subscribe((selected: FoodSuggestion | null) => {
+        if (!selected) return;
+  
+        const replacementFood: Food = {
+          id: 0,
+          name: selected.name,
+          weight: selected.weight,
+          calories: selected.calories,
+          protein: selected.protein,
+          carbs: selected.carbs,
+          fats: selected.fats,
+          quantity: 1
+        };
+  
+        this.openFoodDialog({ food: replacementFood });
+      });
     });
   }
 

@@ -130,3 +130,58 @@ func ReplaceFoodHandler(ctx *gin.Context) {
 
 	sendSuccess(ctx, parsed)
 }
+
+type SuggestFoodRequest struct {
+	Foods []string `json:"foods" binding:"required,min=2,max=10"`
+}
+
+func SuggestFoodHandler(ctx *gin.Context) {
+	var req SuggestFoodRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid payload: foods must be an array with 2-10 items")
+		return
+	}
+
+	user := GetAuthedUser(ctx)
+
+	age := 0
+	if !user.BirthDate.IsZero() {
+		age = int(math.Floor(time.Since(user.BirthDate).Hours() / 8766))
+	}
+
+	aiContext := map[string]any{
+		"user_profile": map[string]any{
+			"age":                  age,
+			"weight_kg":            user.Weight,
+			"height_cm":            user.Height,
+			"gender":               genderLabels[user.Gender],
+			"activity_level":       activityLabels[user.ActivityLevel],
+			"goal":                 goalLabels[user.Goal],
+			"daily_calorie_target": user.CaloriesTarget,
+			"allergies":            user.Allergies,
+			"country":              user.Country,
+		},
+		"foods": req.Foods,
+	}
+
+	client := ai.NewClient("gpt-4.1-mini")
+	contextJSON := ai.SerializeContext(aiContext)
+	messages := ai.BuildMessagesFoodSuggestion(contextJSON)
+
+	result, err := ai.Retry(ctx, 3, func() (string, error) {
+		return client.CallWithMaxTokens(ctx, messages, 600)
+	})
+
+	if err != nil {
+		sendError(ctx, http.StatusInternalServerError, "AI service unavailable")
+		return
+	}
+
+	var parsed interface{}
+	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
+		sendError(ctx, http.StatusInternalServerError, "Invalid AI response format")
+		return
+	}
+
+	sendSuccess(ctx, parsed)
+}
