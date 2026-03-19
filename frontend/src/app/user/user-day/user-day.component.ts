@@ -24,6 +24,7 @@ import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutr
 import { LoginService } from '../../login/login.service';
 import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
+import { FoodCandidatesDialogComponent } from '../../shared/food-candidates-dialog/food-candidates-dialog.component';
 
 @Component({
   selector: 'app-user-day',
@@ -145,6 +146,20 @@ export class UserDayComponent implements OnInit {
     event.stopPropagation();
     event.preventDefault();
     this.dialog.open(UserMealFormComponent, { data: { mealType } });
+  }
+
+  openFoodCandidatesDialog(): void {
+    const dialogRef = this.dialog.open(FoodCandidatesDialogComponent, {
+      width: '560px'
+    });
+
+    dialogRef.afterClosed().subscribe((foods?: string[]) => {
+      if (!foods || foods.length === 0) {
+        return;
+      }
+
+      this.#snackbar.open(`Lista enviada para IA com ${foods.length} comidas.`);
+    });
   }
 
 

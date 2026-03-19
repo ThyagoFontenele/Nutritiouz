@@ -1,0 +1,76 @@
+<h2 mat-dialog-title class="dialog-title">
+    <span>Recomendação por IA</span>
+</h2>
+
+<mat-dialog-content class="dialog-content">
+  <div class="info-banner mat-primary-color" role="note" aria-live="polite">
+    <div>
+        <mat-icon class="material-symbols-outlined">info</mat-icon>
+        <span class="info-title" color="primary">Encontre a melhor escolha</span>
+    </div>
+    <p>
+      Adicione até 10 comidas que você está considerando. Nossa IA irá analisar a melhor
+      escolha para suas metas.
+    </p>
+  </div>
+
+  <form [formGroup]="form" class="foods-form">
+    <div formArrayName="foods" class="foods-list">
+      @for (control of foodsArray.controls; track $index; let i = $index) {
+        <div class="food-row">
+          <mat-form-field appearance="outline" class="food-input">
+            <mat-label>Comida {{ i + 1 }}</mat-label>
+            <input
+              matInput
+              [formControlName]="i"
+              placeholder="Ex: Frango com salada"
+              maxlength="80"
+            />
+            @if (isFoodInvalid(i)) {
+              <mat-error>Informe o nome da comida.</mat-error>
+            }
+          </mat-form-field>
+
+          <button
+            mat-icon-button
+            type="button"
+            class="remove-btn"
+            color="warn"
+            (click)="removeFood(i)"
+            [disabled]="!canRemoveFood()"
+            [attr.aria-label]="'Remover comida ' + (i + 1)"
+            title="Remover comida"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (foodsArray.hasError('minItems') && foodsArray.touched) {
+      <p class="array-error">Adicione pelo menos 2 comidas.</p>
+    }
+
+    @if (foodsArray.hasError('maxItems')) {
+      <p class="array-error">Voce pode adicionar no maximo 10 comidas.</p>
+    }
+
+    <button
+      mat-button
+      type="button"
+      class="add-food-btn"
+      (click)="addFood()"
+      [disabled]="!canAddFood()"
+    >
+    <mat-icon>add</mat-icon>
+    Adicionar comida
+    </button>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="close()">Cancelar</button>
+  <button mat-flat-button color="primary" type="button" (click)="submit()" [disabled]="form.invalid">
+    Analisar com IA
+  </button>
+</mat-dialog-actions>
