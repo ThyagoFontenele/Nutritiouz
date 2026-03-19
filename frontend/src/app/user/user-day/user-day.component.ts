@@ -25,8 +25,8 @@ import { LoginService } from '../../login/login.service';
 import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
 import { FoodCandidatesDialogComponent } from '../../shared/food-candidates-dialog/food-candidates-dialog.component';
-import { FoodSuggestResultDialogComponent } from '../../shared/food-suggest-result-dialog/food-suggest-result-dialog.component';
-import { AiService, FoodSuggestion } from '../../shared/ai.service';
+import { FoodAiResultDialogComponent } from '../../shared/food-ai-result-dialog/food-ai-result-dialog.component';
+import { AiService, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { Food } from '../../shared/food';
 
@@ -143,8 +143,12 @@ export class UserDayComponent implements OnInit {
     });
   }
 
-  openFoodDialog(data?: any): void {
-    this.dialog.open(UserMealFormComponent, data);
+  openFoodDialog(selected?: Food): void {
+    this.dialog.open(UserMealFormComponent, {
+      data: {
+        food: selected
+      }
+    });
   }
 
   openFoodDialogForMeal(event: MouseEvent, mealType: MealType): void {
@@ -178,31 +182,31 @@ export class UserDayComponent implements OnInit {
     });
   }
 
-  private openSuggestResultDialog(response: { suggestion: any; explanation: string }): void {
-    const dialogRef = this.dialog.open(FoodSuggestResultDialogComponent, {
-      data: response,
+  private openSuggestResultDialog(response: FoodSuggestResponse): void {
+    const dialogRef = this.dialog.open(FoodAiResultDialogComponent, {
+      data: {
+        title: 'Sugestão de alimento',
+        explanation: response.explanation,
+        items: [response.suggestion],
+      },
       width: '450px'
     });
 
-    dialogRef.afterClosed().subscribe((selected: any | null) => {
+    dialogRef.afterClosed().subscribe((selected: FoodSuggestion | null) => {
       if (!selected) return;
 
-      dialogRef.afterClosed().subscribe((selected: FoodSuggestion | null) => {
-        if (!selected) return;
-  
-        const replacementFood: Food = {
-          id: 0,
-          name: selected.name,
-          weight: selected.weight,
-          calories: selected.calories,
-          protein: selected.protein,
-          carbs: selected.carbs,
-          fats: selected.fats,
-          quantity: 1
-        };
-  
-        this.openFoodDialog({ food: replacementFood });
-      });
+      const replacementFood: Food = {
+        id: 0,
+        name: selected.name,
+        weight: selected.weight,
+        calories: selected.calories,
+        protein: selected.protein,
+        carbs: selected.carbs,
+        fats: selected.fats,
+        quantity: 1
+      };
+
+      this.openFoodDialog(replacementFood);
     });
   }
 

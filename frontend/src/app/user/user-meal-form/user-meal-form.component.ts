@@ -109,8 +109,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
       this.mealForm.patchValue({ mealType: this.#data.mealType });
     }
 
-    // Se estiver em modo de edição, preencher o formulário completo
-    if (this.#data?.food && this.#data.mealType) {
+    if (this.#data?.food) {
       const { food, mealType } = this.#data;
 
       this.mealForm.patchValue({
