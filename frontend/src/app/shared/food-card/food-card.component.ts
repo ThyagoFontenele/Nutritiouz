@@ -3,11 +3,11 @@ import { Component, inject, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { UserMealFormComponent } from '../../user/user-meal-form/user-meal-form.component';
-import { AiService, FoodReplacement } from '../ai.service';
+import { AiService, FoodReplaceResponse, FoodReplacement } from '../ai.service';
 import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
 import { Food } from '../food';
 import { FoodReplaceDialogComponent } from '../food-replace-dialog/food-replace-dialog.component';
-import { FoodReplaceResultDialogComponent } from '../food-replace-result-dialog/food-replace-result-dialog.component';
+import { FoodAiResultDialogComponent } from '../food-ai-result-dialog/food-ai-result-dialog.component';
 import { MealType } from '../meal-type';
 import { MatDialog } from '@angular/material/dialog';
 import { UserMealService } from '../../user/user-meal.service';
@@ -108,9 +108,13 @@ export class FoodCardComponent {
     });
   }
 
-  private openReplaceResultDialog(response: { substitutions: FoodReplacement[]; explanation: string }): void {
-    const dialogRef = this.dialog.open(FoodReplaceResultDialogComponent, {
-      data: response,
+  private openReplaceResultDialog(response: FoodReplaceResponse): void {
+    const dialogRef = this.dialog.open(FoodAiResultDialogComponent, {
+      data: {
+        title: 'Sugestões de substituição',
+        explanation: response.explanation,
+        items: response.substitutions,
+      },
       width: '450px'
     });
 

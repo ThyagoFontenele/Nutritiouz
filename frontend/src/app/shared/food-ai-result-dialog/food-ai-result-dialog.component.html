@@ -1,0 +1,33 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+<mat-dialog-content>
+  <p class="mat-body-medium explanation">{{ data.explanation }}</p>
+
+  <div class="result-list">
+    @for (item of data.items; track item.name) {
+      <mat-card appearance="raised" class="result-card" (click)="onCardClick(item)">
+        <div class="card-header">
+          <span class="food-name">{{ item.name }}</span>
+        </div>
+
+        <div class="weight-calories">
+          {{ item.weight }}g
+          <span>- {{ item.calories }} kcal</span>
+        </div>
+
+        <div class="macros">
+          <span class="macro"><span class="badge badge-protein"></span> {{ item.protein }}g Prot</span>
+          <span class="macro"><span class="badge badge-carbs"></span> {{ item.carbs }}g Carb</span>
+          <span class="macro"><span class="badge badge-fats"></span> {{ item.fats }}g Gord</span>
+        </div>
+
+        <div class="mt-2 mat-body-small reason">{{ item.reason }}</div>
+      </mat-card>
+    }
+  </div>
+
+  <p class="ai-disclaimer mat-body-small">{{ disclaimer }}</p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">{{ data.closeLabel ?? 'Cancelar' }}</button>
+</mat-dialog-actions>

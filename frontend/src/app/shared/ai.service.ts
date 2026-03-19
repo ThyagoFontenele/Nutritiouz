@@ -20,6 +20,21 @@ export interface FoodReplaceResponse {
   explanation: string;
 }
 
+export interface FoodSuggestion {
+  name: string;
+  weight: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  reason: string;
+}
+
+export interface FoodSuggestResponse {
+  suggestion: FoodSuggestion;
+  explanation: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -44,6 +59,12 @@ export class AiService {
         fats: food.fats,
       },
       reason: reason ?? ''
+    });
+  }
+
+  suggestFood(foods: string[]): Observable<FoodSuggestResponse> {
+    return this.#httpClient.post<FoodSuggestResponse>(`${environment.apiBaseUrl}/ai/food/suggestion`, {
+      foods
     });
   }
 }
