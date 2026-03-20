@@ -2,6 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { MealType } from './meal-type';
 import { UserMeal } from '../user/user-meal';
 import { Food } from './food';
+import { UserMealFood } from './user-meal-food';
 
 export interface UserMealState {
   meals: UserMeal[];
@@ -19,7 +20,7 @@ export class UserMealStore {
     error: null
   });
 
-  readonly meals = computed(() => this.#state().meals);
+  readonly meals = computed(() => this.#state().meals.sort((a, b) => a.type - b.type));
   readonly loading = computed(() => this.#state().loading);
   readonly error = computed(() => this.#state().error);
 
@@ -68,10 +69,10 @@ export class UserMealStore {
     }));
   }
 
-  addFood(mealType: MealType, food: Food): void {
+  addFood(mealFood: UserMealFood, food: Food): void {
     this.#state.update(state => {
       const meals = [...state.meals];
-      const mealIndex = meals.findIndex(m => m.type === mealType);
+      const mealIndex = meals.findIndex(m => m.type === mealFood.mealType);
 
       if (mealIndex !== -1) {
         const meal = { ...meals[mealIndex] };
@@ -87,9 +88,9 @@ export class UserMealStore {
         meals[mealIndex] = meal;
       } else {
         const newMeal: UserMeal = {
-          id: Date.now(),
-          type: mealType,
-          label: this.formatMealLabel(mealType),
+          id: mealFood.mealId,
+          type: mealFood.mealType,
+          label: this.formatMealLabel(mealFood.mealType),
           foods: [food],
           calories: food.calories * (food.quantity ?? 1),
           day: new Date().toISOString().split('T')[0] as unknown as Date // Apenas a data atual

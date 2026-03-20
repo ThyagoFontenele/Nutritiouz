@@ -10,7 +10,6 @@ type UserFood struct {
 	Protein   int       `json:"protein"`
 	Carbs     int       `json:"carbs"`
 	Fats      int       `json:"fats"`
-	ByAI      bool      `json:"byAi"`
 	CreatedBy uint      `json:"createdBy"`
 	CreatedAt time.Time `json:"createdAt"`
 }
@@ -24,7 +23,6 @@ type FoodDTO struct {
 	Carbs          int    `json:"carbs"`
 	Fats           int    `json:"fats"`
 	Quantity       int    `json:"quantity"`
-	ByAI           bool   `json:"byAi"`
 	ByNutritionist bool   `json:"byNutritionist"`
 }
 
@@ -37,7 +35,6 @@ func (f *UserFood) ToResponse(quantity int) FoodDTO {
 		Protein:  f.Protein,
 		Carbs:    f.Carbs,
 		Fats:     f.Fats,
-		ByAI:     f.ByAI,
 		Quantity: quantity,
 	}
 }
