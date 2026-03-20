@@ -12,7 +12,8 @@ import (
 
 type AddFoodToMealRequest struct {
 	MealType schemas.MealType `json:"mealType"`
-	Day      string           `json:"day"` // formato: 2024-01-15
+	MealId   uint             `json:"mealId"` // opcional, usado para atualizar uma meal existente
+	Day      string           `json:"day"`    // formato: 2024-01-15
 	Food     schemas.FoodDTO  `json:"food"`
 }
 
@@ -142,7 +143,6 @@ func ListMealsHandler(ctx *gin.Context) {
 				Carbs:    mf.Carbs,
 				Fats:     mf.Fats,
 				Quantity: mf.Quantity,
-				ByAI:     mf.ByAI,
 			}
 		}
 
@@ -271,8 +271,8 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 			return
 		}
 
-		if usageCount > 0 {
-			sendError(ctx, http.StatusBadRequest, "Em uso em mais de uma refeição e não pode ser editada")
+		if usageCount > 1 {
+			createNewFood(ctx, userMeal, request, authedUser.ID)
 			return
 		}
 
@@ -302,6 +302,7 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 				return
 			}
 			request.Food = food.ToResponse(mealFood.Quantity)
+			request.MealId = mealFood.MealID
 			sendSuccess(ctx, request)
 			return
 		} else {
@@ -317,6 +318,7 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 				return
 			}
 			request.Food = food.ToResponse(mealFood.Quantity)
+			request.MealId = mealFood.MealID
 			sendSuccess(ctx, request)
 			return
 		}
@@ -338,10 +340,8 @@ func SearchUserFoodHandler(ctx *gin.Context) {
 
 	// Own foods: deduplicated by name (most recent entry per name)
 	var ownFoods []schemas.UserFood
-	db.Table(tables.UserFood+" uf").
-		Select("uf.*").
-		Joins("INNER JOIN (SELECT MAX(id) as max_id FROM "+tables.UserFood+" WHERE created_by = ? AND name LIKE ? GROUP BY name) grouped ON uf.id = grouped.max_id", authedUser.ID, "%"+query+"%").
-		Order("uf.created_at DESC").
+	db.Table(tables.UserFood).
+		Where("created_by = ? AND name LIKE ?", authedUser.ID, "%"+query+"%").
 		Limit(5).
 		Find(&ownFoods)
 
@@ -390,17 +390,18 @@ func SearchUserFoodHandler(ctx *gin.Context) {
 }
 
 func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFoodToMealRequest, userId uint) {
-	var nameUsageCount int64
+	var duplicateFoodCount int64
+
 	if err := db.Table(tables.UserFood).
-		Where("created_by = ? AND LOWER(name) = LOWER(?)", userId, request.Food.Name).
-		Count(&nameUsageCount).Error; err != nil {
+		Where("created_by = ? AND LOWER(name) = LOWER(?) AND weight = ?", userId, request.Food.Name, request.Food.Weight).
+		Count(&duplicateFoodCount).Error; err != nil {
 		logger.Errorf("error checking food usage: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error checking food usage")
 		return
 	}
 
-	if nameUsageCount > 0 {
-		sendError(ctx, http.StatusConflict, "Você já tem um alimento com este nome.")
+	if duplicateFoodCount > 0 {
+		sendError(ctx, http.StatusConflict, "Você já tem um alimento com este nome e peso")
 		return
 	}
 
@@ -411,7 +412,6 @@ func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFo
 		Protein:   request.Food.Protein,
 		Carbs:     request.Food.Carbs,
 		Fats:      request.Food.Fats,
-		ByAI:      false,
 		CreatedBy: userId,
 		CreatedAt: time.Now().UTC(),
 	}
@@ -434,6 +434,7 @@ func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFo
 		return
 	}
 
+	request.MealId = userMealFood.MealID
 	request.Food = newFood.ToResponse(request.Food.Quantity)
 	sendSuccess(ctx, request)
 }

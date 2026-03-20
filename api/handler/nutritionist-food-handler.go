@@ -117,7 +117,6 @@ func CreatePatientFoodHandler(ctx *gin.Context) {
 		Protein:   request.Protein,
 		Carbs:     request.Carbs,
 		Fats:      request.Fats,
-		ByAI:      false,
 		CreatedBy: nutritionist.ID,
 		CreatedAt: time.Now().UTC(),
 	}

@@ -26,7 +26,6 @@ CREATE TABLE nutritiouz.UserFood (
     protein     int           NOT NULL,
     carbs       int           NOT NULL,
     fats        int           NOT NULL,
-    by_ai       tinyint(1)    NOT NULL DEFAULT 0,
     created_by  int           NOT NULL,
     created_at  datetime      NOT NULL,
     PRIMARY KEY (id),

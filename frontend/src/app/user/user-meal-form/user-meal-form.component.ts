@@ -60,7 +60,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
   readonly #aiService = inject(AiService);
   readonly #dialogRef = inject(MatDialogRef<UserMealFormComponent>);
   readonly #route = inject(ActivatedRoute);
-  readonly #data = inject<UserMealFormDialogData | null>(MAT_DIALOG_DATA, { optional: true });
+  readonly #data = inject<UserMealFormDialogData>(MAT_DIALOG_DATA, { optional: true });
 
   readonly mealStore = inject(UserMealStore);
 
@@ -220,15 +220,16 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
     };
 
     this.#userMealService.saveFood(userMealFood).subscribe({
-      next: result => {
-        this.#snackbar.open(this.isEditMode ? 'Refeição atualizada' : 'Refeição registrada');
+      next: res => {
+        this.#snackbar.open('Salvo com sucesso');
 
-        if (this.isEditMode && this.#data?.mealType) {
-          this.mealStore.updateFood(this.#data!.mealType, result.food);
-        } else {
-          this.mealStore.addFood(result.mealType, result.food);
-        }
+        if (this.isEditMode && this.#data?.mealType && userMealFood.food.id == res.food.id) {
+          this.mealStore.updateFood(this.#data!.mealType!, res.food);
+          this.#dialogRef.close();
+          return
+        } 
 
+        this.mealStore.addFood(res, res.food);
         this.#dialogRef.close();
       },  
       error: e => {
