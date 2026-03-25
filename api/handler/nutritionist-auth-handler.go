@@ -45,7 +45,7 @@ func NutritionistLoginHandler(ctx *gin.Context) {
 	}
 
 	ctx.SetSameSite(http.SameSiteLaxMode)
-	ctx.SetCookie("Authorization", tokenString, 3600*24, "/", "", true, true)
+	ctx.SetCookie("Authorization", tokenString, 3600*3600, "/", "", true, true)
 
 	sendSuccess(ctx, nutritionist.ToResponse())
 }

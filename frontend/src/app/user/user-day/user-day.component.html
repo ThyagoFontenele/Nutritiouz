@@ -52,14 +52,16 @@
     <div class="meals-container mb-4">
       <div class="flex flex-wrap justify-center items-center gap-4 mb-3">
       <div class="mat-title-large">Refeições do dia</div>
-        <button
-          matButton
-          (click)="openFoodDialog()"
-          class="ml-auto"
-          color="primary">
-          <mat-icon class="material-symbols-outlined">assignment_add</mat-icon>
-          Registrar
-        </button>
+        @if (isEditableDate()) {
+          <button
+            matButton
+            (click)="openFoodDialog()"
+            class="ml-auto"
+            color="primary">
+            <mat-icon class="material-symbols-outlined">assignment_add</mat-icon>
+            Registrar
+          </button>
+        }
       </div>
 
       @if (mealStore.meals().length === 0) {
@@ -68,7 +70,7 @@
 
       <mat-accordion multi>
         @for (meal of mealStore.meals(); track meal.id) {
-          <mat-expansion-panel [class]="getMealClass(meal.type)">
+          <mat-expansion-panel #panel [class]="getMealClass(meal.type)">
             <mat-expansion-panel-header>
               <mat-panel-title>
                 <div class="meal-header">
@@ -78,14 +80,16 @@
               </mat-panel-title>
               <mat-panel-description>
                   <span class="text-nowrap">{{ meal.calories }} kcal</span>
-                  <button
-                    mat-icon-button
-                    type="button"
-                    (click)="openFoodDialogForMeal($event, meal.type!)"
-                    [attr.aria-label]="'Adicionar alimento em ' + meal.label"
-                    title="Adicionar alimento">
-                    <mat-icon class="material-symbols-outlined">add</mat-icon>
-                  </button>
+                  @if (isEditableDate()) {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="openFoodDialogForMeal($event, meal.type!, panel)"
+                      [attr.aria-label]="'Adicionar alimento em ' + meal.label"
+                      title="Adicionar alimento">
+                      <mat-icon class="material-symbols-outlined">add</mat-icon>
+                    </button>
+                  }
               </mat-panel-description>
             </mat-expansion-panel-header>
 
@@ -98,6 +102,7 @@
                     [food]="food"
                     [mealId]="meal.id!"
                     [mealType]="meal.type!"
+                    [editable]="isEditableDate()"
                   ></app-food-card>
                 }
               }
