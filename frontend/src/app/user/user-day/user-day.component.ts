@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -64,6 +64,17 @@ export class UserDayComponent implements OnInit {
   readonly #aiService = inject(AiService);
 
   dailyTarget = this.#app.user!.caloriesTarget;
+  readonly selectedDate = signal<string>(this.#route.snapshot.queryParams['date'] || '');
+
+  readonly isEditableDate = computed(() => {
+    const today = this.#app.today.toISOString().split('T')[0];
+
+    const yesterdayDate = new Date(this.#app.today);
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = yesterdayDate.toISOString().split('T')[0];
+
+    return this.selectedDate() === today || this.selectedDate() === yesterday;
+  });
   
   getMealIcon(type: MealType): string {
     switch (type) {
@@ -123,8 +134,7 @@ export class UserDayComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const date = this.#route.snapshot.queryParams['date'];
-    this.loadMeals(date);
+    this.loadMeals(this.selectedDate());
   }
 
   loadMeals(day?: string): void {
@@ -218,7 +228,8 @@ export class UserDayComponent implements OnInit {
       queryParams: { date },
       queryParamsHandling: 'merge'
     });
+
+    this.selectedDate.set(date);
     this.loadMeals(date);
   }
-
 }
