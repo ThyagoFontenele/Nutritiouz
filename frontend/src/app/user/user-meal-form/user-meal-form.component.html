@@ -16,8 +16,7 @@
         <mat-label>Nome do alimento</mat-label>
         <input matInput formControlName="name" placeholder="Ex: Arroz integral"
           [matAutocomplete]="foodAuto"
-          (input)="onFoodNameInput()" 
-          (keydown)="onFoodNameKeydown($event)">
+          (input)="onFoodNameInput()">
         <mat-autocomplete #foodAuto="matAutocomplete"
           [displayWith]="displayFoodName"
           (optionSelected)="selectFood($event)">
