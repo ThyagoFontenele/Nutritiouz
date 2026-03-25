@@ -67,6 +67,10 @@ export class UserDayComponent implements OnInit {
   readonly selectedDate = signal<string>(this.#route.snapshot.queryParams['date'] || '');
 
   readonly isEditableDate = computed(() => {
+    if (this.selectedDate() === '') {
+      return true;
+    }
+
     const today = this.#app.today.toISOString().split('T')[0];
 
     const yesterdayDate = new Date(this.#app.today);
