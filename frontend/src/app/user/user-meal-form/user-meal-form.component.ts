@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, computed, signal, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit, computed, signal, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -10,7 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocomplete } from '@angular/material/autocomplete';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs/operators';
@@ -63,6 +63,8 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
   readonly #data = inject<UserMealFormDialogData>(MAT_DIALOG_DATA, { optional: true });
 
   readonly mealStore = inject(UserMealStore);
+
+  @ViewChild('foodAuto') foodAutocomplete!: MatAutocomplete;
 
   readonly isEditMode = !!this.#data?.food;
 
@@ -253,6 +255,12 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
     const invalidChars = ['.', ',', 'e', 'E', '+', '-'];
     if (invalidChars.includes(event.key)) {
       event.preventDefault();
+    }
+  }
+
+  onFoodNameKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      this.foodAutocomplete?.closed.emit();
     }
   }
 

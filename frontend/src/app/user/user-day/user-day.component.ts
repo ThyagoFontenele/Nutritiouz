@@ -9,7 +9,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { CustomSpinnerComponent } from '../../shared/custom-spinner/custom-spinner.component';
 import { UserMealService } from '../user-meal.service';
 import { SnackbarService } from '../../shared/snackbar.service';
-import { MatAccordion, MatExpansionModule } from '@angular/material/expansion';
+import { MatAccordion, MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatDialog } from '@angular/material/dialog';
 import { UserMealFormComponent } from '../user-meal-form/user-meal-form.component';
@@ -151,9 +151,10 @@ export class UserDayComponent implements OnInit {
     });
   }
 
-  openFoodDialogForMeal(event: MouseEvent, mealType: MealType): void {
+  openFoodDialogForMeal(event: MouseEvent, mealType: MealType, panel: MatExpansionPanel): void {
     event.stopPropagation();
     event.preventDefault();
+    panel.open();
     this.dialog.open(UserMealFormComponent, { data: { mealType } });
   }
 

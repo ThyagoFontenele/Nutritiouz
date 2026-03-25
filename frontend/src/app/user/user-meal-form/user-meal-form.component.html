@@ -15,7 +15,9 @@
       <mat-form-field appearance="outline">
         <mat-label>Nome do alimento</mat-label>
         <input matInput formControlName="name" placeholder="Ex: Arroz integral"
-          [matAutocomplete]="foodAuto" (input)="onFoodNameInput()">
+          [matAutocomplete]="foodAuto"
+          (input)="onFoodNameInput()" 
+          (keydown)="onFoodNameKeydown($event)">
         <mat-autocomplete #foodAuto="matAutocomplete"
           [displayWith]="displayFoodName"
           (optionSelected)="selectFood($event)">
@@ -38,12 +40,21 @@
           <mat-error>Peso deve ser maior que 0</mat-error>
         }
       </mat-form-field>
+      
+      <mat-form-field appearance="outline">
+        <mat-label>Quantidade</mat-label>
+        <input matInput type="number" formControlName="quantity" placeholder="1" (keydown)="preventDecimal($event)">
+        <span matTextSuffix>porções</span>
+        @if (mealForm.get('food.quantity')?.hasError('min')) {
+          <mat-error>Quantidade deve ser maior que 0</mat-error>
+        }
+      </mat-form-field>
 
       <button
-        mat-stroked-button
-        type="button"
-        class="w-full mb-1"
-        title="Completar macros com IA"
+      mat-stroked-button
+      type="button"
+      class="w-full mb-1"
+      title="Completar macros com IA"
         (click)="fetchNutrients()"
         [disabled]="!canFetchNutrients() || isLoadingNutrients() || fetchedNutrients()">
         <mat-icon class="material-symbols-outlined">stars_2</mat-icon>
@@ -89,14 +100,6 @@
         <span matTextSuffix>g</span>
         @if (mealForm.get('food.fats')?.hasError('min')) {
           <mat-error>Valor deve ser maior ou igual a 0</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Quantidade</mat-label>
-        <input matInput type="number" formControlName="quantity" placeholder="1" (keydown)="preventDecimal($event)">
-        <span matTextSuffix>porções</span>
-        @if (mealForm.get('food.quantity')?.hasError('min')) {
-          <mat-error>Quantidade deve ser maior que 0</mat-error>
         }
       </mat-form-field>
     </div>
