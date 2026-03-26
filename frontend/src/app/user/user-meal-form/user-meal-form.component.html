@@ -17,7 +17,7 @@
         <input matInput formControlName="name" placeholder="Ex: Arroz integral"
           [matAutocomplete]="foodAuto"
           #trigger="matAutocompleteTrigger"
-          (blur)="trigger.closePanel()"
+          (blur)="closeAutocomplete(trigger)"
           (input)="onFoodNameInput()">
         <mat-autocomplete #foodAuto="matAutocomplete"
           [displayWith]="displayFoodName"
