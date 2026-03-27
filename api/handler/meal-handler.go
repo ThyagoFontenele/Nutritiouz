@@ -85,7 +85,7 @@ func ListMealsHandler(ctx *gin.Context) {
 	}
 
 	authedUser := GetAuthedUser(ctx)
-	now := time.Now().UTC().Add(-3 * time.Hour)
+	now := services.GetCurrentTime().Add(-3 * time.Hour)
 
 	var mealDay time.Time
 	var err error
@@ -212,7 +212,7 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 	var err error
 	if request.Day == "" {
 		// Se não fornecido, usar data atual (UTC-3)
-		mealDay = time.Now().UTC().Add(-3 * time.Hour)
+		mealDay = services.GetCurrentTime().Add(-3 * time.Hour)
 	} else {
 		mealDay, err = time.Parse("2006-01-02", request.Day)
 		if err != nil {
