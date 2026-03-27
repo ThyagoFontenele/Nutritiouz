@@ -7,6 +7,7 @@ import (
 
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -33,7 +34,7 @@ func LoginHandler(ctx *gin.Context) {
 		jwt.MapClaims{
 			"sub":  user.ID,
 			"role": "user",
-			"exp":  time.Now().Add(time.Hour * 24).Unix(),
+			"exp":  services.GetCurrentTime().Add(time.Hour * (24 * 30)).Unix(),
 		})
 
 	tokentString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
@@ -69,7 +70,7 @@ func LogoutHandler(ctx *gin.Context) {
 
 // 	if err := db.Table("EmailConfirmationToken").Where("token = ? AND used = false AND expires_at > ?",
 // 		token,
-// 		time.Now().UTC()).First(&confirmationToken).Error; err != nil {
+// 		services.GetCurrentTime()).First(&confirmationToken).Error; err != nil {
 // 		sendError(ctx, http.StatusNotFound, "invalid or expired token")
 // 		return
 // 	}

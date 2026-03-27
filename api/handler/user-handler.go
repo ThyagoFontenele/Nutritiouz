@@ -6,6 +6,7 @@ import (
 
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/ThyagoFontenele/Nutritiouz/validators"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -50,7 +51,7 @@ func CreateUserHandler(ctx *gin.Context) {
 		Allergies:      request.Allergies,
 		CaloriesTarget: request.CaloriesTarget,
 		Country:        "Brasil",
-		CreatedAt:      time.Now().UTC(),
+		CreatedAt:      services.GetCurrentTime(),
 	}
 
 	if date, err := time.Parse(time.RFC3339, request.BirthDate); err == nil {

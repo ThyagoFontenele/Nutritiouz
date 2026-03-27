@@ -7,6 +7,7 @@ import (
 
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
 )
 
@@ -84,12 +85,13 @@ func ListMealsHandler(ctx *gin.Context) {
 	}
 
 	authedUser := GetAuthedUser(ctx)
+	now := services.GetCurrentTime().Add(-3 * time.Hour)
 
 	var mealDay time.Time
 	var err error
 	if request.Day == "" {
 		// Se não fornecido, usar data atual (UTC-3)
-		mealDay = time.Now().UTC().Add(-3 * time.Hour)
+		mealDay = now
 	} else {
 		mealDay, err = time.Parse("2006-01-02", request.Day)
 		if err != nil {
@@ -210,7 +212,7 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 	var err error
 	if request.Day == "" {
 		// Se não fornecido, usar data atual (UTC-3)
-		mealDay = time.Now().UTC().Add(-3 * time.Hour)
+		mealDay = services.GetCurrentTime().Add(-3 * time.Hour)
 	} else {
 		mealDay, err = time.Parse("2006-01-02", request.Day)
 		if err != nil {
@@ -413,7 +415,7 @@ func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFo
 		Carbs:     request.Food.Carbs,
 		Fats:      request.Food.Fats,
 		CreatedBy: userId,
-		CreatedAt: time.Now().UTC(),
+		CreatedAt: services.GetCurrentTime(),
 	}
 
 	if err := db.Table(tables.UserFood).Create(&newFood).Error; err != nil {

@@ -3,10 +3,10 @@ package handler
 import (
 	"net/http"
 	"strconv"
-	"time"
 
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
 )
 
@@ -76,7 +76,7 @@ func SendInviteHandler(ctx *gin.Context) {
 		NutritionistID: nutritionist.ID,
 		UserEmail:      payload.Email,
 		Status:         schemas.InvitePending,
-		CreatedAt:      time.Now().UTC(),
+		CreatedAt:      services.GetCurrentTime(),
 	}
 
 	if err := db.Table(tables.PatientInvite).Create(&invite).Error; err != nil {
@@ -142,7 +142,7 @@ func RespondInviteHandler(ctx *gin.Context) {
 		np := schemas.NutritionistPatient{
 			NutritionistID: invite.NutritionistID,
 			UserID:         user.ID,
-			CreatedAt:      time.Now().UTC(),
+			CreatedAt:      services.GetCurrentTime(),
 		}
 
 		if err := db.Table(tables.NutritionistPatient).Create(&np).Error; err != nil {
