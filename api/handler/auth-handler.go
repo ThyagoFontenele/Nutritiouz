@@ -33,7 +33,7 @@ func LoginHandler(ctx *gin.Context) {
 		jwt.MapClaims{
 			"sub":  user.ID,
 			"role": "user",
-			"exp":  time.Now().Add(time.Hour * 24).Unix(),
+			"exp":  time.Now().UTC().Add(time.Hour * (24 * 30)).Unix(),
 		})
 
 	tokentString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))

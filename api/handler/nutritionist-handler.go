@@ -2,10 +2,10 @@ package handler
 
 import (
 	"net/http"
-	"time"
 
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/ThyagoFontenele/Nutritiouz/validators"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -47,7 +47,7 @@ func CreateNutritionistHandler(ctx *gin.Context) {
 		Password:  string(hash),
 		Phone:     request.Phone,
 		CRN:       request.CRN,
-		CreatedAt: time.Now().UTC(),
+		CreatedAt: services.GetCurrentTime(),
 	}
 
 	if err := db.Table(tables.Nutritionist).Create(&nutritionist).Error; err != nil {

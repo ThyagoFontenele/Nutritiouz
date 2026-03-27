@@ -3,10 +3,10 @@ package handler
 import (
 	"net/http"
 	"strconv"
-	"time"
 
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
 )
 
@@ -110,6 +110,8 @@ func CreatePatientFoodHandler(ctx *gin.Context) {
 		return
 	}
 
+	now := services.GetCurrentTime()
+
 	food := schemas.UserFood{
 		Name:      request.Name,
 		Weight:    request.Weight,
@@ -118,7 +120,7 @@ func CreatePatientFoodHandler(ctx *gin.Context) {
 		Carbs:     request.Carbs,
 		Fats:      request.Fats,
 		CreatedBy: nutritionist.ID,
-		CreatedAt: time.Now().UTC(),
+		CreatedAt: now,
 	}
 
 	if err := db.Table(tables.UserFood).Create(&food).Error; err != nil {
@@ -131,7 +133,7 @@ func CreatePatientFoodHandler(ctx *gin.Context) {
 		NutritionistID: nutritionist.ID,
 		PatientID:      uint(patientID),
 		FoodID:         food.ID,
-		CreatedAt:      time.Now().UTC(),
+		CreatedAt:      now,
 	}
 
 	if err := db.Table(tables.NutritionistPatientFood).Create(&npf).Error; err != nil {
