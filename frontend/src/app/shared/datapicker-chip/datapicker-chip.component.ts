@@ -4,7 +4,6 @@ import { AppContext } from '../../app-context';
 import { MatIcon } from '@angular/material/icon';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-datapicker-chip',
@@ -20,7 +19,6 @@ import { ActivatedRoute } from '@angular/router';
 })
 export class DatapickerChipComponent {
   readonly app = inject(AppContext);
-  readonly #route = inject(ActivatedRoute);
 
   readonly date = new FormControl(this.app.today);
 
@@ -45,19 +43,5 @@ export class DatapickerChipComponent {
         year: 'numeric'
       });
     });
-
-    const date = this.#route.snapshot.queryParams['date'];
-
-    if (date) {
-      const [year, month, day] = date.split('-').map(Number);
-      const parsedDate = new Date(year, month - 1, day);
-
-      this.date.setValue(parsedDate);
-      this.day = parsedDate.toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      });
-    }
   }
 }

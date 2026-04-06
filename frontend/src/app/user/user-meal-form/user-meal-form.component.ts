@@ -23,11 +23,11 @@ import { UserMealForm } from './user-meal-form';
 import { UserMealStore } from '../../shared/user-meal.store';
 import { AiService } from '../../shared/ai.service';
 import { UserMealFood } from '../../shared/user-meal-food';
-import { ActivatedRoute } from '@angular/router';
 import { MealType } from '../../shared/meal-type';
 
 interface UserMealFormDialogData {
   food?: Food;
+  day: string;
   mealId?: number;
   mealType?: MealType;
 };
@@ -59,7 +59,6 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
   readonly #snackbar = inject(SnackbarService);
   readonly #aiService = inject(AiService);
   readonly #dialogRef = inject(MatDialogRef<UserMealFormComponent>);
-  readonly #route = inject(ActivatedRoute);
   readonly #data = inject<UserMealFormDialogData>(MAT_DIALOG_DATA, { optional: true });
 
   readonly mealStore = inject(UserMealStore);
@@ -205,7 +204,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
     const foodFormValue = this.mealForm.controls.food.getRawValue();
 
     const userMealFood: UserMealFood = {
-      day: this.#route.snapshot.queryParamMap.get('date') ?? '',
+      day: this.#data?.day,
       mealType: this.mealForm.controls.mealType.value!,
       food: {
         id: this.isEditMode && this.#data?.food ? this.#data.food.id! : (this.selectedFoodId ?? 0),

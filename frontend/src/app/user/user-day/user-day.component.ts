@@ -17,7 +17,7 @@ import { UserMealStore } from '../../shared/user-meal.store';
 import { AppContext } from '../../app-context';
 import { DatapickerChipComponent } from '../../shared/datapicker-chip/datapicker-chip.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { MealType } from '../../shared/meal-type';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
@@ -58,20 +58,19 @@ export class UserDayComponent implements OnInit {
   readonly mealStore = inject(UserMealStore);
   readonly #app = inject(AppContext);
   readonly dialog = inject(MatDialog);
-  readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
   readonly #loginService = inject(LoginService);
   readonly #aiService = inject(AiService);
 
   dailyTarget = this.#app.user!.caloriesTarget;
-  readonly selectedDate = signal<string>(this.#route.snapshot.queryParams['date'] || '');
+  readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
 
   readonly isEditableDate = computed(() => {
-    if (this.selectedDate() === '') {
+    const today = this.#app.today.toISOString().split('T')[0];
+
+    if (this.selectedDate() === today) {
       return true;
     }
-
-    const today = this.#app.today.toISOString().split('T')[0];
 
     const yesterdayDate = new Date(this.#app.today);
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);
@@ -160,7 +159,8 @@ export class UserDayComponent implements OnInit {
   openFoodDialog(selected?: Food): void {
     this.dialog.open(UserMealFormComponent, {
       data: {
-        food: selected
+        food: selected,
+        day: this.selectedDate()
       }
     });
   }
@@ -169,7 +169,12 @@ export class UserDayComponent implements OnInit {
     event.stopPropagation();
     event.preventDefault();
     panel.open();
-    this.dialog.open(UserMealFormComponent, { data: { mealType } });
+    this.dialog.open(UserMealFormComponent, { 
+      data: {
+        mealType,
+        day: this.selectedDate()
+      }
+    });
   }
 
   openFoodCandidatesDialog(): void {
@@ -227,12 +232,6 @@ export class UserDayComponent implements OnInit {
 
 
   onDateChange(date: string): void {
-    this.#router.navigate([], {
-      relativeTo: this.#route,
-      queryParams: { date },
-      queryParamsHandling: 'merge'
-    });
-
     this.selectedDate.set(date);
     this.loadMeals(date);
   }
