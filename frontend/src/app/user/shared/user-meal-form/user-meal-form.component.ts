@@ -14,16 +14,16 @@ import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTri
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs/operators';
-import { Food } from '../../shared/food';
+import { Food } from '../../../shared/food';
 
-import { UserMealService } from '../user-meal.service';
-import { SnackbarService } from '../../shared/snackbar.service';
+import { UserMealService } from '../../user-meal.service';
+import { SnackbarService } from '../../../shared/snackbar.service';
 import { MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
 import { UserMealForm } from './user-meal-form';
-import { UserMealStore } from '../../shared/user-meal.store';
-import { AiService } from '../../shared/ai.service';
-import { UserMealFood } from '../../shared/user-meal-food';
-import { MealType } from '../../shared/meal-type';
+import { UserMealStore } from '../../../shared/user-meal.store';
+import { AiService } from '../../../shared/ai.service';
+import { UserMealFood } from '../../../shared/user-meal-food';
+import { MealType } from '../../../shared/meal-type';
 
 interface UserMealFormDialogData {
   food?: Food;

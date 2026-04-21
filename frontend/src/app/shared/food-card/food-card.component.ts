@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import { UserMealFormComponent } from '../../user/user-meal-form/user-meal-form.component';
+import { UserMealFormComponent } from '../../user/shared/user-meal-form/user-meal-form.component';
 import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
 import { Food } from '../food';
 import { MealType } from '../meal-type';

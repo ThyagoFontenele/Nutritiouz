@@ -12,7 +12,7 @@ import { SnackbarService } from '../../shared/snackbar.service';
 import { MatAccordion, MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatDialog } from '@angular/material/dialog';
-import { UserMealFormComponent } from '../user-meal-form/user-meal-form.component';
+import { UserMealFormComponent } from '../shared/user-meal-form/user-meal-form.component';
 import { UserMealStore } from '../../shared/user-meal.store';
 import { AppContext } from '../../app-context';
 import { DatapickerChipComponent } from '../../shared/datapicker-chip/datapicker-chip.component';
@@ -29,6 +29,8 @@ import { FoodAiResultDialogComponent } from '../../shared/food-ai-result-dialog/
 import { AiService, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { Food } from '../../shared/food';
+import { BottomSheetAiFunctionsComponent } from '../shared/bottom-sheet-ai-functions/bottom-sheet-ai-functions.component';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
 
 @Component({
   selector: 'app-user-day',
@@ -48,18 +50,20 @@ import { Food } from '../../shared/food';
     NutritiouzToolbarComponent,
     FoodCardComponent,
     NutrientItemComponent,
+    BottomSheetAiFunctionsComponent,
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',
 })
 export class UserDayComponent implements OnInit {
-  readonly #userMealService = inject(UserMealService);
   readonly #snackbar = inject(SnackbarService);
+  readonly #bottomSheet = inject(MatBottomSheet);
   readonly mealStore = inject(UserMealStore);
   readonly #app = inject(AppContext);
   readonly dialog = inject(MatDialog);
   readonly #router = inject(Router);
   readonly #loginService = inject(LoginService);
+  readonly #userMealService = inject(UserMealService);
   readonly #aiService = inject(AiService);
 
   dailyTarget = this.#app.user!.caloriesTarget;
@@ -79,6 +83,10 @@ export class UserDayComponent implements OnInit {
     return this.selectedDate() === today || this.selectedDate() === yesterday;
   });
   
+  aiFunctions(): void {
+    this.#bottomSheet.open(BottomSheetAiFunctionsComponent);
+  }
+
   getMealIcon(type: MealType): string {
     switch (type) {
       case MealType.Breakfast:

@@ -1,5 +1,5 @@
 import { FormControl, FormGroup } from "@angular/forms";
-import { MealType } from "../../shared/meal-type";
+import { MealType } from "../../../shared/meal-type";
 
 export interface UserMealForm {
   mealType: FormControl<MealType | null>;
