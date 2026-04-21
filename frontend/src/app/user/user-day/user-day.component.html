@@ -54,11 +54,11 @@
       <div class="mat-title-large">Refeições do dia</div>
         @if (isEditableDate()) {
           <button
-            matButton
+            matButton="filled"
             (click)="openFoodDialog()"
             class="ml-auto"
             color="primary">
-            <mat-icon class="material-symbols-outlined">assignment_add</mat-icon>
+            <mat-icon class="material-symbols-outlined">add</mat-icon>
             Registrar
           </button>
         }

@@ -202,6 +202,11 @@ export class UserDayComponent implements OnInit {
     });
   }
 
+  onDateChange(date: string): void {
+    this.selectedDate.set(date);
+    this.loadMeals(date);
+  }
+
   private openSuggestResultDialog(response: FoodSuggestResponse): void {
     const dialogRef = this.dialog.open(FoodAiResultDialogComponent, {
       data: {
@@ -228,11 +233,5 @@ export class UserDayComponent implements OnInit {
 
       this.openFoodDialog(replacementFood);
     });
-  }
-
-
-  onDateChange(date: string): void {
-    this.selectedDate.set(date);
-    this.loadMeals(date);
   }
 }

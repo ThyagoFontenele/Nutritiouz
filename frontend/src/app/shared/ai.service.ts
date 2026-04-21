@@ -42,24 +42,9 @@ export class AiService {
   readonly #httpClient = inject(HttpClient);
 
   fetchNutrients(foodName: string, weight: number): Observable<Food> {
-
     return this.#httpClient.post<Food>(`${environment.apiBaseUrl}/ai/food/macro`,
       { foodName, weight }
     );
-  }
-
-  replaceFood(food: Food, reason?: string): Observable<FoodReplaceResponse> {
-    return this.#httpClient.post<FoodReplaceResponse>(`${environment.apiBaseUrl}/ai/food/replace`, {
-      food: {
-        name: food.name,
-        weight: food.weight,
-        calories: food.calories,
-        protein: food.protein,
-        carbs: food.carbs,
-        fats: food.fats,
-      },
-      reason: reason ?? ''
-    });
   }
 
   suggestFood(foods: string[]): Observable<FoodSuggestResponse> {

@@ -20,18 +20,12 @@
             </button>
             <mat-menu #menu="matMenu">
                 <button mat-menu-item (click)="openFoodDialog()">
-                <mat-icon class="material-symbols-outlined">edit</mat-icon>
-                <span>Editar</span>
+                    <mat-icon class="material-symbols-outlined">edit</mat-icon>
+                    <span>Editar</span>
                 </button>
                 <button mat-menu-item (click)="confirmDeleteFood()">
-                <mat-icon class="material-symbols-outlined">delete</mat-icon>
-                <span>Excluir</span>
-                </button>
-                <mat-divider></mat-divider>
-                <button mat-menu-item (click)="openReplaceDialog()">
-                <mat-icon class="material-symbols-outlined">question_exchange</mat-icon>
-                <span>Substituir</span>
-                <span class="ai-badge mat-primary-container">IA</span>
+                    <mat-icon class="material-symbols-outlined">delete</mat-icon>
+                    <span>Excluir</span>
                 </button>
             </mat-menu>
         }
