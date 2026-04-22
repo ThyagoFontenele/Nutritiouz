@@ -1,11 +1,19 @@
 <mat-nav-list>
-  <a href="https://keep.google.com/" mat-list-item (click)="openLink($event)">
-    <span matListItemTitle>Melhor refeição</span>
-    <span matLine>Encontre a melhor opção para você</span>
+  <a mat-list-item (click)="selectAction('suggest', $event)">
+    <mat-icon matListItemIcon class="material-symbols-outlined">restaurant</mat-icon>
+    <span matListItemTitle>Melhor opção</span>
+    <span matListItemLine>Encontre a melhor opção para sua refeição</span>
   </a>
 
-  <a href="https://docs.google.com/" mat-list-item (click)="openLink($event)">
-    <span matListItemTitle>Substituição de alimentos</span>
-    <span matLine>Encontre alternativas para seus alimentos</span>
+  <a mat-list-item (click)="selectAction('replace', $event)">
+    <mat-icon matListItemIcon class="material-symbols-outlined">question_exchange</mat-icon>
+    <span matListItemTitle>Substituição de alimento</span>
+    <span matListItemLine>Encontre 3 alternativas equivalentes</span>
+  </a>
+
+  <a mat-list-item (click)="selectAction('calorie-equiv', $event)">
+    <mat-icon matListItemIcon class="material-symbols-outlined">calculate</mat-icon>
+    <span matListItemTitle>Equivalência calórica</span>
+    <span matListItemLine>Substitua alimentos mantendo as calorias</span>
   </a>
 </mat-nav-list>

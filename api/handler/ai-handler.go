@@ -131,6 +131,55 @@ func ReplaceFoodHandler(ctx *gin.Context) {
 	sendSuccess(ctx, parsed)
 }
 
+type CalorieEquivRequest struct {
+	SourceFood CalorieEquivFood `json:"source_food" binding:"required"`
+	TargetFood string           `json:"target_food" binding:"required"`
+}
+
+type CalorieEquivFood struct {
+	Name     string `json:"name" binding:"required"`
+	WeightG  int    `json:"weight_g" binding:"required"`
+	Calories int    `json:"calories" binding:"required"`
+}
+
+func CalorieEquivHandler(ctx *gin.Context) {
+	var req CalorieEquivRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid payload")
+		return
+	}
+
+	aiContext := map[string]any{
+		"source_food": map[string]any{
+			"name":     req.SourceFood.Name,
+			"weight_g": req.SourceFood.WeightG,
+			"calories": req.SourceFood.Calories,
+		},
+		"target_food_name": req.TargetFood,
+	}
+
+	client := ai.NewClient("gpt-4.1-mini")
+	contextJSON := ai.SerializeContext(aiContext)
+	messages := ai.BuildMessagesFoodCalorieEquiv(contextJSON)
+
+	result, err := ai.Retry(ctx, 3, func() (string, error) {
+		return client.CallWithMaxTokens(ctx, messages, 400)
+	})
+
+	if err != nil {
+		sendError(ctx, http.StatusInternalServerError, "AI service unavailable")
+		return
+	}
+
+	var parsed interface{}
+	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
+		sendError(ctx, http.StatusInternalServerError, "Invalid AI response format")
+		return
+	}
+
+	sendSuccess(ctx, parsed)
+}
+
 type SuggestFoodRequest struct {
 	Foods []string `json:"foods" binding:"required,min=2,max=10"`
 }

@@ -122,7 +122,7 @@ FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
 `
 
 const userFoodReplaceV2 string = `
-Com base no contexto fornecido, sugira exatamente 2 substituições alimentares adequadas.
+Com base no contexto fornecido, sugira exatamente 3 substituições alimentares adequadas.
 
 Objetivos da sugestão:
 - Trazer a substituição sempre do alimento que deve ser substituído.
@@ -133,7 +133,7 @@ Objetivos da sugestão:
 Instruções (Importante):
 - Utilize o campo country do user_profile para sugerir alimentos culturalmente compatíveis.
 - Não cite as seguintes informações do usuário no resultado: idade, peso, altura, gênero, country e nível de atividade.
-- Sugira exatamente 2 alimentos diferentes como substituição.
+- Sugira exatamente 3 alimentos diferentes como substituição.
 - Explique brevemente o motivo de cada sugestão no campo "reason" de cada substituição.
 - Retorne um campo "explanation" com um texto breve (máximo 2 frases) explicando a lógica geral das sugestões.
 - Retorne no formato JSON especificado.
@@ -252,6 +252,53 @@ func BuildMessagesFoodReplace(contextJSON string) []Message {
 		{Role: "system", Content: system},
 		{Role: "assistant", Content: "Contexto:\n" + contextJSON},
 		{Role: "user", Content: userFoodReplaceV2},
+	}
+}
+
+const userFoodCalorieEquiv string = `
+Com base no contexto fornecido, calcule a quantidade em gramas do alimento alvo que contém a mesma quantidade de calorias do alimento de origem.
+
+Objetivos:
+- Retornar a quantidade em gramas do alimento alvo com equivalência calórica ao alimento de origem.
+- Buscar os valores calóricos em fontes confiáveis (TACO, USDA ou similares).
+- Fornecer os macronutrientes do alimento alvo na quantidade calculada.
+
+Instruções (Importante):
+- Utilize apenas os nomes dos alimentos fornecidos.
+- Não invente valores nutricionais.
+- Retorne inteiros sem casas decimais para todos os valores numéricos.
+- Retorne um campo "explanation" com no máximo 2 frases explicando o cálculo.
+
+FORMATO DE ENTRADA (contexto):
+{
+  "source_food": {
+    "name": "string",
+    "weight_g": number,
+    "calories": number
+  },
+  "target_food_name": "string"
+}
+
+FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
+{
+  "result": {
+    "name": "string",
+    "weight": number (inteiro, sem casas decimais, em gramas),
+    "calories": number (inteiro, sem casas decimais),
+    "protein": number (inteiro, sem casas decimais),
+    "carbs": number (inteiro, sem casas decimais),
+    "fats": number (inteiro, sem casas decimais),
+    "reason": "string"
+  },
+  "explanation": "string"
+}
+`
+
+func BuildMessagesFoodCalorieEquiv(contextJSON string) []Message {
+	return []Message{
+		{Role: "system", Content: system},
+		{Role: "assistant", Content: "Contexto:\n" + contextJSON},
+		{Role: "user", Content: userFoodCalorieEquiv},
 	}
 }
 

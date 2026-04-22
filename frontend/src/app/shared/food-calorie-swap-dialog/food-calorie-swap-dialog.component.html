@@ -1,0 +1,53 @@
+<h2 mat-dialog-title>Equivalência calórica</h2>
+<mat-dialog-content class="dialog-content">
+  <div class="info-banner">
+    <div>
+      <mat-icon class="material-symbols-outlined">calculate</mat-icon>
+      <span class="info-title">Quantas gramas equivalem?</span>
+    </div>
+    <p>
+      Informe o alimento de origem com seu peso e calorias, e o alimento substituto.
+      A IA calculará a quantidade do substituto com as mesmas calorias.
+    </p>
+  </div>
+
+  <div class="section-label mat-body-medium">Alimento de origem</div>
+
+  <mat-form-field appearance="outline" class="w-full">
+    <mat-label>Nome do alimento</mat-label>
+    <input matInput [(ngModel)]="sourceName" placeholder="Ex: Batata doce" required />
+  </mat-form-field>
+
+  <div class="row-fields">
+    <mat-form-field appearance="outline" class="flex-1">
+      <mat-label>Peso (g)</mat-label>
+      <input matInput type="number" [(ngModel)]="sourceWeight" placeholder="Ex: 80" min="1" required />
+      <span matSuffix>g</span>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="flex-1">
+      <mat-label>Calorias</mat-label>
+      <input matInput type="number" [(ngModel)]="sourceCalories" placeholder="Ex: 130" min="1" required />
+      <span matSuffix>kcal</span>
+    </mat-form-field>
+  </div>
+
+  <div class="swap-divider">
+    <mat-icon class="material-symbols-outlined swap-icon">swap_vert</mat-icon>
+  </div>
+
+  <div class="section-label mat-body-medium">Alimento substituto</div>
+
+  <mat-form-field appearance="outline" class="w-full">
+    <mat-label>Nome do alimento</mat-label>
+    <input matInput [(ngModel)]="targetName" placeholder="Ex: Batata inglesa" required />
+    <mat-hint>A IA calculará quantas gramas com as mesmas calorias</mat-hint>
+  </mat-form-field>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Cancelar</button>
+  <button mat-flat-button color="primary" (click)="confirm()" [disabled]="!isValid">
+    Calcular
+  </button>
+</mat-dialog-actions>

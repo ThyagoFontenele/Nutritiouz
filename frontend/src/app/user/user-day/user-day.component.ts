@@ -26,11 +26,13 @@ import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
 import { FoodCandidatesDialogComponent } from '../../shared/food-candidates-dialog/food-candidates-dialog.component';
 import { FoodAiResultDialogComponent } from '../../shared/food-ai-result-dialog/food-ai-result-dialog.component';
-import { AiService, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
+import { AiService, FoodCalorieEquivResponse, FoodReplaceResponse, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { Food } from '../../shared/food';
-import { BottomSheetAiFunctionsComponent } from '../shared/bottom-sheet-ai-functions/bottom-sheet-ai-functions.component';
+import { BottomSheetAiFunctionsComponent, AiBottomSheetAction } from '../shared/bottom-sheet-ai-functions/bottom-sheet-ai-functions.component';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import { FoodReplaceDialogComponent, FoodReplaceDialogResult } from '../../shared/food-replace-dialog/food-replace-dialog.component';
+import { FoodCalorieSwapDialogComponent, FoodCalorieSwapDialogResult } from '../../shared/food-calorie-swap-dialog/food-calorie-swap-dialog.component';
 
 @Component({
   selector: 'app-user-day',
@@ -50,7 +52,6 @@ import { MatBottomSheet } from '@angular/material/bottom-sheet';
     NutritiouzToolbarComponent,
     FoodCardComponent,
     NutrientItemComponent,
-    BottomSheetAiFunctionsComponent,
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',
@@ -84,7 +85,13 @@ export class UserDayComponent implements OnInit {
   });
   
   aiFunctions(): void {
-    this.#bottomSheet.open(BottomSheetAiFunctionsComponent);
+    const sheetRef = this.#bottomSheet.open(BottomSheetAiFunctionsComponent);
+    sheetRef.afterDismissed().subscribe((action?: AiBottomSheetAction) => {
+      if (!action) return;
+      if (action === 'suggest') this.openFoodCandidatesDialog();
+      if (action === 'replace') this.openReplaceFoodDialog();
+      if (action === 'calorie-equiv') this.openCalorieSwapDialog();
+    });
   }
 
   getMealIcon(type: MealType): string {
@@ -215,6 +222,64 @@ export class UserDayComponent implements OnInit {
     this.loadMeals(date);
   }
 
+  openReplaceFoodDialog(): void {
+    const dialogRef = this.dialog.open(FoodReplaceDialogComponent, {
+      data: {},
+      width: '440px',
+    });
+
+    dialogRef.afterClosed().subscribe((result?: FoodReplaceDialogResult | null) => {
+      if (!result) return;
+
+      const snackRef: MatSnackBarRef<TextOnlySnackBar> = this.#snackbar.open('Buscando substituições com IA...', undefined, { duration: 0 });
+
+      this.#aiService.replaceFood({
+        food: { name: result.foodName },
+        reason: result.reason ?? undefined,
+      }).subscribe({
+        next: response => {
+          snackRef.dismiss();
+          this.openReplaceResultDialog(response, result.foodName);
+        },
+        error: () => {
+          snackRef.dismiss();
+          this.#snackbar.open('Erro ao buscar substituições. Tente novamente mais tarde.');
+        },
+      });
+    });
+  }
+
+  openCalorieSwapDialog(): void {
+    const dialogRef = this.dialog.open(FoodCalorieSwapDialogComponent, {
+      data: {},
+      width: '500px',
+    });
+
+    dialogRef.afterClosed().subscribe((result?: FoodCalorieSwapDialogResult | null) => {
+      if (!result) return;
+
+      const snackRef: MatSnackBarRef<TextOnlySnackBar> = this.#snackbar.open('Calculando equivalência calórica com IA...', undefined, { duration: 0 });
+
+      this.#aiService.calorieEquiv({
+        source_food: {
+          name: result.sourceName,
+          weight_g: result.sourceWeight,
+          calories: result.sourceCalories,
+        },
+        target_food: result.targetName,
+      }).subscribe({
+        next: response => {
+          snackRef.dismiss();
+          this.openCalorieEquivResultDialog(response, result.sourceName, result.targetName);
+        },
+        error: () => {
+          snackRef.dismiss();
+          this.#snackbar.open('Erro ao calcular equivalência. Tente novamente mais tarde.');
+        },
+      });
+    });
+  }
+
   private openSuggestResultDialog(response: FoodSuggestResponse): void {
     const dialogRef = this.dialog.open(FoodAiResultDialogComponent, {
       data: {
@@ -240,6 +305,68 @@ export class UserDayComponent implements OnInit {
       };
 
       this.openFoodDialog(replacementFood);
+    });
+  }
+
+  private openReplaceResultDialog(response: FoodReplaceResponse, originalName: string): void {
+    const dialogRef = this.dialog.open(FoodAiResultDialogComponent, {
+      data: {
+        title: `Substituir "${originalName}"`,
+        explanation: response.explanation,
+        items: response.substitutions,
+        closeLabel: 'Fechar',
+      },
+      width: '480px',
+    });
+
+    dialogRef.afterClosed().subscribe((selected: FoodReplaceResponse['substitutions'][number] | null) => {
+      if (!selected) return;
+
+      const food: Food = {
+        id: 0,
+        name: selected.name,
+        weight: selected.weight,
+        calories: selected.calories,
+        protein: selected.protein,
+        carbs: selected.carbs,
+        fats: selected.fats,
+        quantity: 1,
+      };
+
+      this.openFoodDialog(food);
+    });
+  }
+
+  private openCalorieEquivResultDialog(
+    response: FoodCalorieEquivResponse,
+    sourceName: string,
+    targetName: string,
+  ): void {
+    const dialogRef = this.dialog.open(FoodAiResultDialogComponent, {
+      data: {
+        title: `Equivalente calórico: ${targetName}`,
+        explanation: response.explanation,
+        items: [response.result],
+        closeLabel: 'Fechar',
+      },
+      width: '450px',
+    });
+
+    dialogRef.afterClosed().subscribe((selected: FoodCalorieEquivResponse['result'] | null) => {
+      if (!selected) return;
+
+      const food: Food = {
+        id: 0,
+        name: selected.name,
+        weight: selected.weight,
+        calories: selected.calories,
+        protein: selected.protein,
+        carbs: selected.carbs,
+        fats: selected.fats,
+        quantity: 1,
+      };
+
+      this.openFoodDialog(food);
     });
   }
 }

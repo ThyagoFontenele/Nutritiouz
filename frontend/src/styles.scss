@@ -72,3 +72,9 @@ mat-card {
 .badge-fats::before {
   background-color: #d32f2f;
 }
+
+@media (max-width: 400px) {
+  .mat-bottom-sheet-container {
+    padding: 0 !important;
+  }
+}

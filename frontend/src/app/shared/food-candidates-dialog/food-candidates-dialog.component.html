@@ -9,7 +9,7 @@
         <span class="info-title" color="primary">Encontre a melhor escolha</span>
     </div>
     <p>
-      Adicione até 10 comidas que você está considerando, a IA irá analisar a melhor
+      Adicione até 10 alimentos que você está considerando, a IA irá analisar a melhor
       escolha para sua meta.
     </p>
   </div>
@@ -19,7 +19,7 @@
       @for (control of foodsArray.controls; track $index; let i = $index) {
         <div class="food-row">
           <mat-form-field appearance="outline" class="food-input">
-            <mat-label>Comida {{ i + 1 }}</mat-label>
+            <mat-label>Alimento {{ i + 1 }}</mat-label>
             <input
               matInput
               [formControlName]="i"
@@ -27,7 +27,7 @@
               maxlength="80"
             />
             @if (isFoodInvalid(i)) {
-              <mat-error>Informe o nome da comida.</mat-error>
+              <mat-error>Informe o nome da alimento.</mat-error>
             }
           </mat-form-field>
 
@@ -38,8 +38,8 @@
             color="warn"
             (click)="removeFood(i)"
             [disabled]="!canRemoveFood()"
-            [attr.aria-label]="'Remover comida ' + (i + 1)"
-            title="Remover comida"
+            [attr.aria-label]="'Remover alimento ' + (i + 1)"
+            title="Remover alimento"
           >
             <mat-icon>close</mat-icon>
           </button>
@@ -48,11 +48,11 @@
     </div>
 
     @if (foodsArray.hasError('minItems') && foodsArray.touched) {
-      <p class="array-error">Adicione pelo menos 2 comidas.</p>
+      <p class="array-error">Adicione pelo menos 2 alimentos.</p>
     }
 
     @if (foodsArray.hasError('maxItems')) {
-      <p class="array-error">Voce pode adicionar no maximo 10 comidas.</p>
+      <p class="array-error">Voce pode adicionar no maximo 10 alimentos.</p>
     }
 
     <button
@@ -63,7 +63,7 @@
       [disabled]="!canAddFood()"
     >
     <mat-icon>add</mat-icon>
-    Adicionar comida
+    Adicionar alimento
     </button>
   </form>
 </mat-dialog-content>

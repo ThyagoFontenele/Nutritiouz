@@ -6,7 +6,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 export interface FoodReplaceDialogData {
+  foodName?: string;
+}
+
+export interface FoodReplaceDialogResult {
   foodName: string;
+  reason: string | null;
 }
 
 @Component({
@@ -27,10 +32,17 @@ export class FoodReplaceDialogComponent {
   readonly data = inject<FoodReplaceDialogData>(MAT_DIALOG_DATA);
   readonly #dialogRef = inject(MatDialogRef<FoodReplaceDialogComponent>);
 
+  foodName = this.data.foodName ?? '';
   reason = '';
 
+  get hasPreFilledName(): boolean {
+    return !!this.data.foodName;
+  }
+
   confirm(): void {
-    this.#dialogRef.close({ reason: this.reason || null });
+    const name = this.foodName.trim();
+    if (!name) return;
+    this.#dialogRef.close({ foodName: name, reason: this.reason || null } satisfies FoodReplaceDialogResult);
   }
 
   close(): void {
