@@ -13,9 +13,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 
 import { AppContext } from '../../../app-context';
-import { User } from '../../user';
+import { User, UserGoal } from '../../user';
 import { UserService } from '../../user.service';
 import { NutritiouzToolbarComponent } from '../../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
+import { UserDataCalculatorService } from '../../../shared/calorie-calculator.service';
 
 @Component({
   selector: 'app-user-profile-edit',
@@ -43,6 +44,7 @@ export class UserProfileEditComponent {
   readonly #router = inject(Router);
   readonly #snackbar = inject(MatSnackBar);
   readonly #userService = inject(UserService);
+  readonly #calorieCalculator = inject(UserDataCalculatorService);
   readonly #app = inject(AppContext);
 
   hide = signal(true);
@@ -56,8 +58,7 @@ export class UserProfileEditComponent {
   get user(): User {
     return this.#app.user!;
   }
-
-
+  
   constructor() {
     this.maxDate = new Date(this.#app.today.getFullYear() - 14, this.#app.today.getMonth(), this.#app.today.getDate());
     this.minDate = new Date(this.#app.today.getFullYear() - 100, 1, 1);
@@ -74,6 +75,7 @@ export class UserProfileEditComponent {
       activityLevel: new FormControl(this.user.activityLevel || null, [Validators.required]),
       goal: new FormControl(this.user.goal || null, [Validators.required]),
       caloriesTarget: new FormControl(this.user.caloriesTarget || null),
+      caloriesBurned: new FormControl(this.user.caloriesBurned || null),
       dietType: new FormControl(this.user.dietType || null, [Validators.required]),
       allergies: new FormControl(this.user.allergies || ''),
     });
@@ -104,6 +106,10 @@ export class UserProfileEditComponent {
         this.userPasswordForm.controls['confirmPassword'].setErrors(null);
       }
     });
+
+    this.userInfoForm.controls['weight'].valueChanges.subscribe(() => this.updateCalories());
+    this.userPreferencesForm.controls['activityLevel'].valueChanges.subscribe(() => this.updateCalories());
+    this.userPreferencesForm.controls['goal'].valueChanges.subscribe(() => this.updateCalories());
   }
 
   isFormValid(): boolean {
@@ -113,7 +119,7 @@ export class UserProfileEditComponent {
     return this.userInfoForm.valid && this.userPreferencesForm.valid && passwordValidation;
   }
 
-  saveProfile(): void {
+  save(): void {
     if (!this.isFormValid()) {
       this.#snackbar.open('Formulário inválido');
       return;
@@ -131,6 +137,7 @@ export class UserProfileEditComponent {
       activityLevel: parseInt(preferencesValues.activityLevel),
       goal: parseInt(preferencesValues.goal),
       caloriesTarget: parseInt(preferencesValues.caloriesTarget),
+      caloriesBurned: parseInt(preferencesValues.caloriesBurned),
       dietType: parseInt(preferencesValues.dietType),
       allergies: preferencesValues.allergies,
       email: this.user.email,
@@ -156,5 +163,40 @@ export class UserProfileEditComponent {
 
   goBack(): void {
     this.#router.navigate(['/profile']);
+  }
+
+  
+  private updateCalories(): void {
+    const height = this.userInfoForm.controls['height'].value;
+    const weight = this.userInfoForm.controls['weight'].value;
+    const birthDate = this.userInfoForm.controls['birthDate'].value;
+    const gender = this.userInfoForm.controls['gender'].value;
+    const activityLevel = this.userPreferencesForm.controls['activityLevel'].value;
+    const goal = this.userPreferencesForm.controls['goal'].value as UserGoal;
+
+    // Validar se todos os campos necessários estão preenchidos
+    if (!height || !weight || !birthDate || !gender || !activityLevel || !goal) {
+      return;
+    }
+
+    const age = this.#calorieCalculator.calculateAge(new Date(birthDate));
+
+    const calories = this.#calorieCalculator.calculateDailyCalories({
+      weight: parseFloat(weight),
+      height: parseFloat(height),
+      age: age,
+      gender: parseInt(gender),
+      activityLevel: parseInt(activityLevel),
+    });
+
+    let caloriesTarget = calories;
+    if (goal == UserGoal.LoseWeight) {
+      caloriesTarget -= 500;
+    } else if (goal == UserGoal.GainWeight) {
+      caloriesTarget += 500;
+    }
+
+    this.userPreferencesForm.controls['caloriesBurned'].setValue(calories, { emitEvent: false });
+    this.userPreferencesForm.controls['caloriesTarget'].setValue(caloriesTarget, { emitEvent: false });
   }
 }

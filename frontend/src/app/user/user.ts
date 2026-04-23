@@ -29,6 +29,7 @@ export interface User {
   height?: number;
   weight?: number;
   caloriesTarget: number;
+  caloriesBurned?: number;
   allergies?: string;
   gender?: UserGenderType;
   birthDate?: Date;

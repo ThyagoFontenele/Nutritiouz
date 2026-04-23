@@ -1,7 +1,7 @@
 ﻿<app-nutritiouz-toolbar
   [backButton]="true"
   title="Editar Perfil">
-  <button mat-icon-button toolbarAction (click)="saveProfile()" title="Salvar" [disabled]="!isFormValid()">
+  <button mat-icon-button toolbarAction (click)="save()" title="Salvar" [disabled]="!isFormValid()">
     <mat-icon>save</mat-icon>
   </button>
 </app-nutritiouz-toolbar>
@@ -81,8 +81,13 @@
           <mat-error>Obrigatório</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Gasto calórico diário</mat-label>
+          <mat-label>Consumo calórico diário</mat-label>
           <input matInput type="number" formControlName="caloriesTarget" placeholder="2000">
+          <span matTextSuffix>kcal</span>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Gasto calórico diário</mat-label>
+          <input matInput type="number" formControlName="caloriesBurned" placeholder="2000">
           <span matTextSuffix>kcal</span>
         </mat-form-field>
         <mat-form-field appearance="outline">

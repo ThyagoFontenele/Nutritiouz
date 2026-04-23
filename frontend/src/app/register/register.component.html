@@ -58,6 +58,11 @@
         </mat-form-field>
         <mat-form-field>
           <mat-label>Gasto Calórico Diário</mat-label>
+          <input matInput type="number" formControlName="caloriesBurned" placeholder="0" readonly>
+          <span matTextSuffix>kcal</span>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Consumo Calórico Diário</mat-label>
           <input matInput type="number" formControlName="caloriesTarget" placeholder="0" readonly>
           <span matTextSuffix>kcal</span>
         </mat-form-field>

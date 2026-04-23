@@ -12,7 +12,7 @@ export interface CalorieCalculationParams {
 @Injectable({
   providedIn: 'root'
 })
-export class CalorieCalculatorService {
+export class UserDataCalculatorService {
 
   calculateDailyCalories(params: CalorieCalculationParams): number {
     const { weight, height, age, gender, activityLevel } = params;

@@ -11,6 +11,7 @@ type SaveUserRequest struct {
 	Weight         int                       `json:"weight"`
 	Gender         schemas.UserGenderType    `json:"gender"`
 	CaloriesTarget int                       `json:"caloriesTarget"`
+	CaloriesBurned int                       `json:"caloriesBurned"`
 	ActivityLevel  schemas.UserActivityLevel `json:"activityLevel"`
 	DietType       schemas.UserDietType      `json:"dietType"`
 	Goal           schemas.UserGoal          `json:"goal"`
@@ -42,6 +43,9 @@ func (r *SaveUserRequest) Validate() error {
 	}
 	if r.CaloriesTarget <= 0 {
 		return errParamIsRequired("caloriesTarget", "required and must be greater than 0")
+	}
+	if r.CaloriesBurned < 0 {
+		return errParamIsRequired("caloriesBurned", "must be greater than or equal to 0")
 	}
 	if r.ActivityLevel < 1 || r.ActivityLevel > 3 {
 		return errParamIsRequired("activityLevel", "int, activityLevel must be between 1 and 3")
