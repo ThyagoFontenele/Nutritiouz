@@ -87,10 +87,17 @@ export class UserDayComponent implements OnInit {
   aiFunctions(): void {
     const sheetRef = this.#bottomSheet.open(BottomSheetAiFunctionsComponent);
     sheetRef.afterDismissed().subscribe((action?: AiBottomSheetAction) => {
-      if (!action) return;
-      if (action === 'suggest') this.openFoodCandidatesDialog();
-      if (action === 'replace') this.openReplaceFoodDialog();
-      if (action === 'calorie-equiv') this.openCalorieSwapDialog();
+      switch (action) {
+        case 'suggest':
+          this.openFoodCandidatesDialog();
+          break;
+        case 'replace':
+          this.openReplaceFoodDialog();
+          break;
+        case 'calorie-equiv':
+          this.openCalorieSwapDialog();
+          break;
+      }
     });
   }
 

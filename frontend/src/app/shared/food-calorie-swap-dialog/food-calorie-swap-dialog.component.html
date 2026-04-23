@@ -13,41 +13,60 @@
 
   <div class="section-label mat-body-medium">Alimento de origem</div>
 
-  <mat-form-field appearance="outline" class="w-full">
-    <mat-label>Nome do alimento</mat-label>
-    <input matInput [(ngModel)]="sourceName" placeholder="Ex: Batata doce" required />
-  </mat-form-field>
+  <form [formGroup]="form">
+    <div formGroupName="food">
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>Nome do alimento</mat-label>
+        <input matInput formControlName="name" placeholder="Ex: Batata doce"
+          [matAutocomplete]="sourceAuto"
+          #trigger="matAutocompleteTrigger"
+          (blur)="closeAutocomplete(trigger)"/>
+        <mat-autocomplete #sourceAuto="matAutocomplete"
+          [displayWith]="displayFoodName"
+          (optionSelected)="selectSourceFood($event)">
+          @for (food of filteredSourceFoods$ | async; track food.id) {
+            <mat-option [value]="food">
+              {{ food.name }} — {{ food.weight }}g
+              @if (food.byNutritionist) {
+                <span class="nutri-badge mat-primary-container">Nutri</span>
+              }
+            </mat-option>
+          }
+        </mat-autocomplete>
+      </mat-form-field>
 
-  <div class="row-fields">
-    <mat-form-field appearance="outline" class="flex-1">
-      <mat-label>Peso (g)</mat-label>
-      <input matInput type="number" [(ngModel)]="sourceWeight" placeholder="Ex: 80" min="1" required />
-      <span matSuffix>g</span>
+      <div class="row-fields">
+        <mat-form-field appearance="outline" class="flex-1">
+          <mat-label>Peso (g)</mat-label>
+          <input matInput type="number" formControlName="weight" placeholder="Ex: 80" min="1" required />
+          <span matSuffix>g</span>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="flex-1">
+          <mat-label>Calorias</mat-label>
+          <input matInput type="number" formControlName="calories" placeholder="Ex: 130" min="1" required />
+          <span matSuffix>kcal</span>
+        </mat-form-field>
+      </div>
+    </div>  
+
+    <div class="swap-divider">
+      <mat-icon class="material-symbols-outlined swap-icon">swap_vert</mat-icon>
+    </div>
+
+    <div class="section-label mat-body-medium">Alimento substituto</div>
+
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>Nome do alimento</mat-label>
+      <input matInput formControlName="targetFoodName" placeholder="Ex: Batata inglesa" required />
+      <mat-hint>A IA calculará quantas gramas com as mesmas calorias</mat-hint>
     </mat-form-field>
-
-    <mat-form-field appearance="outline" class="flex-1">
-      <mat-label>Calorias</mat-label>
-      <input matInput type="number" [(ngModel)]="sourceCalories" placeholder="Ex: 130" min="1" required />
-      <span matSuffix>kcal</span>
-    </mat-form-field>
-  </div>
-
-  <div class="swap-divider">
-    <mat-icon class="material-symbols-outlined swap-icon">swap_vert</mat-icon>
-  </div>
-
-  <div class="section-label mat-body-medium">Alimento substituto</div>
-
-  <mat-form-field appearance="outline" class="w-full">
-    <mat-label>Nome do alimento</mat-label>
-    <input matInput [(ngModel)]="targetName" placeholder="Ex: Batata inglesa" required />
-    <mat-hint>A IA calculará quantas gramas com as mesmas calorias</mat-hint>
-  </mat-form-field>
+  </form>  
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-button (click)="close()">Cancelar</button>
-  <button mat-flat-button color="primary" (click)="confirm()" [disabled]="!isValid">
+  <button mat-flat-button color="primary" (click)="confirm()" [disabled]="!form.valid">
     Calcular
   </button>
 </mat-dialog-actions>

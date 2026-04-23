@@ -1,16 +1,8 @@
 import { FormControl, FormGroup } from "@angular/forms";
 import { MealType } from "../../../shared/meal-type";
+import { FoodForm } from "../../../shared/food-form";
 
 export interface UserMealForm {
   mealType: FormControl<MealType | null>;
-  food: FormGroup<{
-    id: FormControl<number | null>;
-    name: FormControl<string | null>;
-    weight: FormControl<number | null>;
-    calories: FormControl<number | null>;
-    protein: FormControl<number | null>;
-    carbs: FormControl<number | null>;
-    fats: FormControl<number | null>;
-    quantity: FormControl<number | null>;
-  }>
+  food: FormGroup<FoodForm>;
 }
