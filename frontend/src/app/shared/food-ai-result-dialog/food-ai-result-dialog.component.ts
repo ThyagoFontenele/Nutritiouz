@@ -9,7 +9,7 @@ import {
 } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 
-export interface FoodAiResultItem {
+interface FoodAiResultItem {
   name: string;
   weight: number;
   calories: number;
@@ -19,7 +19,7 @@ export interface FoodAiResultItem {
   reason: string;
 }
 
-export interface FoodAiResultDialogData {
+interface FoodAiResultDialogData {
   title: string;
   explanation: string;
   items: FoodAiResultItem[];

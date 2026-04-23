@@ -91,7 +91,7 @@ func SendInviteHandler(ctx *gin.Context) {
 func GetPendingInvitesHandler(ctx *gin.Context) {
 	user := GetAuthedUser(ctx)
 
-	var invites []schemas.PatientInviteResponse
+	var invites []schemas.PatientInviteResponse = make([]schemas.PatientInviteResponse, 0)
 
 	err := db.Table(tables.PatientInvite+" pi").
 		Select("pi.id, pi.nutritionist_id, n.name as nutritionist_name, pi.status, pi.created_at").

@@ -7,7 +7,7 @@ import { UserProfileEditComponent } from './user/user-profile/user-profile-edit/
 import { loginGuard } from './guards/login.guard';
 import { authGuard } from './guards/auth.guard';
 import { nutritionistGuard } from './guards/nutritionist.guard';
-import { UserMealFormComponent } from './user/user-meal-form/user-meal-form.component';
+import { UserMealFormComponent } from './user/shared/user-meal-form/user-meal-form.component';
 import { NutritionistRegisterComponent } from './nutritionist-register/nutritionist-register.component';
 import { PatientListComponent } from './nutritionist/patient-list/patient-list.component';
 import { PatientDetailComponent } from './nutritionist/patient-detail/patient-detail.component';

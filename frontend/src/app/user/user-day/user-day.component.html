@@ -2,9 +2,9 @@
   <div toolbarAction>
     <button
       mat-icon-button
-      (click)="openFoodCandidatesDialog()"
-      aria-label="Abrir sugestões de comidas para IA"
-      title="Sugestão de comidas para IA">
+      (click)="aiFunctions()"
+      aria-label="Abrir funcionalidades de IA"
+      title="Funcionalidades de IA">
       <mat-icon class="material-symbols-outlined">psychology</mat-icon>
     </button>
     <button mat-icon-button [matMenuTriggerFor]="userMenu" title="Menu">
@@ -54,11 +54,11 @@
       <div class="mat-title-large">Refeições do dia</div>
         @if (isEditableDate()) {
           <button
-            matButton
+            matButton="filled"
             (click)="openFoodDialog()"
             class="ml-auto"
             color="primary">
-            <mat-icon class="material-symbols-outlined">assignment_add</mat-icon>
+            <mat-icon class="material-symbols-outlined">add</mat-icon>
             Registrar
           </button>
         }

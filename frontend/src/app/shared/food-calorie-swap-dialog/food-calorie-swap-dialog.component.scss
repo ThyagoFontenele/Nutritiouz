@@ -1,0 +1,63 @@
+.dialog-content {
+  width: min(92vw, 480px);
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.info-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #c7e0ff;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f4f9ff, #e8f2ff);
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .info-title {
+    font-weight: 500;
+    font-size: 1rem;
+  }
+}
+
+.section-label {
+  font-weight: 500;
+  margin-bottom: 8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.row-fields {
+  display: flex;
+  gap: 12px;
+
+  .flex-1 {
+    flex: 1;
+  }
+}
+
+.swap-divider {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 4px 0;
+
+  .swap-icon {
+    color: var(--mat-sys-primary);
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+  }
+}

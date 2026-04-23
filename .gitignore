@@ -78,3 +78,4 @@ testem.log
 Thumbs.db
 
 .vscode/launch.json
+frontend/.github/instructions/copilot-instructions.md

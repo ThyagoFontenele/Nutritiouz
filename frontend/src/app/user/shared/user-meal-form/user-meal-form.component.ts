@@ -14,16 +14,17 @@ import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTri
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs/operators';
-import { Food } from '../../shared/food';
+import { Food } from '../../../shared/food';
 
-import { UserMealService } from '../user-meal.service';
-import { SnackbarService } from '../../shared/snackbar.service';
+import { UserMealService } from '../../user-meal.service';
+import { SnackbarService } from '../../../shared/snackbar.service';
 import { MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
 import { UserMealForm } from './user-meal-form';
-import { UserMealStore } from '../../shared/user-meal.store';
-import { AiService } from '../../shared/ai.service';
-import { UserMealFood } from '../../shared/user-meal-food';
-import { MealType } from '../../shared/meal-type';
+import { UserMealStore } from '../../../shared/user-meal.store';
+import { AiService } from '../../../shared/ai.service';
+import { UserMealFood } from '../../../shared/user-meal-food';
+import { MealType } from '../../../shared/meal-type';
+import { FoodForm } from '../../../shared/food-form';
 
 interface UserMealFormDialogData {
   food?: Food;
@@ -67,7 +68,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
 
   mealForm = this.#fb.group<UserMealForm>({
     mealType: new FormControl(null, [Validators.required]),
-    food: this.#fb.group({
+    food: this.#fb.group<FoodForm>({
       id: new FormControl<number | null>(null),
       name: new FormControl<string | null>(null, [Validators.required, Validators.minLength(3)]),
       weight: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
