@@ -18,9 +18,9 @@
         <mat-form-field>
           <mat-label>Sexo</mat-label>
           <mat-select formControlName="gender">
-            <mat-option value="">Selecione</mat-option>
-            <mat-option value="1">Masculino</mat-option>
-            <mat-option value="2">Feminino</mat-option>
+            <mat-option [value]="null">Selecione</mat-option>
+            <mat-option [value]="1">Masculino</mat-option>
+            <mat-option [value]="2">Feminino</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field>
@@ -41,33 +41,38 @@
         <mat-form-field>
           <mat-label>Nível de Atividade</mat-label>
           <mat-select formControlName="activityLevel">
-            <mat-option value="">Selecione</mat-option>
-            <mat-option value="1">Nenhuma atividade física</mat-option>
-            <mat-option value="2">Atividade física moderada</mat-option>
-            <mat-option value="3">Atividade física intensa</mat-option>
+            <mat-option [value]="null">Selecione</mat-option>
+            <mat-option [value]="1">Nenhuma atividade física</mat-option>
+            <mat-option [value]="2">Atividade física moderada</mat-option>
+            <mat-option [value]="3">Atividade física intensa</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Meta</mat-label>
           <mat-select select formControlName="goal">
-            <mat-option value="">Selecione</mat-option>
-            <mat-option value="1">Perder peso</mat-option>
-            <mat-option value="2">Manter peso</mat-option>
-            <mat-option value="3">Ganhar peso</mat-option>
+            <mat-option [value]="null">Selecione</mat-option>
+            <mat-option [value]="1">Perder peso</mat-option>
+            <mat-option [value]="2">Manter peso</mat-option>
+            <mat-option [value]="3">Ganhar peso</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Gasto Calórico Diário</mat-label>
+          <input matInput type="number" formControlName="caloriesBurned" placeholder="0" readonly>
+          <span matTextSuffix>kcal</span>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Consumo Calórico Diário</mat-label>
           <input matInput type="number" formControlName="caloriesTarget" placeholder="0" readonly>
           <span matTextSuffix>kcal</span>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Tipo de Dieta</mat-label>
           <mat-select  formControlName="dietType">
-            <mat-option value="">Selecione</mat-option>
-            <mat-option value="1">Tradicional</mat-option>
-            <mat-option value="2">Vegetariana</mat-option>
-            <mat-option value="3">Vegana</mat-option>
+            <mat-option [value]="null">Selecione</mat-option>
+            <mat-option [value]="1">Tradicional</mat-option>
+            <mat-option [value]="2">Vegetariana</mat-option>
+            <mat-option [value]="3">Vegana</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field>

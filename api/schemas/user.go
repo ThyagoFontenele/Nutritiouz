@@ -16,6 +16,7 @@ type User struct {
 	Goal           UserGoal          `json:"goal"`
 	DietType       UserDietType      `json:"dietType"`
 	CaloriesTarget int               `json:"caloriesTarget"`
+	CaloriesBurned int               `json:"caloriesBurned"`
 	Allergies      string            `json:"allergies"`
 	Country        string            `json:"country"`
 	BirthDate      time.Time         `json:"birthDate"`
@@ -33,6 +34,7 @@ type UserResponse struct {
 	ActivityLevel  UserActivityLevel `json:"activityLevel"`
 	Goal           UserGoal          `json:"goal"`
 	CaloriesTarget int               `json:"caloriesTarget"`
+	CaloriesBurned int               `json:"caloriesBurned"`
 	Allergies      string            `json:"allergies"`
 	Country        string            `json:"country"`
 	BirthDate      time.Time         `json:"birthDate"`
@@ -50,6 +52,7 @@ func (u *User) ToResponse() UserResponse {
 		DietType:       u.DietType,
 		ActivityLevel:  u.ActivityLevel,
 		CaloriesTarget: u.CaloriesTarget,
+		CaloriesBurned: u.CaloriesBurned,
 		Goal:           u.Goal,
 		Allergies:      u.Allergies,
 		Country:        u.Country,

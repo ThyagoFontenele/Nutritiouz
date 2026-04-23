@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, signal, inject } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatOption, provideNativeDateAdapter } from '@angular/material/core';
@@ -16,7 +16,8 @@ import { User } from '../user/user';
 import { UserService } from '../user/user.service';
 import { UserLoginForm } from './user-login-form.model';
 import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
-import { CalorieCalculatorService } from '../shared/calorie-calculator.service';
+import { UserFormService } from '../shared/user-form.service';
+import { UserInfoFormControls, UserPreferencesFormControls } from '../shared/user-forms.model';
 
 @Component({
   selector: 'app-register',
@@ -40,19 +41,20 @@ import { CalorieCalculatorService } from '../shared/calorie-calculator.service';
 })
 export class RegisterComponent {
 
+  readonly #destroyRef = inject(DestroyRef);
   readonly #formBuilder = inject(FormBuilder);
   readonly #router = inject(Router);
   readonly #snackbar = inject(MatSnackBar);
   readonly #userService = inject(UserService);
   readonly #app = inject(AppContext);
-  readonly #calorieCalculator = inject(CalorieCalculatorService);
+  readonly #userFormService = inject(UserFormService);
 
   hide = signal(true);
   maxDate: Date;
   minDate: Date;
 
-  userInfoForm: FormGroup;
-  userPreferencesForm: FormGroup;
+  userInfoForm: FormGroup<UserInfoFormControls>;
+  userPreferencesForm: FormGroup<UserPreferencesFormControls>;
   userLoginForm: FormGroup<UserLoginForm>;
 
   constructor() {
@@ -60,46 +62,21 @@ export class RegisterComponent {
     this.maxDate = new Date(this.#app.today.getFullYear() - 14, this.#app.today.getMonth(), this.#app.today.getDate());
     this.minDate = new Date(this.#app.today.getFullYear() - 100, 1, 1);
 
-    this.userInfoForm = this.#formBuilder.group({
-      name: new FormControl('', [Validators.required]),
-      height: new FormControl(null, [Validators.required]),
-      weight: new FormControl(null, [Validators.required]),
-      gender: new FormControl(null, [Validators.required]),
-      birthDate: new FormControl(null, [Validators.required]),
-    });
+    this.userInfoForm = this.#userFormService.buildUserInfoForm();
+    this.userPreferencesForm = this.#userFormService.buildUserPreferencesForm();
+    this.userPreferencesForm.controls.caloriesBurned.disable();
 
-    this.userPreferencesForm = this.#formBuilder.group({
-      activityLevel: new FormControl(null, [Validators.required]),
-      goal: new FormControl(null, [Validators.required]),
-      caloriesTarget: new FormControl(null),
-      dietType: new FormControl(null, [Validators.required]),
-      allergies: new FormControl(''),
-    });
-
-    // Desabilitar o campo de calorias (será calculado automaticamente)
-    this.userPreferencesForm.controls['caloriesTarget'].disable();
-
-    // Atualizar calorias quando os campos relevantes mudarem
-    this.userInfoForm.valueChanges.subscribe(() => this.updateCalories());
-    this.userPreferencesForm.controls['activityLevel'].valueChanges.subscribe(() => this.updateCalories());
+    this.#userFormService.setupCaloriesCalculation(this.userInfoForm, this.userPreferencesForm, this.#destroyRef);
 
     this.userLoginForm = this.#formBuilder.group<UserLoginForm>({
       email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
       password: new FormControl('', {
         nonNullable: true,
-        validators: [
-          Validators.required,
-          Validators.minLength(6),
-          //Validators.pattern(/(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}/),
-        ],
+        validators: [Validators.required, Validators.minLength(6)],
       }),
       confirmPassword: new FormControl('', {
         nonNullable: true,
-        validators: [
-          Validators.required,
-          Validators.minLength(6),
-          //Validators.pattern(/(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{6,}/),
-        ],
+        validators: [Validators.required, Validators.minLength(6)],
       }),
     });
 
@@ -108,7 +85,6 @@ export class RegisterComponent {
         this.userLoginForm.controls.confirmPassword.setErrors({ notEqual: true });
         return;
       }
-
       this.userLoginForm.controls.confirmPassword.setErrors(null);
     });
 
@@ -117,50 +93,25 @@ export class RegisterComponent {
         this.userLoginForm.controls.confirmPassword.setErrors({ notEqual: true });
         return;
       }
-
       this.userLoginForm.controls.confirmPassword.setErrors(null);
     });
   }
 
-  private updateCalories(): void {
-    const height = this.userInfoForm.controls['height'].value;
-    const weight = this.userInfoForm.controls['weight'].value;
-    const birthDate = this.userInfoForm.controls['birthDate'].value;
-    const gender = this.userInfoForm.controls['gender'].value;
-    const activityLevel = this.userPreferencesForm.controls['activityLevel'].value;
-
-    // Validar se todos os campos necessários estão preenchidos
-    if (!height || !weight || !birthDate || !gender || !activityLevel) {
-      return;
-    }
-
-    const age = this.#calorieCalculator.calculateAge(new Date(birthDate));
-
-    const calories = this.#calorieCalculator.calculateDailyCalories({
-      weight: parseFloat(weight),
-      height: parseFloat(height),
-      age: age,
-      gender: parseInt(gender),
-      activityLevel: parseInt(activityLevel),
-    });
-
-    this.userPreferencesForm.controls['caloriesTarget'].setValue(calories, { emitEvent: false });
-  }
-
   register(): void {
-    const preferencesValues = this.userPreferencesForm.getRawValue(); // getRawValue inclui campos desabilitados
-    
+    const preferencesValues = this.userPreferencesForm.getRawValue();
+
     const user: User = {
-      name: this.userInfoForm.value.name,
-      height: parseFloat(this.userInfoForm.value.height),
-      weight: parseFloat(this.userInfoForm.value.weight),
-      gender: parseInt(this.userInfoForm.value.gender),
-      birthDate: this.userInfoForm.value.birthDate,
-      activityLevel: parseInt(preferencesValues.activityLevel),
-      goal: parseInt(preferencesValues.goal),
-      caloriesTarget: parseInt(preferencesValues.caloriesTarget),
-      dietType: parseInt(preferencesValues.dietType),
-      allergies: preferencesValues.allergies,
+      name: this.userInfoForm.value.name ?? undefined,
+      height: this.userInfoForm.value.height ?? undefined,
+      weight: this.userInfoForm.value.weight ?? undefined,
+      gender: this.userInfoForm.value.gender ?? undefined,
+      birthDate: this.userInfoForm.value.birthDate ?? undefined,
+      activityLevel: preferencesValues.activityLevel ?? undefined,
+      goal: preferencesValues.goal ?? undefined,
+      caloriesTarget: preferencesValues.caloriesTarget ?? 0,
+      caloriesBurned: preferencesValues.caloriesBurned ?? undefined,
+      dietType: preferencesValues.dietType ?? undefined,
+      allergies: preferencesValues.allergies ?? undefined,
       email: this.userLoginForm.value.email,
       password: this.userLoginForm.value.password,
     };

@@ -11,6 +11,7 @@ type UpdateUserRequest struct {
 	Weight         int                       `json:"weight"`
 	Gender         schemas.UserGenderType    `json:"gender"`
 	CaloriesTarget int                       `json:"caloriesTarget"`
+	CaloriesBurned int                       `json:"caloriesBurned"`
 	ActivityLevel  schemas.UserActivityLevel `json:"activityLevel"`
 	DietType       schemas.UserDietType      `json:"dietType"`
 	Goal           schemas.UserGoal          `json:"goal"`
