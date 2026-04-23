@@ -1,7 +1,7 @@
 import { Component, signal, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { LoginService } from './login.service';
 import { AppContext } from '../app-context';
 import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
+import { MatDivider } from '@angular/material/divider';
 
 @Component({
   selector: 'app-login',
@@ -24,8 +25,9 @@ import { NutritiouzToolbarComponent } from '../shared/nutritiouz-toolbar/nutriti
     MatIconModule,
     MatCardModule,
     MatButtonModule,
-    MatButtonToggleModule,
+    MatSlideToggleModule,
     NutritiouzToolbarComponent,
+    MatDivider
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',

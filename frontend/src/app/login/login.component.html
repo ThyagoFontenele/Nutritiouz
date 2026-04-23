@@ -1,12 +1,6 @@
 <app-nutritiouz-toolbar></app-nutritiouz-toolbar>
 <div class="login-view">
-  <mat-card>
-    <mat-button-toggle-group class="role-toggle" [value]="isNutritionist() ? 'nutritionist' : 'user'"
-      (change)="isNutritionist.set($event.value === 'nutritionist')">
-      <mat-button-toggle value="user">Paciente</mat-button-toggle>
-      <mat-button-toggle value="nutritionist">Nutricionista</mat-button-toggle>
-    </mat-button-toggle-group>
-
+  <mat-card appearance="outlined">
     <form [formGroup]="form" class="form">
       <mat-form-field>
         <mat-label>Email</mat-label>
@@ -26,16 +20,23 @@
           <mat-icon>{{hide() ? 'visibility_off' : 'visibility'}}</mat-icon>
         </button>
       </mat-form-field>
-      @if (!isNutritionist()) {
-        <a class="mat-label-large mat-primary-color" routerLink="../register">
-          Criar uma conta
-        </a>
-      } @else {
-        <a class="mat-label-large mat-primary-color" routerLink="../nutritionist/register">
-          Cadastrar-se como nutricionista
-        </a>
-      }
+
+      <mat-slide-toggle
+        [checked]="isNutritionist()"
+        (change)="isNutritionist.set($event.checked)"
+        color="primary">
+        <span>Sou nutricionista</span>
+      </mat-slide-toggle>
       <button class="mt-4" mat-flat-button type="submit" (click)="signIn()">Entrar</button>
     </form>
+    <mat-divider class="mt-4"></mat-divider>
+    <div class="links mt-3">
+      <a class="mat-label-large mat-primary-color" [routerLink]="!isNutritionist() ? '../register' : '../nutritionist/register'">
+        Criar uma conta
+      </a>
+      <a class="mat-label-large mat-primary-color" routerLink="../forgot-password">
+        Esqueci minha senha
+      </a>
+    </div>
   </mat-card>
 </div>
