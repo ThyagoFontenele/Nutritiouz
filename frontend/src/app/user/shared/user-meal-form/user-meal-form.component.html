@@ -43,10 +43,10 @@
       </mat-form-field>
 
       <button
-      mat-stroked-button
-      type="button"
-      class="w-full mb-1"
-      title="Completar macros com IA"
+        mat-stroked-button
+        type="button"
+        class="w-full mb-1"
+        title="Completar macros com IA"
         (click)="fetchNutrients()"
         [disabled]="!canFetchNutrients() || isLoadingNutrients() || fetchedNutrients()">
         <mat-icon class="material-symbols-outlined">stars_2</mat-icon>

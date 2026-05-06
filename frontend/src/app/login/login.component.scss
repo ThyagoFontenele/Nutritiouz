@@ -17,11 +17,38 @@
   }
 }
 
-.role-toggle {
-  width: 100%;
-  margin-bottom: 1.5rem;
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+}
 
-  mat-button-toggle {
-    flex: 1;
+mat-slide-toggle {
+  span {
+    padding-inline-start: .5rem;
   }
+}
+
+@media (max-width: 400px) {
+  .links {
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    justify-content: center;
+  }
+}
+
+.sign-in {
+  border-radius: .75rem;
+  padding: 1.5rem;
+}
+
+mat-card-header {
+  padding: 0;
+  margin-bottom: 1rem;
+}
+
+mat-card-subtitle {
+  font-size: 1.2rem;
+  font-weight: 400;
 }

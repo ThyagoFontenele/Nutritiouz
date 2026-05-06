@@ -1,11 +1,13 @@
 <app-nutritiouz-toolbar>
-  <div toolbarAction>
+  <div toolbarAction class="flex items-center">
     <button
-      mat-icon-button
+      matButton="filled"
+      id="ai-button"
       (click)="aiFunctions()"
       aria-label="Abrir funcionalidades de IA"
       title="Funcionalidades de IA">
-      <mat-icon class="material-symbols-outlined">psychology</mat-icon>
+      <mat-icon class="material-symbols-outlined">stars_2</mat-icon>
+      IA
     </button>
     <button mat-icon-button [matMenuTriggerFor]="userMenu" title="Menu">
       <mat-icon>more_vert</mat-icon>
@@ -49,14 +51,14 @@
       </div>
     </div>
 
-    <div class="meals-container mb-4">
+    <div class="meals-container">
       <div class="flex flex-wrap justify-center items-center gap-4 mb-3">
       <div class="mat-title-large">Refeições do dia</div>
         @if (isEditableDate()) {
           <button
             matButton="filled"
             (click)="openFoodDialog()"
-            class="ml-auto"
+            class="ml-auto add-button"
             color="primary">
             <mat-icon class="material-symbols-outlined">add</mat-icon>
             Registrar
@@ -75,11 +77,13 @@
               <mat-panel-title>
                 <div class="meal-header">
                   <mat-icon class="material-symbols-outlined mr-2">{{ getMealIcon(meal.type) }}</mat-icon>
-                  <span>{{ meal.label }}</span>
+                  <div>
+                    <p>{{ meal.label }}</p>
+                    <span>{{ meal.calories }} kcal</span>
+                  </div>
                 </div>
               </mat-panel-title>
               <mat-panel-description>
-                  <span class="text-nowrap">{{ meal.calories }} kcal</span>
                   @if (isEditableDate()) {
                     <button
                       mat-icon-button

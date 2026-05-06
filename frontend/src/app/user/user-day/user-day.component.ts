@@ -104,11 +104,11 @@ export class UserDayComponent implements OnInit {
   getMealIcon(type: MealType): string {
     switch (type) {
       case MealType.Breakfast:
-        return 'free_breakfast';
+        return 'coffee';
       case MealType.Lunch:
-        return 'sunny';
+        return 'meal_lunch';
       case MealType.Dinner:
-        return 'bedtime';
+        return 'meal_dinner';
       case MealType.Snack:
       default:
         return 'cookie';
