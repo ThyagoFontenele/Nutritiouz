@@ -14,13 +14,14 @@ mat-card-footer {
     align-self: flex-end;
     margin-left: auto;
     border: none;
+    background: none;
   }
 }
 
 mat-card {
   border: none !important;
   box-shadow: none !important;
-  background-color:  #F2F0F0;
+  background-color: #fff;
   margin-top: 8px;
 }
 

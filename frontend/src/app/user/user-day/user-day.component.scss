@@ -7,15 +7,14 @@
   margin-top: 2rem;
 }
 
+.mat-expansion-panel-body {
+  padding: 0 !important;
+}
+
 .meals-container {
   max-width: 800px;
   margin: 0 auto;
-  padding: 16px;
-
-  h2 {
-    text-align: center;
-    margin-bottom: 24px;
-  }
+  padding: 1rem;
 
   .no-meals {
     text-align: center;
@@ -30,7 +29,8 @@
 
 @media (max-width: 600px) {
   .meals-container {
-    padding: 8px;
+    padding: 1rem 8px;
+    margin: 0 auto;
   }
 }
 
@@ -57,62 +57,90 @@ mat-panel-description {
   align-items: center;
   justify-content: flex-end;
   gap: 0.4rem;
-  font-size: 0.9rem;
-  color: #666;
 }
 
 .meal-header {
   mat-icon {
     color: #fafafa;
-    border-radius: 50%;
-    padding: 0.25rem;
+    border-radius: 0.5rem;
+    padding: 0.4rem;
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2px;
+
+    p {
+      font-size: .9rem;
+      text-wrap: nowrap;
+      font-weight: 500;
+      line-height: 1rem;
+      margin: 0;
+    }
+
+    span {
+      font-size: .75rem;
+      line-height: 1rem;
+      font-weight: 400;
+      color: #666;
+    }
   }
 }
 
+mat-expansion-panel-header {
+  min-height: 60px;
+}
+
 .meal-breakfast {
-  mat-expansion-panel-header {
-    background-color: #FFF7E3;
+  mat-expansion-panel-header.mat-expanded {
+    background-color: #fff7eb;
   }
 
   .meal-header {
     mat-icon {
-      background-color: #E07E00;
+      color: #BA7517;
+      background-color: #FAEEDA;
     }
   }
 }
 
 .meal-lunch {
-  mat-expansion-panel-header {
-    background-color: #EBFFE3;
+  mat-expansion-panel-header.mat-expanded {
+    background-color: #c0dd9741;
   }
 
   .meal-header {
     mat-icon {
-      background-color: #61E000;
+      color: #3B6D11;
+      background-color:  #C0DD97;
     }
   }
 }
 
 .meal-dinner {
-  mat-expansion-panel-header {
-    background-color: #E3EBFF;
+  mat-expansion-panel-header.mat-expanded {
+    background-color: #daecff;
   }
 
   .meal-header {
     mat-icon {
-      background-color: #0061E0;
+      background-color: #E6F1FB;
+      color: #185FA5;
     }
   }
 }
 
 .meal-snack {
-  mat-expansion-panel-header {
-    background-color: #F7E3FF;
+  mat-expansion-panel-header.mat-expanded {
+    background-color: #fff5f6;
   }
 
   .meal-header {
     mat-icon {
-      background-color: #7F00E0;
+      background-color: #FBEAF0;
+      color: #993556;
     }
   }
 }
@@ -135,4 +163,5 @@ mat-panel-description {
   padding: 0 1.25rem !important;
   height: 2rem;
   margin-right: 1rem;
+  border-radius: .8rem;
 }

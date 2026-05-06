@@ -37,3 +37,18 @@ mat-slide-toggle {
     justify-content: center;
   }
 }
+
+.sign-in {
+  border-radius: .75rem;
+  padding: 1.5rem;
+}
+
+mat-card-header {
+  padding: 0;
+  margin-bottom: 1rem;
+}
+
+mat-card-subtitle {
+  font-size: 1.2rem;
+  font-weight: 400;
+}

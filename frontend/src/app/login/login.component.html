@@ -1,6 +1,9 @@
 <app-nutritiouz-toolbar></app-nutritiouz-toolbar>
 <div class="login-view">
   <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-subtitle>Entrar no Nutritiouz</mat-card-subtitle>
+    </mat-card-header>
     <form [formGroup]="form" class="form">
       <mat-form-field>
         <mat-label>Email</mat-label>
@@ -27,7 +30,7 @@
         color="primary">
         <span>Sou nutricionista</span>
       </mat-slide-toggle>
-      <button class="mt-4" mat-flat-button type="submit" (click)="signIn()">Entrar</button>
+      <button class="mt-4 sign-in" mat-flat-button type="submit" (click)="signIn()">Entrar</button>
     </form>
     <mat-divider class="mt-4"></mat-divider>
     <div class="links mt-3">
