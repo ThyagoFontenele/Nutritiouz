@@ -6,6 +6,6 @@ export interface Food {
   protein: number;
   carbs: number;
   fats: number;
-  quantity: number;
+  quantity?: number;
   byNutritionist?: boolean;
 }

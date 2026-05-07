@@ -39,7 +39,7 @@ export class PatientFoodsTabComponent implements OnInit {
     this.loading.set(true);
     this.#nutritionistService.listPatientFoods(this.patientId()).subscribe({
       next: foods => {
-        this.foods.set(foods ?? []);
+        this.foods.set(foods);
         this.loading.set(false);
       },
       error: () => {

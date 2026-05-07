@@ -2,33 +2,33 @@
     <div class="food-item">
         <div class="food-header">
         <div class="food-name">{{ food().name }}</div>
-        <span class="food-calories">{{ food().calories * food().quantity }}</span>
+        <span class="food-calories">{{ food().calories * quantity }}</span>
         </div>
-        <div class="food-weight">{{ food().weight * food().quantity }}g</div>
+        <div class="food-weight">{{ food().weight * quantity }}g</div>
         <mat-card-footer>
-        <div class="nutrients">
-            <app-nutrient-item type="protein" [value]="food().protein * food().quantity"></app-nutrient-item>
-            <app-nutrient-item type="carbs" [value]="food().carbs * food().quantity"></app-nutrient-item>
-            <app-nutrient-item type="fats" [value]="food().fats * food().quantity"></app-nutrient-item>
-        </div>
-        @if (editable()) {
-            <button
-                matIconButton
-                [matMenuTriggerFor]="menu"
-                aria-label="Example icon-button with a menu">
-                <mat-icon class="material-symbols-outlined">more_vert</mat-icon>
-            </button>
-            <mat-menu #menu="matMenu">
-                <button mat-menu-item (click)="openFoodDialog()">
-                    <mat-icon class="material-symbols-outlined">edit</mat-icon>
-                    <span>Editar</span>
+            <div class="nutrients">
+                <app-nutrient-item type="protein" [value]="food().protein * quantity"></app-nutrient-item>
+                <app-nutrient-item type="carbs" [value]="food().carbs * quantity"></app-nutrient-item>
+                <app-nutrient-item type="fats" [value]="food().fats * quantity"></app-nutrient-item>
+            </div>
+            @if (editable()) {
+                <button
+                    matIconButton
+                    [matMenuTriggerFor]="menu"
+                    aria-label="Example icon-button with a menu">
+                    <mat-icon class="material-symbols-outlined">more_vert</mat-icon>
                 </button>
-                <button mat-menu-item (click)="confirmDeleteFood()">
-                    <mat-icon class="material-symbols-outlined">delete</mat-icon>
-                    <span>Excluir</span>
-                </button>
-            </mat-menu>
-        }
+                <mat-menu #menu="matMenu">
+                    <button mat-menu-item (click)="openFoodDialog()">
+                        <mat-icon class="material-symbols-outlined">edit</mat-icon>
+                        <span>Editar</span>
+                    </button>
+                    <button mat-menu-item (click)="confirmDeleteFood()">
+                        <mat-icon class="material-symbols-outlined">delete</mat-icon>
+                        <span>Excluir</span>
+                    </button>
+                </mat-menu>
+            }
         </mat-card-footer>
     </div>
 </mat-card>

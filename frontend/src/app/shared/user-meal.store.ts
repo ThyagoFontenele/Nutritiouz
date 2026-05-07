@@ -27,7 +27,7 @@ export class UserMealStore {
   readonly totalCalories = computed(() => {
     return this.#state().meals.reduce((total, meal) => {
       return total + meal.foods.reduce((mealTotal, food) => {
-        return mealTotal + (food.calories * (food.quantity ?? 1));
+        return mealTotal + (food.calories * (food.quantity || 1));
       }, 0);
     }, 0);
   });
@@ -35,7 +35,7 @@ export class UserMealStore {
   readonly totalProteins = computed(() => {
     return this.#state().meals.reduce((total, meal) => {
       return total + meal.foods.reduce((mealTotal, food) => {
-        return mealTotal + (food.protein * (food.quantity ?? 1));
+        return mealTotal + (food.protein * (food.quantity || 1));
       }, 0);
     }, 0);
   });
@@ -43,7 +43,7 @@ export class UserMealStore {
   readonly totalFats = computed(() => {
     return this.#state().meals.reduce((total, meal) => {
       return total + meal.foods.reduce((mealTotal, food) => {
-        return mealTotal + (food.fats * (food.quantity ?? 1));
+        return mealTotal + (food.fats * (food.quantity || 1));
       }, 0);
     }, 0);
   });
@@ -51,7 +51,7 @@ export class UserMealStore {
   readonly totalCarbs = computed(() => {
     return this.#state().meals.reduce((total, meal) => {
       return total + meal.foods.reduce((mealTotal, food) => {
-        return mealTotal + (food.carbs * (food.quantity ?? 1));
+        return mealTotal + (food.carbs * (food.quantity || 1));
       }, 0);
     }, 0);
   });
@@ -92,7 +92,7 @@ export class UserMealStore {
           type: mealFood.mealType,
           label: this.formatMealLabel(mealFood.mealType),
           foods: [food],
-          calories: food.calories * (food.quantity ?? 1),
+          calories: food.calories * (food.quantity || 1),
           day: new Date().toISOString().split('T')[0] as unknown as Date // Apenas a data atual
         };
         meals.push(newMeal);
@@ -112,7 +112,7 @@ export class UserMealStore {
       const mealIndex = meals.findIndex(m => m.id === mealId);
       const meal = meals[mealIndex];
       const foodIndex = meal.foods.findIndex(f => f.id === foodId);
-      meal.calories = meal.calories - (meal.foods[foodIndex].calories * meal.foods[foodIndex].quantity);
+      meal.calories = meal.calories - (meal.foods[foodIndex].calories * (meal.foods[foodIndex].quantity || 1));
       meal.foods.splice(foodIndex, 1);
 
       return {
@@ -166,7 +166,7 @@ export class UserMealStore {
 
   private calculateMealCalories(meal: UserMeal): number {
     return meal.foods.reduce((total, food) => {
-      return total + (food.calories * (food.quantity ?? 1));
+      return total + (food.calories * (food.quantity || 1));
     }, 0);
   }
 

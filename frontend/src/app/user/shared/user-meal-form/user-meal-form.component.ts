@@ -122,7 +122,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
           protein: food.protein,
           carbs: food.carbs,
           fats: food.fats,
-          quantity: food.quantity ?? 1
+          quantity: food.quantity || 1
         }
       });
 

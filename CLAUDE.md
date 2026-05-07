@@ -1,0 +1,110 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository Layout
+
+This is a monorepo with two independent runtimes:
+
+- `frontend/` — Angular 21 SPA
+- `api/` — Go 1.23 REST API (Gin + GORM + MySQL)
+- `docker-compose.yml` — spins up a local MySQL 8 instance for development
+
+---
+
+## Frontend Commands
+
+All commands must be run from the `frontend/` directory.
+
+```bash
+npm install          # install dependencies
+ng serve             # dev server at http://localhost:4200
+ng build             # production build → dist/nutritiouz/
+ng build --watch --configuration development   # incremental build
+ng test              # unit tests (Karma + Jasmine)
+ng lint              # ESLint (angular-eslint + typescript-eslint)
+```
+
+Run a single test file: open `karma.conf.js` test run and filter by spec file name, or use `--include` pattern:
+```bash
+ng test --include="**/user-day/**"
+```
+
+---
+
+## Backend Commands
+
+All commands must be run from the `api/` directory.
+
+```bash
+go run main.go       # start server on :8080
+go build -o Nutritiouz.exe .   # compile binary
+go test ./...        # run all Go tests
+```
+
+Database is required before starting the backend. Start it with:
+```bash
+docker-compose up -d   # from the repo root
+```
+
+---
+
+## Architecture
+
+### Frontend
+
+The app uses **Angular 21 standalone components** (no NgModules). Every component imports its own dependencies.
+
+**Global state** lives in two places:
+- `app/app-context.ts` — singleton holding session data (logged-in user/nutritionist, role, today's date) via `BehaviorSubject`. Read it anywhere with `AppContext.ready$`.
+- `app/shared/user-meal.store.ts` — injectable signal-based store for the active day's meals. Computed signals expose totals (calories, protein, carbs, fats).
+
+**HTTP** — `DefaultInterceptor` (`app/default-interceptor.ts`) adds `withCredentials: true` to every request so the JWT cookie is sent automatically. No Authorization header is needed in services.
+
+**Authentication flow**: `SessionInfoService` runs on app startup (before any route activates) and populates `AppContext`. Three guards protect routes:
+- `authGuard` — requires user session; redirects nutritionists to `/nutritionist/patients`
+- `loginGuard` — blocks access to auth pages when already logged in
+- `nutritionistGuard` — requires nutritionist role
+
+**Two user roles** have entirely separate route trees and services:
+- Regular users: `app/user/` (meal tracking, profile)
+- Nutritionists: `app/nutritionist/` (patient list, patient food plans)
+
+**AI features** are in `app/shared/ai.service.ts` and exposed through dialogs in `app/shared/` (food-ai-result, food-replace, food-candidates, food-calorie-swap). These call backend `/ai/*` endpoints backed by OpenAI.
+
+### Backend
+
+Routes are defined in `router/routes.go` and registered in `router/router.go` (CORS configured here). All routes are grouped under `/api`.
+
+Auth uses **JWT stored in an HTTP-only cookie** named `Authorization`. `middleware/requireAuth.go` validates the cookie and sets user context on the Gin context. Nutritionist endpoints use a separate middleware.
+
+Folder roles:
+- `handler/` — thin HTTP layer; validates input, calls services or DB directly
+- `schemas/` — GORM models (User, Nutritionist, Meal, Food, PatientInvite, etc.)
+- `ai/` — OpenAI client wrapper, prompt templates, retry logic
+- `config/` — DB init, logger setup, env loading
+- `db/` — raw SQL schema (`tables.sql`) and GORM table registration
+
+### API Base URLs
+
+| Environment | Value |
+|---|---|
+| Development | `http://localhost:8080/api` |
+| Production | `/api` (same domain) |
+
+Configured in `frontend/src/environments/environment.ts` and `environment.prod.ts`.
+
+---
+
+## TypeScript / Angular Conventions
+
+- **Strict mode is fully enabled** (`strict`, `strictTemplates`, `strictInjectionParameters`, `strictInputAccessModifiers`). All types must be explicit.
+- Styles are SCSS; global theming via Angular Material's azure-blue prebuilt theme + Tailwind CSS 4.
+- Locale is `pt-BR` (Brazilian Portuguese) — date formatting and Material locale are set accordingly.
+- Snackbar default duration is 2500 ms (set globally in `app.config.ts`).
+
+## Go Conventions
+
+- Go 1.23; standard `gofmt` formatting expected.
+- Environment variables are loaded from `api/.env`; never hardcode secrets.
+- GORM handles migrations; schema changes should update both `schemas/` models and `db/tables.sql`.
