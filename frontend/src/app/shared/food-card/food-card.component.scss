@@ -15,12 +15,11 @@ mat-card-footer {
     margin-left: auto;
     border: none;
     background: none;
+    cursor: pointer;
   }
 }
 
 mat-card {
-  border: none !important;
-  box-shadow: none !important;
   background-color: #fff;
   margin-top: 8px;
 }

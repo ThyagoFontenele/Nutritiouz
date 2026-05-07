@@ -1,9 +1,9 @@
 <div class="foods-tab">
   <div class="foods-header">
-    <span class="mat-title-medium">Alimentos criados</span>
+    <span class="mat-title-medium">Alimentos</span>
     <button mat-button color="primary" (click)="openAddDialog()">
       <mat-icon>add</mat-icon>
-      Adicionar Alimento
+      Adicionar
     </button>
   </div>
 
@@ -22,7 +22,7 @@
       @for (food of foods(); track food.id) {
         <app-food-card
           [food]="food"
-          [editable]="false"
+          [editable]="true"
         ></app-food-card>
       }
     </div>

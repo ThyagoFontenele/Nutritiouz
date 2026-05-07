@@ -60,7 +60,7 @@ func ListPatientFoodsHandler(ctx *gin.Context) {
 
 	var foods []schemas.FoodDTO
 	if err := db.Table(tables.NutritionistPatientFood+" npf").
-		Select("uf.id, uf.name, uf.weight, uf.calories, uf.protein, uf.carbs, uf.fats, uf.by_ai").
+		Select("uf.id, uf.name, uf.weight, uf.calories, uf.protein, uf.carbs, uf.fats").
 		Joins("JOIN "+tables.UserFood+" uf ON uf.id = npf.food_id").
 		Where("npf.nutritionist_id = ? AND npf.patient_id = ?", nutritionist.ID, patientID).
 		Order("npf.created_at DESC").
@@ -68,10 +68,6 @@ func ListPatientFoodsHandler(ctx *gin.Context) {
 		logger.Errorf("error listing patient foods: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error listing foods")
 		return
-	}
-
-	for i := range foods {
-		foods[i].Quantity = 1
 	}
 
 	sendSuccess(ctx, foods)
@@ -271,7 +267,6 @@ func SearchNutritionistFoodsHandler(ctx *gin.Context) {
 		Select("uf.*").
 		Joins("JOIN "+tables.UserFood+" uf ON uf.id = npf.food_id").
 		Where("npf.nutritionist_id = ? AND uf.name LIKE ?", nutritionist.ID, "%"+query+"%").
-		Group("uf.name").
 		Order("uf.created_at DESC").
 		Limit(5).
 		Find(&foods).Error; err != nil {

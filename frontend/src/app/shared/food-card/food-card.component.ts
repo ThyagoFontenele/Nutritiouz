@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import { Component, effect, inject, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { UserMealFormComponent } from '../../user/shared/user-meal-form/user-meal-form.component';
 import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
@@ -32,13 +32,22 @@ export class FoodCardComponent {
   readonly mealStore = inject(UserMealStore);
 
   food = input.required<Food>();
+  quantity = 1;
   mealId = input<number>();
   mealType = input<MealType>();
   editable = input(true);
+  date = input<string>('');
+
+  constructor() {
+    effect(() => {
+      this.quantity = this.food().quantity || 1;
+    })
+  }
 
   openFoodDialog(food?: Food): void {
     this.dialog.open(UserMealFormComponent, {
       data: { 
+        day: this.date(),
         food: food ?? this.food(),
         mealId: this.mealId(),
         mealType: this.mealType()
