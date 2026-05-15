@@ -9,6 +9,17 @@ This is a monorepo with two independent runtimes:
 - `frontend/` — Angular 21 SPA
 - `api/` — Go 1.23 REST API (Gin + GORM + MySQL)
 - `docker-compose.yml` — spins up a local MySQL 8 instance for development
+- `docs/` — extended documentation (see [Reference Docs](#reference-docs))
+
+## Reference Docs
+
+For deeper guidance, consult these documents in `docs/` before making non-trivial changes:
+
+- [`docs/guidelines-frontend.md`](docs/guidelines-frontend.md) — Angular conventions: folder layout, components, state (AppContext, UserMealStore), HTTP, guards, styling, testing, lint.
+- [`docs/backend-architecture.md`](docs/backend-architecture.md) — Go/Gin/GORM architecture: request flow, layer responsibilities, full route table with middlewares, JWT/cookie auth, CORS, env vars, step-by-step for adding features.
+- [`docs/guidelines-database.md`](docs/guidelines-database.md) — MySQL schema: all 9 tables with columns/FKs/indexes, ER diagram, enums, naming conventions, schema-evolution workflow.
+
+When a question is answered by one of these docs, prefer reading it over re-deriving the answer from the code.
 
 ---
 

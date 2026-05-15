@@ -1,0 +1,307 @@
+# Backend Architecture (Go + Gin + GORM)
+
+Este documento descreve a arquitetura do backend do Nutritiouz: como os componentes se encaixam, o fluxo de uma requisição, e onde cada responsabilidade deve viver.
+
+---
+
+## 1. Stack
+
+| Item | Versão / Valor |
+|---|---|
+| Go | 1.23 |
+| Framework HTTP | Gin |
+| ORM | GORM |
+| Banco | MySQL 8 |
+| Auth | JWT (HS256) em cookie HTTP-only |
+| IA | OpenAI (via wrapper interno) |
+| Containerização | Docker Compose (apenas para MySQL local) |
+
+---
+
+## 2. Estrutura de Pastas
+
+```
+api/
+├── main.go                  # Entry point — inicializa config e router
+├── go.mod / go.sum          # Dependências
+├── .env                     # Variáveis de ambiente (NÃO commitado)
+├── config/
+│   ├── config.go            # Init global (DB, logger)
+│   ├── logger.go            # Wrapper de logger
+│   └── init-db.go           # Abertura da conexão MySQL via GORM
+├── router/
+│   ├── router.go            # Bootstrap do Gin, CORS, listen
+│   └── routes.go            # Definição declarativa de todas as rotas
+├── middleware/
+│   └── requireAuth.go       # RequireAuth, RequireNutritionistAuth, Auth (opcional)
+├── handler/                 # Camada HTTP — recebe request, retorna response
+│   ├── handler.go
+│   ├── response.go
+│   ├── auth-handler.go
+│   ├── user-handler.go
+│   ├── meal-handler.go
+│   ├── info-handler.go
+│   ├── ai-handler.go
+│   ├── nutritionist-handler.go
+│   ├── nutritionist-auth-handler.go
+│   ├── nutritionist-food-handler.go
+│   └── patient-handler.go
+├── schemas/                 # Modelos GORM + DTOs de resposta
+│   ├── user.go
+│   ├── food.go
+│   ├── meal-food.go
+│   ├── user-meal.go
+│   ├── meal-type.go
+│   ├── nutritionist.go
+│   ├── nutritionist-patient.go
+│   ├── nutritionist-patient-food.go
+│   ├── patient-invite.go
+│   ├── login.go
+│   └── user-*-type.go       # enums
+├── validators/              # Validação de payloads de entrada
+├── services/
+│   └── time.go              # Abstração de "agora" (testabilidade)
+├── ai/
+│   ├── client.go            # Wrapper do cliente OpenAI
+│   ├── prompt.go            # Templates de prompt
+│   └── retry.go             # Política de retentativa
+└── db/
+    ├── tables.go            # Nomes das tabelas como constantes
+    └── tables.sql            # Schema SQL canônico
+```
+
+---
+
+## 3. Fluxo de uma Requisição
+
+```
+HTTP request
+    │
+    ▼
+Gin router (router/router.go)
+    │  CORS
+    ▼
+Routes (router/routes.go)
+    │
+    ▼
+Middleware (middleware/requireAuth.go)
+    │  Valida cookie JWT, popula ctx (user/nutritionist/role)
+    ▼
+Handler (handler/*.go)
+    │  Valida entrada via validators/
+    │  Acessa DB via config.GetDB()
+    ▼
+Schemas (GORM models) → MySQL
+    │
+    ▼
+DTO de resposta (schemas/*.ToResponse())
+    │
+    ▼
+JSON response
+```
+
+**Regra de ouro:** o handler é fino. Validação fica em `validators/`, acesso a dados usa GORM diretamente sobre os schemas. Quando a regra de negócio crescer, extrair para um pacote de serviço dedicado — não engordar o handler.
+
+---
+
+## 4. Camadas e Responsabilidades
+
+### 4.1 `handler/`
+- Recebe `*gin.Context`.
+- Faz binding do JSON de entrada (`ctx.ShouldBindJSON`).
+- Chama o validator apropriado.
+- Executa queries/comandos GORM.
+- Converte modelos para DTO (`ToResponse()`).
+- Retorna usando os helpers de `response.go`.
+
+**NÃO faz:** lógica de autenticação (delegada ao middleware), parsing de cookies, geração de JWT (vai em `auth-handler.go`).
+
+### 4.2 `schemas/`
+- Define **modelos GORM** (tabela do banco).
+- Define **DTOs de resposta** (`*Response`) que escondem campos sensíveis (`password`).
+- Cada modelo expõe um método `ToResponse()` para conversão segura.
+- Enums são `type X uint8` com constantes (`MealTypeBreakfast = 1`, etc.).
+
+**NÃO faz:** lógica de negócio, queries.
+
+### 4.3 `validators/`
+- Função por endpoint (ex.: `UserSaveValidator`, `NutritionistSaveValidator`).
+- Recebe o struct de entrada e retorna `error` ou um `ErrorReturn` estruturado.
+- Centraliza regras como: campos obrigatórios, formato de e-mail, força de senha, faixas válidas (peso, altura), etc.
+
+### 4.4 `middleware/`
+Três middlewares disponíveis:
+
+| Middleware | Comportamento |
+|---|---|
+| `RequireAuth` | Exige cookie `Authorization` válido. Carrega `user` ou `nutritionist` no contexto conforme a role. Bloqueia se não autenticado. |
+| `RequireNutritionistAuth` | Exige cookie válido **e** role `nutritionist`. Retorna 403 se autenticado mas não for nutricionista. |
+| `Auth` | Variante opcional — popula contexto se houver cookie válido, mas não bloqueia se não houver. Usado em endpoints como `/sessionInfo`. |
+
+A role é lida do claim `role` do JWT. Se ausente, assume `"user"`.
+
+### 4.5 `services/`
+Funções auxiliares cross-cutting. Hoje contém apenas `GetCurrentTime()` — abstração para facilitar testes determinísticos de expiração de token.
+
+### 4.6 `ai/`
+Wrapper isolado para integração com OpenAI:
+- `client.go` — cliente HTTP configurado com a `OPENAI_API_KEY` do `.env`.
+- `prompt.go` — templates dos prompts (cálculo de macros, substituição, sugestão, troca calórica).
+- `retry.go` — retry exponencial para falhas transitórias.
+
+Handlers `ai-handler.go` consomem este pacote; nada fora de `ai/` deve falar diretamente com a OpenAI.
+
+### 4.7 `config/`
+- `Init()` em `config.go` orquestra: carrega `.env`, inicializa logger, abre o DB.
+- `GetDB()` retorna a instância singleton de `*gorm.DB`.
+- `GetLogger(component string)` retorna um logger nomeado.
+
+---
+
+## 5. Rotas
+
+Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por área:
+
+### Auth
+| Método | Rota | Middleware |
+|---|---|---|
+| POST | `/auth/signIn` | — |
+| POST | `/auth/logout` | — |
+| POST | `/auth/nutritionist/signIn` | — |
+| GET | `/sessionInfo` | `Auth` |
+
+### User
+| Método | Rota | Middleware |
+|---|---|---|
+| POST | `/user` | — |
+| PUT | `/user` | `RequireAuth` |
+| DELETE | `/user` | `RequireAuth` |
+| GET | `/user/invites` | `RequireAuth` |
+| PUT | `/user/invites/:id` | `RequireAuth` |
+
+### Meals & Foods (usuário)
+| Método | Rota | Middleware |
+|---|---|---|
+| GET | `/food/search` | `RequireAuth` |
+| GET | `/meal` | `RequireAuth` |
+| POST | `/meal/food` | `RequireAuth` |
+| DELETE | `/meal/food` | `RequireAuth` |
+
+### AI
+| Método | Rota | Middleware |
+|---|---|---|
+| POST | `/ai/food/macro` | `RequireAuth` |
+| POST | `/ai/food/replace` | `RequireAuth` |
+| POST | `/ai/food/suggestion` | `RequireAuth` |
+| POST | `/ai/food/swap` | `RequireAuth` |
+
+### Nutritionist
+| Método | Rota | Middleware |
+|---|---|---|
+| POST | `/nutritionist` | — |
+| GET | `/nutritionist/patients` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/patients/:id` | `RequireNutritionistAuth` |
+| POST | `/nutritionist/invite` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` |
+| POST | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` |
+| PUT | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
+| DELETE | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/foods/search` | `RequireNutritionistAuth` |
+
+**Convenção:** sempre que adicionar uma rota, definir explicitamente o middleware. **Não existem rotas autenticadas sem middleware.**
+
+---
+
+## 6. Autenticação
+
+- Login retorna um JWT assinado com `JWT_SECRET` (HS256), claims `sub`, `exp` e `role`.
+- O token vai num cookie **`Authorization`** marcado como **HTTP-only** e **Secure** (em produção).
+- O frontend nunca lê o cookie; o navegador o envia automaticamente pelo `withCredentials`.
+- Expiração validada manualmente no middleware contra `services.GetCurrentTime()`.
+- Logout limpa o cookie no client (response).
+
+**Por que cookie HTTP-only?** Mitiga XSS — o token nunca fica acessível ao JavaScript do frontend.
+
+---
+
+## 7. CORS
+
+Configurado em `router/router.go` com:
+- `AllowOrigins` lido de `FRONTEND_ORIGIN` (env). Exemplo: `https://app.seudominio.com`.
+- `AllowCredentials: true` — obrigatório para o cookie ser aceito pelo browser.
+- Métodos permitidos: `GET`, `POST`, `PUT`, `DELETE`, `OPTIONS`.
+
+**Cuidado:** com `AllowCredentials: true`, `AllowOrigins` **NÃO pode** ser `*`. Sempre uma origem específica.
+
+---
+
+## 8. Variáveis de Ambiente
+
+Definidas em `api/.env`. Obrigatórias:
+
+| Variável | Descrição |
+|---|---|
+| `DB_USER` | Usuário MySQL |
+| `DB_PASS` | Senha MySQL |
+| `DB_HOST` | Host MySQL (`localhost` ou IP) |
+| `DB_PORT` | Porta MySQL (`3306` no docker-compose) |
+| `DB_NAME` | Nome do schema (`nutritiouz`) |
+| `JWT_SECRET` | Segredo HMAC para assinatura do JWT |
+| `FRONTEND_ORIGIN` | Origin permitida no CORS |
+| `OPENAI_API_KEY` | Chave da API OpenAI |
+| `PORT` | (opcional) porta HTTP — default `8080` |
+
+**NUNCA** commitar o `.env`. Manter um `.env.example` (sem segredos) atualizado é prática esperada.
+
+---
+
+## 9. Tratamento de Erros
+
+- Validators retornam `ErrorReturn` (`validators/errorReturn.go`) com mensagens estruturadas.
+- Handlers respondem via helpers em `handler/response.go` (códigos HTTP semânticos: 400, 401, 403, 404, 409, 500).
+- Erros internos são logados via `config.GetLogger(...)`; o cliente recebe mensagem genérica para evitar vazamento de detalhes.
+
+---
+
+## 10. Convenções Go
+
+- `gofmt` obrigatório. Sem exceções.
+- Nomes idiomáticos: `CamelCase` para exportados, `camelCase` para internos.
+- Erros sempre tratados — `_ = err` apenas com comentário explicativo.
+- Funções públicas devem ter um comentário começando com o nome da função (padrão godoc) **quando** a função for parte de uma API consumida por outro pacote.
+- Pacotes pequenos e focados. Se `handler/` crescer demais, agrupe por feature em subpacotes.
+- Testes em `*_test.go` ao lado do arquivo testado; usar `go test ./...`.
+
+---
+
+## 11. Adicionando uma Nova Feature
+
+Roteiro recomendado:
+
+1. **Schema** — definir/alterar struct GORM em `schemas/` e adicionar/atualizar tabela em `db/tables.sql`. Registrar o nome em `db/tables.go`.
+2. **Validator** — criar `validators/<feature>-validator.go` se a entrada for não trivial.
+3. **Handler** — criar `handler/<feature>-handler.go` com as funções HTTP.
+4. **Rota** — registrar em `router/routes.go` com o middleware adequado.
+5. **Teste** — adicionar `*_test.go` cobrindo o caminho feliz e os erros principais.
+6. **DTO de resposta** — se o modelo expõe campos sensíveis, criar `*Response` e método `ToResponse()`.
+
+---
+
+## 12. Build e Execução Local
+
+```bash
+# Subir o MySQL local
+docker-compose up -d
+
+# Rodar o servidor em modo dev
+cd api
+go run main.go
+
+# Build de release
+go build -o Nutritiouz.exe .
+
+# Testes
+go test ./...
+```
+
+Servidor escuta em `0.0.0.0:8080` por padrão.

@@ -1,0 +1,205 @@
+# Guidelines — Frontend (Angular 21)
+
+Este documento define as convenções, arquitetura e boas práticas a serem seguidas no desenvolvimento do frontend do Nutritiouz.
+
+---
+
+## 1. Stack
+
+| Item | Versão / Valor |
+|---|---|
+| Angular | 21 (standalone components, sem NgModules) |
+| Linguagem | TypeScript 5.9 (strict mode total) |
+| UI | Angular Material 21 + Angular CDK |
+| Tema | Material azure-blue (prebuilt) |
+| Estilização | SCSS + Tailwind CSS 4 |
+| Reatividade | Signals + RxJS 7.8 |
+| Locale | `pt-BR` (Brazilian Portuguese) |
+| Testes | Karma + Jasmine |
+| Lint | ESLint (angular-eslint + typescript-eslint + stylistic) |
+
+---
+
+## 2. Estrutura de Pastas
+
+```
+frontend/src/app/
+├── app-context.ts             # Estado global de sessão (BehaviorSubject)
+├── app.config.ts              # Providers globais
+├── app.routes.ts              # Definição de rotas
+├── default-interceptor.ts     # HTTP interceptor (withCredentials)
+├── session-info.service.ts    # Carrega sessão no startup
+├── guards/                    # auth.guard, login.guard, nutritionist.guard
+├── login/ | register/         # Auth de usuário comum
+├── nutritionist-register/     # Auth de nutricionista
+├── user/                      # Rotas e serviços do usuário final
+│   ├── user-day/              # Tela principal (meals do dia)
+│   ├── user-profile/
+│   └── user.service.ts
+├── nutritionist/              # Rotas e serviços do nutricionista
+│   ├── patient-list/
+│   ├── patient-detail/
+│   └── nutritionist.service.ts
+└── shared/                    # Componentes e serviços compartilhados
+    ├── user-meal.store.ts     # Store de signals para refeições
+    ├── ai.service.ts          # Chamadas para endpoints /ai/*
+    ├── nutritiouz-toolbar/
+    ├── confirmation-dialog/
+    ├── food-ai-result/
+    ├── food-replace-dialog/
+    ├── food-candidates/
+    └── food-calorie-swap/
+```
+
+**Regra:** componentes específicos de um domínio ficam dentro de `user/` ou `nutritionist/`. Apenas o que é genuinamente reutilizável entre os dois perfis vai para `shared/`.
+
+---
+
+## 3. Componentes
+
+- **Sempre standalone**. Importe explicitamente todas as dependências (`imports: [...]`).
+- Um componente por pasta, com 4 arquivos: `.ts`, `.html`, `.scss`, `.spec.ts`.
+- Nomeie a pasta e os arquivos no formato `kebab-case` (`user-day`, `food-replace-dialog`).
+- Selector com prefixo `app-` (padrão Angular CLI).
+- Mantenha o `.ts` enxuto — lógica de negócio vai para serviços ou stores.
+
+```ts
+@Component({
+  selector: 'app-user-day',
+  standalone: true,
+  imports: [CommonModule, MatCardModule, ...],
+  templateUrl: './user-day.component.html',
+  styleUrl: './user-day.component.scss'
+})
+export class UserDayComponent { /* ... */ }
+```
+
+---
+
+## 4. Estado e Reatividade
+
+Há **duas formas oficiais** de manter estado global, conforme o domínio:
+
+### 4.1 `AppContext` (sessão)
+Localizado em `app/app-context.ts`. Singleton com `BehaviorSubject` que guarda:
+- `user` ou `nutritionist` (conforme o papel)
+- `role: 'user' | 'nutritionist'`
+- `today: Date`
+
+Para esperar a sessão estar pronta em qualquer ponto da aplicação:
+```ts
+AppContext.ready$.subscribe(sessionInfo => { ... });
+```
+
+### 4.2 `UserMealStore` (refeições do dia)
+Localizado em `app/shared/user-meal.store.ts`. Store **signal-based** com:
+- `meals`, `loading`, `error` (signals)
+- `totalCalories`, `totalProteins`, `totalFats`, `totalCarbs` (computed)
+- Métodos: `setMeals`, `addFood`, `removeFood`, `updateFood`, `removeMeal`, `reset`
+
+**Regra:** não duplique estado de refeições em componentes — sempre leia/escreva via store.
+
+### 4.3 Quando criar um novo store
+Crie um store somente quando:
+1. O estado for compartilhado por **dois ou mais componentes não relacionados por rota**.
+2. Houver derivações computadas que façam sentido reutilizar.
+
+Caso contrário, use signals locais no próprio componente.
+
+---
+
+## 5. HTTP e Comunicação com a API
+
+- **`DefaultInterceptor`** (`app/default-interceptor.ts`) adiciona `withCredentials: true` em todas as requisições. Nunca defina manualmente o header `Authorization` — o cookie JWT é enviado automaticamente pelo navegador.
+- Base URL via `environment.ts`:
+  - Dev: `http://localhost:8080/api`
+  - Prod: `/api` (mesmo domínio)
+- Cada feature deve ter seu próprio service (`user.service.ts`, `nutritionist.service.ts`, `login.service.ts`, etc.).
+- Retorne `Observable<T>` dos services; só faça `.subscribe()` no componente.
+- Trate erros com `catchError` no service ou no componente, exibindo feedback via `MatSnackBar`.
+
+---
+
+## 6. Roteamento e Guards
+
+Rotas declaradas em `app/app.routes.ts`. Três guards disponíveis:
+
+| Guard | Responsabilidade |
+|---|---|
+| `authGuard` | Exige sessão de usuário. Nutricionistas são redirecionados para `/nutritionist/patients`. |
+| `loginGuard` | Bloqueia acesso a páginas de auth quando o usuário já está logado. |
+| `nutritionistGuard` | Exige sessão com role `nutritionist`. |
+
+**Regra:** toda rota nova precisa decidir qual guard usar. Rotas públicas (raríssimas) devem ser explicitamente documentadas.
+
+---
+
+## 7. Convenções TypeScript
+
+Modo strict completo está ativo (`strict`, `strictTemplates`, `strictInjectionParameters`, `strictInputAccessModifiers`). Em particular:
+
+- **Sem `any`**. Use tipos explícitos ou `unknown` quando o tipo for genuinamente desconhecido.
+- **Modelos** ficam em arquivos `*.model.ts` ou `*.ts` específicos (ex.: `user.ts`, `nutritionist.ts`, `session-info.model.ts`).
+- Use `readonly` em propriedades que não devem mudar após a construção.
+- Prefira **inject()** sobre injeção via construtor em novos componentes/serviços (padrão Angular 17+).
+
+---
+
+## 8. Estilização
+
+- Estilos componentizados em SCSS — escopo do Angular impede vazamento.
+- **Tailwind** é a primeira escolha para layout, espaçamento e utilitários. Use SCSS apenas quando Tailwind não cobrir (animações complexas, seletores específicos, temas).
+- Variáveis globais SCSS em `src/_variables.scss`.
+- Estilos do Material em `src/mat-styles.scss`.
+- **Nunca** use `!important` exceto para sobrescrever estilos do Material após esgotar outras opções.
+
+---
+
+## 9. UX e Feedback
+
+- Snackbar global está configurado com `duration: 2500ms`. Use sempre o `MatSnackBar` para mensagens transitórias.
+- Diálogos de confirmação devem usar o `ConfirmationDialogComponent` compartilhado.
+- Spinner de loading global: `CustomSpinnerComponent`.
+- Mensagens devem estar em **português brasileiro** (`pt-BR`).
+- Datas devem ser formatadas com o `MAT_DATE_LOCALE` configurado.
+
+---
+
+## 10. IA / Endpoints `/ai/*`
+
+Toda integração com IA passa por `app/shared/ai.service.ts`, que conversa com o backend (não com OpenAI direto). Diálogos relacionados:
+- `food-ai-result` — exibe macros calculadas por IA
+- `food-replace-dialog` — substituição de alimento
+- `food-candidates` — sugestões de alimentos
+- `food-calorie-swap` — troca por equivalente calórico
+
+**Regra:** nunca chame a API da OpenAI diretamente do frontend. A chave de API só existe no backend.
+
+---
+
+## 11. Testes
+
+- Toda criação de componente/serviço deve incluir o `*.spec.ts` correspondente.
+- Use `TestBed.configureTestingModule` com os providers/imports necessários.
+- Para serviços HTTP, use `HttpTestingController`.
+- Rodar um spec específico: `ng test --include="**/user-day/**"`.
+
+---
+
+## 12. Lint
+
+Antes de abrir PR:
+```bash
+ng lint
+```
+
+Não suprima erros do ESLint com `// eslint-disable-next-line` exceto quando houver justificativa documentada em comentário acima da diretiva.
+
+---
+
+## 13. Commits e PRs
+
+- Nome do branch: `feat/<contexto>`, `fix/<contexto>`, `refactor/<contexto>`.
+- Mensagem de commit no imperativo, descrevendo a mudança ("Add", "Fix", "Refactor", "Improve").
+- PRs devem ser pequenos e focados em uma única responsabilidade.
+- Sempre rode `ng lint` e `ng test` antes de marcar como pronto para revisão.
