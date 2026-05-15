@@ -72,6 +72,25 @@ var goalLabels = map[schemas.UserGoal]string{
 	schemas.GainWeight:     "Ganhar peso",
 }
 
+func buildUserProfile(user schemas.UserResponse) map[string]any {
+	age := 0
+	if !user.BirthDate.IsZero() {
+		age = int(math.Floor(time.Since(user.BirthDate).Hours() / 8766))
+	}
+
+	return map[string]any{
+		"age":                  age,
+		"weight_kg":            user.Weight,
+		"height_cm":            user.Height,
+		"gender":               genderLabels[user.Gender],
+		"activity_level":       activityLabels[user.ActivityLevel],
+		"goal":                 goalLabels[user.Goal],
+		"daily_calorie_target": user.CaloriesTarget,
+		"allergies":            user.Allergies,
+		"country":              user.Country,
+	}
+}
+
 func ReplaceFoodHandler(ctx *gin.Context) {
 	var req ReplaceFoodRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
@@ -80,24 +99,10 @@ func ReplaceFoodHandler(ctx *gin.Context) {
 	}
 
 	user := GetAuthedUser(ctx)
-
-	age := 0
-	if !user.BirthDate.IsZero() {
-		age = int(math.Floor(time.Since(user.BirthDate).Hours() / 8766))
-	}
+	userProfile := buildUserProfile(user)
 
 	aiContext := map[string]any{
-		"user_profile": map[string]any{
-			"age":                  age,
-			"weight_kg":            user.Weight,
-			"height_cm":            user.Height,
-			"gender":               genderLabels[user.Gender],
-			"activity_level":       activityLabels[user.ActivityLevel],
-			"goal":                 goalLabels[user.Goal],
-			"daily_calorie_target": user.CaloriesTarget,
-			"allergies":            user.Allergies,
-			"country":              user.Country,
-		},
+		"user_profile": userProfile,
 		"food_to_replace": map[string]any{
 			"name":     req.Food.Name,
 			"weight":   req.Food.Weight,
@@ -128,6 +133,8 @@ func ReplaceFoodHandler(ctx *gin.Context) {
 		return
 	}
 
+	saveAIHistory(user.ID, schemas.AIHistoryFoodReplace, req, userProfile, parsed)
+
 	sendSuccess(ctx, parsed)
 }
 
@@ -148,6 +155,9 @@ func CalorieEquivHandler(ctx *gin.Context) {
 		sendError(ctx, http.StatusBadRequest, "invalid payload")
 		return
 	}
+
+	user := GetAuthedUser(ctx)
+	userProfile := buildUserProfile(user)
 
 	aiContext := map[string]any{
 		"source_food": map[string]any{
@@ -177,6 +187,8 @@ func CalorieEquivHandler(ctx *gin.Context) {
 		return
 	}
 
+	saveAIHistory(user.ID, schemas.AIHistoryFoodCalorieEquiv, req, userProfile, parsed)
+
 	sendSuccess(ctx, parsed)
 }
 
@@ -192,25 +204,11 @@ func SuggestFoodHandler(ctx *gin.Context) {
 	}
 
 	user := GetAuthedUser(ctx)
-
-	age := 0
-	if !user.BirthDate.IsZero() {
-		age = int(math.Floor(time.Since(user.BirthDate).Hours() / 8766))
-	}
+	userProfile := buildUserProfile(user)
 
 	aiContext := map[string]any{
-		"user_profile": map[string]any{
-			"age":                  age,
-			"weight_kg":            user.Weight,
-			"height_cm":            user.Height,
-			"gender":               genderLabels[user.Gender],
-			"activity_level":       activityLabels[user.ActivityLevel],
-			"goal":                 goalLabels[user.Goal],
-			"daily_calorie_target": user.CaloriesTarget,
-			"allergies":            user.Allergies,
-			"country":              user.Country,
-		},
-		"foods": req.Foods,
+		"user_profile": userProfile,
+		"foods":        req.Foods,
 	}
 
 	client := ai.NewClient("gpt-4.1-mini")
@@ -231,6 +229,8 @@ func SuggestFoodHandler(ctx *gin.Context) {
 		sendError(ctx, http.StatusInternalServerError, "Invalid AI response format")
 		return
 	}
+
+	saveAIHistory(user.ID, schemas.AIHistoryFoodSuggestion, map[string]any{"foods": req.Foods}, userProfile, parsed)
 
 	sendSuccess(ctx, parsed)
 }

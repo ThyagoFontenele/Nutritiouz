@@ -53,13 +53,16 @@ CREATE TABLE nutritiouz.MealFood (
 );
 
 CREATE TABLE nutritiouz.UserAiHistory (
-    id          int           NOT NULL AUTO_INCREMENT,
-    user_id     int           NOT NULL,
-    prompt      nvarchar(4000) NOT NULL,
-    result      nvarchar(4000) NOT NULL,
-    created_at  datetime      NOT NULL,
+    id           int      NOT NULL AUTO_INCREMENT,
+    user_id      int      NOT NULL,
+    type         tinyint  NOT NULL,
+    input        text     NOT NULL,
+    user_context text     NULL,
+    output       text     NOT NULL,
+    created_at   datetime NOT NULL,
     PRIMARY KEY (id),
-    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
+    INDEX idx_uah_user_created (user_id, created_at)
 );
 
 CREATE TABLE nutritiouz.Nutritionist (
