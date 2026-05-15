@@ -21,7 +21,7 @@
   align-items: center;
   margin-top: 48px;
   gap: 8px;
-  color: #666;
+  color: var(--mat-sys-on-surface-variant);
 
   .empty-icon {
     font-size: 56px;
@@ -60,7 +60,7 @@
 
 .food-weight {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .food-actions {
@@ -86,7 +86,7 @@
   align-items: center;
   gap: 6px;
   font-size: 0.85rem;
-  color: #555;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .badge {

@@ -18,7 +18,7 @@
 
   .no-meals {
     text-align: center;
-    color: #666;
+    color: var(--mat-sys-on-surface-variant);
     margin: 40px 0;
   }
 }
@@ -84,7 +84,7 @@ mat-panel-description {
       font-size: .75rem;
       line-height: 1rem;
       font-weight: 400;
-      color: #666;
+      color: var(--mat-sys-on-surface-variant);
     }
   }
 }
@@ -95,52 +95,52 @@ mat-expansion-panel-header {
 
 .meal-breakfast {
   mat-expansion-panel-header.mat-expanded {
-    background-color: #fff7eb;
+    background-color: light-dark(#fff7eb, rgba(255, 167, 38, 0.12));
   }
 
   .meal-header {
     mat-icon {
-      color: #BA7517;
-      background-color: #FAEEDA;
+      color: light-dark(#BA7517, #FFB74D);
+      background-color: light-dark(#FAEEDA, rgba(255, 167, 38, 0.22));
     }
   }
 }
 
 .meal-lunch {
   mat-expansion-panel-header.mat-expanded {
-    background-color: #c0dd9741;
+    background-color: light-dark(#c0dd9741, rgba(139, 195, 74, 0.14));
   }
 
   .meal-header {
     mat-icon {
-      color: #3B6D11;
-      background-color:  #C0DD97;
+      color: light-dark(#3B6D11, #AED581);
+      background-color: light-dark(#C0DD97, rgba(139, 195, 74, 0.24));
     }
   }
 }
 
 .meal-dinner {
   mat-expansion-panel-header.mat-expanded {
-    background-color: #daecff;
+    background-color: light-dark(#daecff, rgba(66, 165, 245, 0.14));
   }
 
   .meal-header {
     mat-icon {
-      background-color: #E6F1FB;
-      color: #185FA5;
+      background-color: light-dark(#E6F1FB, rgba(66, 165, 245, 0.22));
+      color: light-dark(#185FA5, #64B5F6);
     }
   }
 }
 
 .meal-snack {
   mat-expansion-panel-header.mat-expanded {
-    background-color: #fff5f6;
+    background-color: light-dark(#fff5f6, rgba(236, 64, 122, 0.12));
   }
 
   .meal-header {
     mat-icon {
-      background-color: #FBEAF0;
-      color: #993556;
+      background-color: light-dark(#FBEAF0, rgba(236, 64, 122, 0.22));
+      color: light-dark(#993556, #F48FB1);
     }
   }
 }

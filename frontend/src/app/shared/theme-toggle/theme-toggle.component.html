@@ -1,0 +1,30 @@
+<button
+  mat-icon-button
+  [matMenuTriggerFor]="themeMenu"
+  aria-label="Alternar tema"
+  title="Tema">
+  <mat-icon class="material-symbols-outlined">{{ icon() }}</mat-icon>
+</button>
+<mat-menu #themeMenu="matMenu">
+  <button
+    mat-menu-item
+    (click)="setTheme('light')"
+    [class.active]="theme() === 'light'">
+    <mat-icon class="material-symbols-outlined">light_mode</mat-icon>
+    <span>Claro</span>
+  </button>
+  <button
+    mat-menu-item
+    (click)="setTheme('dark')"
+    [class.active]="theme() === 'dark'">
+    <mat-icon class="material-symbols-outlined">dark_mode</mat-icon>
+    <span>Escuro</span>
+  </button>
+  <button
+    mat-menu-item
+    (click)="setTheme('auto')"
+    [class.active]="theme() === 'auto'">
+    <mat-icon class="material-symbols-outlined">brightness_auto</mat-icon>
+    <span>Automático</span>
+  </button>
+</mat-menu>

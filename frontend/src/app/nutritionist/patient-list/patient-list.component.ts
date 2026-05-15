@@ -12,6 +12,7 @@ import { AppContext } from '../../app-context';
 import { LoginService } from '../../login/login.service';
 import { NutritionistService } from '../nutritionist.service';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
+import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { User } from '../../user/user';
 import { InviteDialogComponent } from '../invite-dialog/invite-dialog.component';
@@ -27,6 +28,7 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/co
     MatMenuModule,
     MatProgressSpinnerModule,
     NutritiouzToolbarComponent,
+    ThemeToggleComponent,
   ],
   templateUrl: './patient-list.component.html',
   styleUrl: './patient-list.component.scss',
