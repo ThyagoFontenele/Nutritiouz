@@ -31,12 +31,12 @@
 .spinner-label {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #333;
+  color: var(--mat-sys-on-surface);
   line-height: 1.2;
 }
 
 .spinner-subtitle {
   font-size: 0.875rem;
-  color: #666;
+  color: var(--mat-sys-on-surface-variant);
   margin-top: 4px;
 }

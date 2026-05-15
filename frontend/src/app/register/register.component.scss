@@ -34,7 +34,7 @@ mat-stepper {
   mat-stepper {
     width: 300px;
     padding: 0;
-    background-color: #fff;
+    background-color: var(--mat-sys-surface);
   }
 
 }
