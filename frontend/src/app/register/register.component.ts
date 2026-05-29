@@ -108,7 +108,6 @@ export class RegisterComponent {
       birthDate: this.userInfoForm.value.birthDate ?? undefined,
       activityLevel: preferencesValues.activityLevel ?? undefined,
       goal: preferencesValues.goal ?? undefined,
-      caloriesTarget: preferencesValues.caloriesTarget ?? 0,
       caloriesBurned: preferencesValues.caloriesBurned ?? undefined,
       dietType: preferencesValues.dietType ?? undefined,
       allergies: preferencesValues.allergies ?? undefined,

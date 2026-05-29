@@ -69,7 +69,7 @@ export class UserDayComponent implements OnInit {
   readonly #userMealService = inject(UserMealService);
   readonly #aiService = inject(AiService);
 
-  dailyTarget = this.#app.user!.caloriesTarget;
+  dailyBurned = this.#app.user!.caloriesBurned ?? 0;
   readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
 
   readonly isEditableDate = computed(() => {

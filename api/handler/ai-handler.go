@@ -85,7 +85,7 @@ func buildUserProfile(user schemas.UserResponse) map[string]any {
 		"gender":               genderLabels[user.Gender],
 		"activity_level":       activityLabels[user.ActivityLevel],
 		"goal":                 goalLabels[user.Goal],
-		"daily_calorie_target": user.CaloriesTarget,
+		"daily_calories_burned": user.CaloriesBurned,
 		"allergies":            user.Allergies,
 		"country":              user.Country,
 	}

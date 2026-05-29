@@ -76,7 +76,6 @@ Cadastro do usuário final (paciente).
 | `password` | NVARCHAR(256) | hash (nunca plain text) |
 | `height` | INT | cm |
 | `weight` | INT | kg |
-| `calories_target` | INT | meta diária |
 | `calories_burned` | INT | gasto diário estimado |
 | `activity_level` | TINYINT | enum (`UserActivityLevel`) |
 | `gender` | TINYINT | enum (`UserGenderType`) |

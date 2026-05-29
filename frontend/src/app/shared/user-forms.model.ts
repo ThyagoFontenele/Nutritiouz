@@ -13,7 +13,6 @@ export interface UserInfoFormControls {
 export interface UserPreferencesFormControls {
   activityLevel: FormControl<UserActivityLevel | null>;
   goal: FormControl<UserGoal | null>;
-  caloriesTarget: FormControl<number | null>;
   caloriesBurned: FormControl<number | null>;
   dietType: FormControl<UserDietType | null>;
   allergies: FormControl<string | null>;

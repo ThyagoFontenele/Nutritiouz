@@ -49,7 +49,6 @@ func CreateUserHandler(ctx *gin.Context) {
 		DietType:       request.DietType,
 		ActivityLevel:  request.ActivityLevel,
 		Allergies:      request.Allergies,
-		CaloriesTarget: request.CaloriesTarget,
 		CaloriesBurned: request.CaloriesBurned,
 		Country:        "Brasil",
 		CreatedAt:      services.GetCurrentTime(),
@@ -127,7 +126,6 @@ func UpdateUserHandler(ctx *gin.Context) {
 	persistedUser.DietType = request.DietType
 	persistedUser.Goal = request.Goal
 	persistedUser.ActivityLevel = request.ActivityLevel
-	persistedUser.CaloriesTarget = request.CaloriesTarget
 	persistedUser.CaloriesBurned = request.CaloriesBurned
 
 	// Only update password if provided and not empty

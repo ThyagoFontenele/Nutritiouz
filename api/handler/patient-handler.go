@@ -22,7 +22,7 @@ func ListPatientsHandler(ctx *gin.Context) {
 	var patients []schemas.UserResponse
 
 	err := db.Table(tables.NutritionistPatient+" np").
-		Select("u.id, u.name, u.email, u.height, u.weight, u.gender, u.diet_type, u.activity_level, u.goal, u.calories_target, u.allergies, u.country, u.birth_date, u.created_at").
+		Select("u.id, u.name, u.email, u.height, u.weight, u.gender, u.diet_type, u.activity_level, u.goal, u.calories_burned, u.allergies, u.country, u.birth_date, u.created_at").
 		Joins("JOIN "+tables.User+" u ON u.id = np.user_id").
 		Where("np.nutritionist_id = ?", nutritionist.ID).
 		Scan(&patients).Error
