@@ -17,7 +17,7 @@ import { UserMealStore } from '../../shared/user-meal.store';
 import { AppContext } from '../../app-context';
 import { DatapickerChipComponent } from '../../shared/datapicker-chip/datapicker-chip.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MealType } from '../../shared/meal-type';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
@@ -54,6 +54,7 @@ import { FoodCalorieSwapDialogComponent, FoodCalorieSwapDialogResult } from '../
     ThemeToggleComponent,
     FoodCardComponent,
     NutrientItemComponent,
+    RouterLink,
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',
