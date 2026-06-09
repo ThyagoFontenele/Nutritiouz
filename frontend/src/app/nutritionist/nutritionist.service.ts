@@ -6,6 +6,7 @@ import { Nutritionist } from './nutritionist';
 import { environment } from '../../environments/environment';
 import { User } from '../user/user';
 import { Food } from '../shared/food';
+import { AiHistoryEntry } from './patient-detail/ai-history-tab/ai-history.model';
 
 export interface PatientInviteResponse {
   id: number;
@@ -47,6 +48,10 @@ export class NutritionistService {
 
   deletePatientFood(patientId: number, foodId: number): Observable<void> {
     return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods/${foodId}`);
+  }
+
+  listPatientAiHistory(patientId: number): Observable<AiHistoryEntry[]> {
+    return this.#httpClient.get<AiHistoryEntry[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/ai-history`);
   }
 
   searchNutritionistFoods(query: string): Observable<Food[]> {
