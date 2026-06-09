@@ -1,0 +1,26 @@
+<mat-card
+  appearance="outlined"
+  class="ai-food-card"
+  [class.clickable]="clickable()"
+  (click)="onClick()">
+  <div class="header">
+    <span class="name">{{ item().name }}</span>
+    @if (item().calories) {
+      <span class="calories">{{ item().calories }} kcal</span>
+    }
+  </div>
+
+  @if (item().weight) {
+    <div class="weight">{{ item().weight }}g</div>
+  }
+
+  <div class="macros">
+    <span class="macro"><span class="dot dot-protein"></span>{{ item().protein ?? 0 }}g Prot</span>
+    <span class="macro"><span class="dot dot-carbs"></span>{{ item().carbs ?? 0 }}g Carb</span>
+    <span class="macro"><span class="dot dot-fats"></span>{{ item().fats ?? 0 }}g Gord</span>
+  </div>
+
+  @if (item().reason) {
+    <div class="reason mat-body-small">{{ item().reason }}</div>
+  }
+</mat-card>

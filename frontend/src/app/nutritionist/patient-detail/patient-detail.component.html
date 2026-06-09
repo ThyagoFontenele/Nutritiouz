@@ -25,6 +25,9 @@
       <mat-tab label="Alimentos">
         <app-patient-foods-tab [patientId]="p.id!"></app-patient-foods-tab>
       </mat-tab>
+      <mat-tab label="Histórico de IA">
+        <app-ai-history-tab [patientId]="p.id!"></app-ai-history-tab>
+      </mat-tab>
     </mat-tab-group>
   </div>
 }

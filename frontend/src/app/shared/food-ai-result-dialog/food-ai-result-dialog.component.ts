@@ -7,17 +7,10 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { MatCardModule } from '@angular/material/card';
 
-interface FoodAiResultItem {
-  name: string;
-  weight: number;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fats: number;
-  reason: string;
-}
+import { AiFoodCardComponent, AiFoodCardItem } from '../ai-food-card/ai-food-card.component';
+
+type FoodAiResultItem = AiFoodCardItem;
 
 interface FoodAiResultDialogData {
   title: string;
@@ -35,7 +28,7 @@ interface FoodAiResultDialogData {
     MatDialogContent,
     MatDialogActions,
     MatButtonModule,
-    MatCardModule,
+    AiFoodCardComponent,
   ],
   templateUrl: './food-ai-result-dialog.component.html',
   styleUrl: './food-ai-result-dialog.component.scss',
