@@ -1,0 +1,46 @@
+<app-nutritiouz-toolbar
+  [backButton]="true"
+  title="Consultas"></app-nutritiouz-toolbar>
+
+<div class="history-view">
+  <div class="history-top">
+    <h2>Histórico de consultas</h2>
+    <button mat-flat-button (click)="newConsultation()">
+      <mat-icon>add</mat-icon>
+      Nova consulta
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-spinner">
+      <mat-spinner strokeWidth="8" diameter="64"></mat-spinner>
+    </div>
+  } @else if (consultations().length === 0) {
+    <div class="empty-state">
+      <mat-icon class="empty-icon">event_note</mat-icon>
+      <span>Nenhuma consulta registrada ainda.</span>
+    </div>
+  } @else {
+    <div class="consultation-list">
+      @for (consultation of consultations(); track consultation.id) {
+        <mat-card
+          class="consultation-card"
+          appearance="outlined"
+          (click)="openConsultation(consultation.id)">
+          <div class="card-main">
+            <div class="card-info">
+              <span class="card-title">{{ consultation.title }}</span>
+              <span class="card-date">{{ consultation.consultationDate | date: 'dd/MM/yyyy' }}</span>
+            </div>
+            @if (consultation.status === ConsultationStatus.Finished) {
+              <span class="status-chip finished">Finalizada</span>
+            } @else {
+              <span class="status-chip in-progress">Em andamento</span>
+            }
+          </div>
+          <mat-icon class="card-arrow">chevron_right</mat-icon>
+        </mat-card>
+      }
+    </div>
+  }
+</div>
