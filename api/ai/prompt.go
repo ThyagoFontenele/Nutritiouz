@@ -302,6 +302,63 @@ func BuildMessagesFoodCalorieEquiv(contextJSON string) []Message {
 	}
 }
 
+const consultationSummarySystem string = `
+Você é um assistente de apoio a nutricionistas.
+Você resume consultas nutricionais de forma objetiva e técnica para o próprio nutricionista.
+
+Regras obrigatórias:
+- Você NÃO faz diagnóstico médico.
+- Você NÃO prescreve dietas clínicas.
+- Você sintetiza APENAS as informações fornecidas no contexto; NÃO invente dados.
+- O resumo é destinado ao nutricionista, não ao paciente.
+
+Comportamento:
+- Seja objetivo, técnico e claro.
+- Evite linguagem alarmista.
+
+Formato:
+- Retorne SOMENTE JSON válido.
+- Não inclua texto fora do JSON.
+`
+
+const userConsultationSummary string = `
+Com base no contexto fornecido, gere um resumo clínico-nutricional desta consulta.
+
+Instruções (Importante):
+- Considere as anotações, observações importantes, próximos passos, peso e medidas da consulta atual.
+- Se "previous_summary" estiver preenchido, use-o para dar continuidade e destacar a EVOLUÇÃO do paciente em relação à última consulta (ex: variação de peso, adesão aos próximos passos anteriores).
+- Se "previous_summary" estiver vazio, trate como a primeira consulta e NÃO mencione consultas anteriores.
+- Seja objetivo: no máximo ~6 frases.
+- Não invente valores que não estejam no contexto.
+
+FORMATO DE ENTRADA (contexto):
+{
+  "current_consultation": {
+    "title": "string",
+    "notes": "string",
+    "observations": "string",
+    "next_steps": "string",
+    "weight_kg": number,
+    "measurements": "string",
+    "date": "string"
+  },
+  "previous_summary": "string"
+}
+
+FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
+{
+  "summary": "string"
+}
+`
+
+func BuildMessagesConsultationSummary(contextJSON string) []Message {
+	return []Message{
+		{Role: "system", Content: consultationSummarySystem},
+		{Role: "assistant", Content: "Contexto:\n" + contextJSON},
+		{Role: "user", Content: userConsultationSummary},
+	}
+}
+
 func SerializeContext(ctx any) string {
 	b, _ := json.MarshalIndent(ctx, "", "  ")
 	return string(b)

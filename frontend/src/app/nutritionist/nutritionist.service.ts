@@ -7,6 +7,12 @@ import { environment } from '../../environments/environment';
 import { User } from '../user/user';
 import { Food } from '../shared/food';
 import { AiHistoryEntry } from './patient-detail/ai-history-tab/ai-history.model';
+import {
+  Consultation,
+  ConsultationListItem,
+  ConsultationSummaryCard,
+  ConsultationUpsertPayload,
+} from './consultation/consultation.model';
 
 export interface PatientInviteResponse {
   id: number;
@@ -52,6 +58,30 @@ export class NutritionistService {
 
   listPatientAiHistory(patientId: number): Observable<AiHistoryEntry[]> {
     return this.#httpClient.get<AiHistoryEntry[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/ai-history`);
+  }
+
+  listConsultations(patientId: number): Observable<ConsultationListItem[]> {
+    return this.#httpClient.get<ConsultationListItem[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/consultations`);
+  }
+
+  getConsultation(patientId: number, consultationId: number): Observable<Consultation> {
+    return this.#httpClient.get<Consultation>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/consultations/${consultationId}`);
+  }
+
+  createConsultation(patientId: number, payload: ConsultationUpsertPayload): Observable<Consultation> {
+    return this.#httpClient.post<Consultation>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/consultations`, payload);
+  }
+
+  updateConsultation(patientId: number, consultationId: number, payload: ConsultationUpsertPayload): Observable<Consultation> {
+    return this.#httpClient.put<Consultation>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/consultations/${consultationId}`, payload);
+  }
+
+  finalizeConsultation(patientId: number, consultationId: number, payload: ConsultationUpsertPayload): Observable<Consultation> {
+    return this.#httpClient.post<Consultation>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/consultations/${consultationId}/finalize`, payload);
+  }
+
+  getLatestConsultationSummary(patientId: number): Observable<ConsultationSummaryCard> {
+    return this.#httpClient.get<ConsultationSummaryCard>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/consultation-summary`);
   }
 
   searchNutritionistFoods(query: string): Observable<Food[]> {

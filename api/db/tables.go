@@ -10,4 +10,5 @@ const (
 	NutritionistPatient     = "NutritionistPatient"
 	PatientInvite           = "PatientInvite"
 	NutritionistPatientFood = "NutritionistPatientFood"
+	Consultation            = "Consultation"
 )

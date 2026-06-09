@@ -1,0 +1,29 @@
+<mat-card class="summary-card" appearance="outlined">
+  <div class="summary-header">
+    <div class="summary-title">
+      <mat-icon class="summary-icon">summarize</mat-icon>
+      <div class="summary-title-text">
+        <span class="summary-label">Resumo geral</span>
+        @if (summary()?.consultationDate; as date) {
+          <span class="summary-sub">Última consulta · {{ date | date: 'dd/MM/yyyy' }}</span>
+        }
+      </div>
+    </div>
+    <button
+      mat-stroked-button
+      [routerLink]="['/nutritionist/patients', patientId(), 'consultations']">
+      <mat-icon>history</mat-icon>
+      Histórico de consultas
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="summary-loading">
+      <mat-spinner strokeWidth="4" diameter="28"></mat-spinner>
+    </div>
+  } @else if (summary()?.summary) {
+    <p class="summary-text">{{ summary()!.summary }}</p>
+  } @else {
+    <p class="summary-empty">Nenhuma consulta finalizada ainda. Registre uma consulta para gerar o resumo.</p>
+  }
+</mat-card>

@@ -41,7 +41,7 @@
                   <span class="request-label">Candidatos avaliados:</span>
                   <mat-chip-set>
                     @for (food of asSuggestion(entry).foods; track food) {
-                      <mat-chip disabled>{{ food }}</mat-chip>
+                      <mat-chip>{{ food }}</mat-chip>
                     }
                   </mat-chip-set>
                 }

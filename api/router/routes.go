@@ -45,6 +45,13 @@ func initializeRoutes(router *gin.Engine) {
 		r.PUT("/nutritionist/patients/:id/foods/:foodId", middleware.RequireNutritionistAuth, handler.UpdatePatientFoodHandler)
 		r.DELETE("/nutritionist/patients/:id/foods/:foodId", middleware.RequireNutritionistAuth, handler.DeletePatientFoodHandler)
 		r.GET("/nutritionist/foods/search", middleware.RequireNutritionistAuth, handler.SearchNutritionistFoodsHandler)
+		//Nutritionist Patient Consultations
+		r.GET("/nutritionist/patients/:id/consultations", middleware.RequireNutritionistAuth, handler.ListPatientConsultationsHandler)
+		r.POST("/nutritionist/patients/:id/consultations", middleware.RequireNutritionistAuth, handler.CreateConsultationHandler)
+		r.GET("/nutritionist/patients/:id/consultations/:consultationId", middleware.RequireNutritionistAuth, handler.GetConsultationHandler)
+		r.PUT("/nutritionist/patients/:id/consultations/:consultationId", middleware.RequireNutritionistAuth, handler.UpdateConsultationHandler)
+		r.POST("/nutritionist/patients/:id/consultations/:consultationId/finalize", middleware.RequireNutritionistAuth, handler.FinalizeConsultationHandler)
+		r.GET("/nutritionist/patients/:id/consultation-summary", middleware.RequireNutritionistAuth, handler.GetLatestConsultationSummaryHandler)
 		//Patient Invites
 		r.GET("/user/invites", middleware.RequireAuth, handler.GetPendingInvitesHandler)
 		r.PUT("/user/invites/:id", middleware.RequireAuth, handler.RespondInviteHandler)

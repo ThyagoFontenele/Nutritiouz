@@ -9,6 +9,7 @@ import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutr
 import { PersonalDataCardComponent } from '../../shared/personal-data-card/personal-data-card.component';
 import { PatientFoodsTabComponent } from './patient-foods-tab/patient-foods-tab.component';
 import { AiHistoryTabComponent } from './ai-history-tab/ai-history-tab.component';
+import { ConsultationSummaryCardComponent } from '../consultation/consultation-summary-card/consultation-summary-card.component';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { User } from '../../user/user';
 
@@ -24,6 +25,7 @@ import { User } from '../../user/user';
     PersonalDataCardComponent,
     PatientFoodsTabComponent,
     AiHistoryTabComponent,
+    ConsultationSummaryCardComponent,
   ],
 })
 export class PatientDetailComponent implements OnInit {

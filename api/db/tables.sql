@@ -111,3 +111,24 @@ CREATE TABLE nutritiouz.NutritionistPatientFood (
     INDEX idx_npf_patient (patient_id),
     INDEX idx_npf_food (food_id)
 );
+
+CREATE TABLE nutritiouz.Consultation (
+    id                int            NOT NULL AUTO_INCREMENT,
+    nutritionist_id   int            NOT NULL,
+    patient_id        int            NOT NULL,
+    status            tinyint        NOT NULL DEFAULT 1,
+    title             nvarchar(256)  NOT NULL,
+    notes             text           NULL,
+    observations      text           NULL,
+    next_steps        text           NULL,
+    weight            int            NOT NULL DEFAULT 0,
+    measurements      nvarchar(999)  NULL,
+    ai_summary        text           NULL,
+    consultation_date datetime       NOT NULL,
+    created_at        datetime       NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE,
+    FOREIGN KEY (patient_id) REFERENCES User(id) ON DELETE CASCADE,
+    INDEX idx_consultation_patient (patient_id),
+    INDEX idx_consultation_latest (nutritionist_id, patient_id, status, consultation_date)
+);

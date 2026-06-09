@@ -1,0 +1,124 @@
+<app-nutritiouz-toolbar
+  [backButton]="true"
+  title="Consulta"></app-nutritiouz-toolbar>
+
+@if (loading()) {
+  <div class="loading-spinner">
+    <mat-spinner strokeWidth="8" diameter="64"></mat-spinner>
+  </div>
+} @else {
+  <div class="consultation-detail-view">
+    @if (isFinished()) {
+      <!-- Read-only finished consultation -->
+      <div class="detail-header">
+        <h2>{{ consultation()!.title }}</h2>
+        <span class="status-chip finished">Finalizada</span>
+      </div>
+      <span class="detail-date">{{ consultation()!.consultationDate | date: 'dd/MM/yyyy' }}</span>
+
+      <mat-card class="ai-summary-card" appearance="outlined">
+        <div class="ai-summary-header">
+          <mat-icon>auto_awesome</mat-icon>
+          <span>Resumo de IA</span>
+        </div>
+        @if (consultation()!.aiSummary) {
+          <p class="ai-summary-text">{{ consultation()!.aiSummary }}</p>
+        } @else {
+          <p class="ai-summary-empty">O resumo de IA não pôde ser gerado para esta consulta.</p>
+        }
+      </mat-card>
+
+      <div class="read-field">
+        <span class="field-label">Anotações da consulta</span>
+        <p class="field-value">{{ consultation()!.notes || '—' }}</p>
+      </div>
+      <div class="read-field">
+        <span class="field-label">Observações importantes</span>
+        <p class="field-value">{{ consultation()!.observations || '—' }}</p>
+      </div>
+      <div class="read-field">
+        <span class="field-label">Próximos passos / metas</span>
+        <p class="field-value">{{ consultation()!.nextSteps || '—' }}</p>
+      </div>
+      <div class="read-grid">
+        <div class="read-field">
+          <span class="field-label">Peso (kg)</span>
+          <p class="field-value">{{ consultation()!.weight || '—' }}</p>
+        </div>
+        <div class="read-field">
+          <span class="field-label">Medidas</span>
+          <p class="field-value">{{ consultation()!.measurements || '—' }}</p>
+        </div>
+      </div>
+    } @else {
+      <!-- Editable in-progress / new consultation -->
+      <form [formGroup]="form" class="consultation-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Título</mat-label>
+          <input matInput formControlName="title" placeholder="Ex: Retorno mensal" />
+          @if (form.controls.title.hasError('required')) {
+            <mat-error>Título é obrigatório</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Data do atendimento</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="consultationDate" />
+          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Anotações da consulta</mat-label>
+          <textarea matInput formControlName="notes" rows="6" placeholder="Anotações durante o atendimento..."></textarea>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Observações importantes</mat-label>
+          <textarea matInput formControlName="observations" rows="3"></textarea>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Próximos passos / metas</mat-label>
+          <textarea matInput formControlName="nextSteps" rows="3"></textarea>
+        </mat-form-field>
+
+        <div class="form-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Peso (kg)</mat-label>
+            <input matInput type="number" formControlName="weight" min="0" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Medidas</mat-label>
+            <input matInput formControlName="measurements" placeholder="Ex: cintura 80cm" />
+          </mat-form-field>
+        </div>
+
+        <div class="form-actions">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="saving() || finalizing()"
+            (click)="save()">
+            <mat-icon>save</mat-icon>
+            {{ isNew() ? 'Criar consulta' : 'Salvar' }}
+          </button>
+          @if (!isNew()) {
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="saving() || finalizing()"
+              (click)="finalize()">
+              <mat-icon>check_circle</mat-icon>
+              Finalizar
+            </button>
+          }
+        </div>
+        @if (finalizing()) {
+          <p class="finalizing-hint">Gerando resumo de IA...</p>
+        }
+      </form>
+    }
+  </div>
+}
