@@ -54,7 +54,7 @@ FORMATO DE ENTRADA (contexto):
     "gender": "string",
     "activity_level": "string",
     "goal": "string",
-    "daily_calorie_target": number,
+    "daily_calories_burned": number,
     "allergies": "string",
     "restrictions": "string",
     "country": "string"
@@ -149,7 +149,7 @@ FORMATO DE ENTRADA (contexto):
     "gender": "string",
     "activity_level": "string",
     "goal": "string",
-    "daily_calorie_target": number,
+    "daily_calories_burned": number,
     "allergies": "string",
     "country": "string"
   },
@@ -209,7 +209,7 @@ FORMATO DE ENTRADA (contexto):
     "gender": "string",
     "activity_level": "string",
     "goal": "string",
-    "daily_calorie_target": number,
+    "daily_calories_burned": number,
     "allergies": "string",
     "country": "string"
   },

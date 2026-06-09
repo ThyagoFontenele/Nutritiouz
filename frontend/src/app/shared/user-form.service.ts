@@ -31,7 +31,6 @@ export class UserFormService {
     return new FormGroup<UserPreferencesFormControls>({
       activityLevel: new FormControl<UserActivityLevel | null>(user?.activityLevel ?? null, Validators.required),
       goal: new FormControl<UserGoal | null>(user?.goal ?? null, Validators.required),
-      caloriesTarget: new FormControl<number | null>(user?.caloriesTarget ?? null),
       caloriesBurned: new FormControl<number | null>(user?.caloriesBurned ?? null),
       dietType: new FormControl<UserDietType | null>(user?.dietType ?? null, Validators.required),
       allergies: new FormControl<string | null>(user?.allergies ?? null),
@@ -56,25 +55,18 @@ export class UserFormService {
       const birthDate = infoForm.controls.birthDate.value;
       const gender = infoForm.controls.gender.value;
       const activityLevel = preferencesForm.controls.activityLevel.value;
-      const goal = preferencesForm.controls.goal.value;
 
-      if (!height || !weight || !birthDate || !gender || !activityLevel || !goal) return;
+      if (!height || !weight || !birthDate || !gender || !activityLevel) return;
 
       const age = this.#calculator.calculateAge(new Date(birthDate));
       const calories = this.#calculator.calculateDailyCalories({ weight, height, age, gender, activityLevel });
 
-      let caloriesTarget = calories;
-      if (goal === UserGoal.LoseWeight) caloriesTarget -= 500;
-      else if (goal === UserGoal.GainWeight) caloriesTarget += 500;
-
       preferencesForm.controls.caloriesBurned.setValue(calories, { emitEvent: false });
-      preferencesForm.controls.caloriesTarget.setValue(caloriesTarget, { emitEvent: false });
     };
 
     merge(
       infoForm.valueChanges,
       preferencesForm.controls.activityLevel.valueChanges,
-      preferencesForm.controls.goal.valueChanges,
     )
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(calculate);

@@ -17,7 +17,7 @@ import { UserMealStore } from '../../shared/user-meal.store';
 import { AppContext } from '../../app-context';
 import { DatapickerChipComponent } from '../../shared/datapicker-chip/datapicker-chip.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MealType } from '../../shared/meal-type';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
@@ -54,6 +54,7 @@ import { FoodCalorieSwapDialogComponent, FoodCalorieSwapDialogResult } from '../
     ThemeToggleComponent,
     FoodCardComponent,
     NutrientItemComponent,
+    RouterLink,
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',
@@ -69,7 +70,7 @@ export class UserDayComponent implements OnInit {
   readonly #userMealService = inject(UserMealService);
   readonly #aiService = inject(AiService);
 
-  dailyTarget = this.#app.user!.caloriesTarget;
+  dailyBurned = this.#app.user!.caloriesBurned ?? 0;
   readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
 
   readonly isEditableDate = computed(() => {

@@ -22,6 +22,21 @@ type ListMealsRequest struct {
 	Day string `form:"day"` // format: 2024-01-15
 }
 
+type ListMealRangeRequest struct {
+	From string `form:"from"` // format: 2024-01-15
+	To   string `form:"to"`   // format: 2024-01-15
+}
+
+type DayTotalsResponse struct {
+	Day      string `json:"day"`
+	Calories int    `json:"calories"`
+	Protein  int    `json:"protein"`
+	Carbs    int    `json:"carbs"`
+	Fats     int    `json:"fats"`
+}
+
+const mealRangeMaxDays = 366
+
 func RemoveFoodFromMealHandler(ctx *gin.Context) {
 	mealID := ctx.Query("mealId")
 	foodID := ctx.Query("foodId")
@@ -149,6 +164,85 @@ func ListMealsHandler(ctx *gin.Context) {
 		}
 
 		responses[i].Foods = foods
+	}
+
+	sendSuccess(ctx, responses)
+}
+
+func ListMealRangeHandler(ctx *gin.Context) {
+	var request ListMealRangeRequest
+	if err := ctx.ShouldBindQuery(&request); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid query parameters")
+		return
+	}
+
+	if request.From == "" || request.To == "" {
+		sendError(ctx, http.StatusBadRequest, "from and to are required")
+		return
+	}
+
+	from, err := time.Parse("2006-01-02", request.From)
+	if err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid from format, use YYYY-MM-DD")
+		return
+	}
+
+	to, err := time.Parse("2006-01-02", request.To)
+	if err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid to format, use YYYY-MM-DD")
+		return
+	}
+
+	if to.Before(from) {
+		sendError(ctx, http.StatusBadRequest, "to must be on or after from")
+		return
+	}
+
+	if int(to.Sub(from).Hours()/24) >= mealRangeMaxDays {
+		sendError(ctx, http.StatusBadRequest, "range too large")
+		return
+	}
+
+	authedUser := GetAuthedUser(ctx)
+
+	type rangeRow struct {
+		Day      time.Time
+		Calories int
+		Protein  int
+		Carbs    int
+		Fats     int
+	}
+
+	var rows []rangeRow
+	query := `
+		SELECT
+			udm.day                            AS day,
+			COALESCE(SUM(uf.calories * mf.quantity), 0) AS calories,
+			COALESCE(SUM(uf.protein  * mf.quantity), 0) AS protein,
+			COALESCE(SUM(uf.carbs    * mf.quantity), 0) AS carbs,
+			COALESCE(SUM(uf.fats     * mf.quantity), 0) AS fats
+		FROM ` + tables.UserDayMeal + ` udm
+		LEFT JOIN ` + tables.MealFood + ` mf ON mf.meal_id = udm.id
+		LEFT JOIN ` + tables.UserFood + ` uf ON uf.id      = mf.food_id
+		WHERE udm.user_id = ? AND udm.day BETWEEN ? AND ?
+		GROUP BY udm.day
+		ORDER BY udm.day ASC`
+
+	if err := db.Raw(query, authedUser.ID, from.Format("2006-01-02"), to.Format("2006-01-02")).Scan(&rows).Error; err != nil {
+		logger.Errorf("error retrieving meal range: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error retrieving meal range")
+		return
+	}
+
+	responses := make([]DayTotalsResponse, len(rows))
+	for i, row := range rows {
+		responses[i] = DayTotalsResponse{
+			Day:      row.Day.Format("2006-01-02"),
+			Calories: row.Calories,
+			Protein:  row.Protein,
+			Carbs:    row.Carbs,
+			Fats:     row.Fats,
+		}
 	}
 
 	sendSuccess(ctx, responses)

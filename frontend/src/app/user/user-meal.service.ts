@@ -7,6 +7,7 @@ import { UserMeal } from './user-meal';
 import { MealType } from '../shared/meal-type';
 import { Food } from '../shared/food';
 import { UserMealFood } from '../shared/user-meal-food';
+import { DayTotals } from './user-dashboard/day-totals';
 
 @Injectable({
   providedIn: 'root',
@@ -17,6 +18,11 @@ export class UserMealService {
   list(date?: string): Observable<UserMeal[]> {
     return this.#httpClient.get<UserMeal[]>(`${environment.apiBaseUrl}/meal`,
       { params: new HttpParams({ fromObject: date ? { day: date } : {} }) });
+  }
+
+  getRange(from: string, to: string): Observable<DayTotals[]> {
+    return this.#httpClient.get<DayTotals[]>(`${environment.apiBaseUrl}/meal/range`,
+      { params: new HttpParams({ fromObject: { from, to } }) });
   }
 
   saveFood(mealFood: UserMealFood): Observable<UserMealFood> {

@@ -28,7 +28,6 @@ export interface User {
   password?: string;
   height?: number;
   weight?: number;
-  caloriesTarget: number;
   caloriesBurned?: number;
   allergies?: string;
   gender?: UserGenderType;

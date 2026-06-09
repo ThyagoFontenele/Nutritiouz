@@ -30,7 +30,7 @@ func GetPatientHandler(ctx *gin.Context) {
 
 	var patient schemas.UserResponse
 	if err := db.Table(tables.User).
-		Select("id, name, email, height, weight, gender, diet_type, activity_level, goal, calories_target, allergies, country, birth_date, created_at").
+		Select("id, name, email, height, weight, gender, diet_type, activity_level, goal, calories_burned, allergies, country, birth_date, created_at").
 		Where("id = ?", patientID).
 		First(&patient).Error; err != nil {
 		sendError(ctx, http.StatusNotFound, "patient not found")
