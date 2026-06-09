@@ -29,7 +29,8 @@ a {
 
 mat-card {
   padding: 16px;
-  width: var(--width-md);
+  width: min(var(--width-md), 100%);
+  box-sizing: border-box;
 }
 
 .form {
