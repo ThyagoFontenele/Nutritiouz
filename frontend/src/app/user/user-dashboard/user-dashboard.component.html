@@ -1,4 +1,4 @@
-<app-nutritiouz-toolbar></app-nutritiouz-toolbar>
+<app-nutritiouz-toolbar [backButton]="true" title="Dashboard"></app-nutritiouz-toolbar>
 
 <main class="dashboard">
   <header class="dashboard-header">
@@ -88,15 +88,17 @@
       </mat-card>
     </section>
 
-    <mat-card class="chart-card">
-      <div class="chart-wrapper">
-        <canvas
-          baseChart
-          [data]="chartData()"
-          [options]="chartOptions()"
-          type="bar">
-        </canvas>
-      </div>
-    </mat-card>
+    @if (showChart()) {
+      <mat-card class="chart-card">
+        <div class="chart-wrapper">
+          <canvas
+            baseChart
+            [data]="chartData()"
+            [options]="chartOptions()"
+            type="bar">
+          </canvas>
+        </div>
+      </mat-card>
+    }
   }
 </main>

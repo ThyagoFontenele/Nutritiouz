@@ -1,5 +1,7 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -37,12 +39,23 @@ export class UserDashboardComponent implements OnInit {
   readonly #app = inject(AppContext);
   readonly #userMealService = inject(UserMealService);
   readonly #snackbar = inject(SnackbarService);
+  readonly #breakpointObserver = inject(BreakpointObserver);
 
   readonly dailyGoal = this.#app.user?.caloriesBurned ?? 0;
 
   readonly preset = signal<RangePreset>(7);
   readonly loading = signal(false);
   readonly daysRaw = signal<DayTotals[]>([]);
+
+  /** Only render the chart on wider screens — keeps Chart.js out of the DOM below 800px. */
+  readonly showChart = signal(false);
+
+  constructor() {
+    this.#breakpointObserver
+      .observe('(min-width: 800px)')
+      .pipe(takeUntilDestroyed())
+      .subscribe(state => this.showChart.set(state.matches));
+  }
 
   readonly days = computed<DayTotals[]>(() => {
     const raw = new Map(this.daysRaw().map(d => [d.day, d]));
