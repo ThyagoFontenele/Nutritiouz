@@ -72,16 +72,11 @@ func CreateUserHandler(ctx *gin.Context) {
 }
 
 func DeleteUserHandler(ctx *gin.Context) {
-	id := ctx.Query("id")
-
-	if id == "" {
-		sendError(ctx, http.StatusBadRequest, "id is required")
-		return
-	}
+	authedUser := GetAuthedUser(ctx)
 
 	user := schemas.User{}
 
-	if err := db.Table(tables.User).First(&user, id).Error; err != nil {
+	if err := db.Table(tables.User).First(&user, authedUser.ID).Error; err != nil {
 		sendError(ctx, http.StatusNotFound, "user not found")
 		return
 	}
@@ -105,14 +100,11 @@ func UpdateUserHandler(ctx *gin.Context) {
 		return
 	}
 
-	if request.ID <= 0 {
-		sendError(ctx, http.StatusBadRequest, "id is required")
-		return
-	}
+	authedUser := GetAuthedUser(ctx)
 
 	persistedUser := schemas.User{}
 
-	if err := db.Table(tables.User).First(&persistedUser, request.ID).Error; err != nil {
+	if err := db.Table(tables.User).First(&persistedUser, authedUser.ID).Error; err != nil {
 		sendError(ctx, http.StatusNotFound, "user not found")
 		return
 	}
