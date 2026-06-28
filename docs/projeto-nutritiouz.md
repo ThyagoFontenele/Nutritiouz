@@ -1,0 +1,245 @@
+# Nutritiouz — Documento de Referência do Projeto (TCC)
+
+> Documento consolidado que reúne a parte conceitual do TCC (originada dos arquivos `.md`
+> em `docs/`) e a liga à implementação real do código. Serve como **fonte de verdade do
+> domínio** para escrever a monografia e para entender como o sistema funciona.
+>
+> Fontes primárias: [`Objetivo.md`](Objetivo.md),
+> [`Pesquisa de mercado de Apps para nutricionistas.md`](Pesquisa%20de%20mercado%20de%20Apps%20para%20nutricionistas.md),
+> [`TCC - App Nutricional - Notes.md`](TCC%20-%20App%20Nutricional%20-%20Notes.md).
+> Documentação técnica: [`backend-architecture.md`](backend-architecture.md),
+> [`guidelines-frontend.md`](guidelines-frontend.md),
+> [`guidelines-database.md`](guidelines-database.md).
+
+---
+
+## 1. Visão geral
+
+**Título do trabalho:** *Desenvolvimento de um Aplicativo Inteligente para Apoio Nutricional
+com Sugestões de Substituições Calóricas feitas por IA e Acompanhamento de Progresso Corporal.*
+
+**Tema:** Aplicativo de acompanhamento nutricional com sugestões de substituição equivalentes
+por IA e monitoramento de progresso.
+
+**Objetivo:** ajudar o usuário a manter o equilíbrio calórico da dieta com sugestões de
+substituições alimentares, cálculo automático do consumo diário e acompanhamento de progresso
+focado em **manter, ganhar ou perder peso** — e, ao mesmo tempo, oferecer ao **nutricionista**
+ferramentas que otimizam o acompanhamento remoto dos pacientes.
+
+**Diferencial central:** integração simultânea de **nutricionista + Inteligência Artificial**
+numa só plataforma. É o que separa o Nutritiouz dos apps de contagem calórica tradicionais.
+
+> **Natureza do trabalho:** o sistema desenvolvido em **Go + Angular é um MVP** (protótipo
+> funcional) usado para **apresentar/demonstrar** o projeto. O **TCC será escrito em formato de
+> artigo** (não monografia longa) — texto enxuto e objetivo, com a estrutura típica de artigo
+> acadêmico.
+
+O sistema tem **dois públicos com trilhas de uso separadas**:
+
+- **Usuário/paciente** — registra refeições, recebe ajuda da IA (substituições, sugestões,
+  equivalência calórica) e acompanha sua evolução. Plataforma-alvo: mobile (Android/iOS) com
+  suporte web.
+- **Nutricionista** — convida pacientes, prescreve alimentos, registra consultas e recebe
+  resumos gerados por IA. Plataforma-alvo: **web**.
+
+---
+
+## 2. Problema e justificativa
+
+A crescente preocupação com saúde e alimentação impulsionou diversas tecnologias de
+acompanhamento nutricional. Porém, os aplicativos existentes apresentam limitações recorrentes:
+
+- **Falta de personalização** e dificuldade de uso por parte de usuários leigos.
+- **Ausência de integração com profissionais** (nutricionistas), o que limita a eficácia no
+  acompanhamento contínuo das dietas.
+- **UI/UX deficiente** — interfaces confusas que tornam o uso cansativo, um dos principais
+  pontos fracos dos apps de contagem calórica atuais.
+- **Baixa adesão e baixo vínculo** — consultas com nutricionistas muitas vezes não criam
+  vínculo, o que reduz o engajamento de longo prazo e a fidelização do paciente.
+
+Diante disso, surge a necessidade de uma solução que una **praticidade, personalização e
+suporte profissional**, com interface intuitiva e recursos inteligentes. O uso de IA para
+interpretar registros alimentares e sugerir substituições saudáveis, aliado ao acompanhamento
+remoto por nutricionistas, representa um avanço no suporte à **adesão e manutenção de dietas**.
+
+A proposta atende tanto ao público que tem dificuldade em seguir uma rotina alimentar saudável
+quanto aos nutricionistas que querem acompanhar seus pacientes de forma mais prática.
+
+---
+
+## 3. Pesquisa de mercado (referencial)
+
+Foram analisados aplicativos de mercado voltados a nutricionistas e a contagem calórica. O
+ponto-chave: **nenhum dos apps mais usados por nutricionistas no Brasil combina, de forma
+nativa, integração nutricionista + IA voltada ao paciente** da forma proposta aqui.
+
+| App | Foco | Integração nutri-paciente | Uso de IA |
+|---|---|---|---|
+| **DietBox** | Mais usado por nutricionistas no Brasil; gestão completa | Forte: prescrição, lista de compras, templates, agenda, videoconferência, chat, gráficos, loja integrada, gestão financeira | **Não usa IA** |
+| **WebDiet** | Plataforma para nutricionistas | Prescrição alimentar, solicitação de exames, diário do paciente, Google Agenda, chat WhatsApp | IA **orienta o nutricionista** a partir de exames e anamnese |
+| **Nutrio** | Plataforma para nutricionistas | Prescrição, exames, consultas online, diário do paciente | IA **orienta o nutricionista** na prescrição; lê, interpreta e destaca resultados críticos de exames; resume exames e anamnese |
+| **MyFitnessPal** | Contagem calórica para o usuário final | Sem integração com nutricionista como recurso nativo | Sem sugestões inteligentes de substituição |
+| **Nutritiouz** (proposta) | Usuário + nutricionista | Nativa: convite de paciente, prescrição de alimentos, consultas com resumo por IA, histórico de uso de IA do paciente visível ao nutri | **IA voltada ao paciente** (substituições, sugestões, equivalência calórica, macros) + **resumo de consulta por IA** para o nutri |
+
+**Funcionalidades essenciais ao nutricionista (segundo a pesquisa):** prescrição alimentar,
+acompanhamento, envio/solicitação de exames, anamnese e **resumo da consulta por IA** (a
+consulta é registrada e a IA descreve os pontos mais importantes para a atenção do
+nutricionista).
+
+**Observação relevante da pesquisa:** WebDiet e Nutrio usam IA para orientar o **nutricionista**;
+o Nutritiouz se posiciona usando IA também para apoiar diretamente o **paciente** no dia a dia,
+mantendo o resumo de consulta por IA do lado profissional.
+
+---
+
+## 4. Público-alvo
+
+- Pessoas em acompanhamento nutricional.
+- Atletas e praticantes de academia.
+- Pessoas com dificuldade em seguir dietas restritivas.
+- Nutricionistas que precisam acompanhar pacientes remotamente.
+
+**Modelo de negócio (proposto):** acesso gratuito com AdSense; limites de uso de
+funcionalidades conforme o plano (por exemplo, quantidade de perguntas à IA). O **nutricionista
+não paga** para usar — ao indicar o app aos pacientes, ele contribui com a divulgação e amplia
+a base de usuários. No modelo, o nutricionista usa apenas a versão **web** para prescrever
+dietas e acompanhar pacientes.
+
+---
+
+## 5. Funcionalidades (proposta × implementação)
+
+Tabela de funcionalidades do projeto, com o **status real no código**. Legenda:
+✅ Implementado · 🟡 Parcial · 🔭 Futuro/proposto.
+
+| Categoria | Funcionalidade | Descrição | Status | Onde no código |
+|---|---|---|---|---|
+| Controle Nutricional | Registro alimentar diário (texto) | Usuário digita o que comeu; o app identifica e calcula os macros | ✅ | `POST /meal/food`, `GET /meal`; `UserDayComponent`, `UserMealFormComponent` |
+| Controle Nutricional | Registro alimentar por **voz** | Ditar a refeição e o app interpretar (PLN) | 🔭 | — (proposto) |
+| Controle Nutricional | Cálculo de macros do alimento por IA | Obter calorias/proteínas/carbo/gordura de um alimento e peso | ✅ | `POST /ai/food/macro` (`GetFoodMacroHandler`); `ai.service.fetchNutrients` |
+| Sugestões Inteligentes | **Substituição** de alimento por IA | Buscar 3 alternativas equivalentes para trocar um alimento (com motivo opcional) | ✅ | `POST /ai/food/replace` (`ReplaceFoodHandler`); `food-replace-dialog` |
+| Sugestões Inteligentes | **Sugestão** do melhor alimento por IA | Entre 2–10 candidatos, a IA escolhe o melhor para a meta do usuário | ✅ | `POST /ai/food/suggestion` (`SuggestFoodHandler`); `food-candidates-dialog` |
+| Sugestões Inteligentes | **Equivalência calórica** por IA | Calcular o peso de um alimento-alvo com calorias equivalentes às do alimento de origem | ✅ | `POST /ai/food/swap` (`CalorieEquivHandler`); `food-calorie-swap-dialog` |
+| Sugestões Inteligentes | **Receitas inteligentes** por IA | Receitas baseadas em meta calórica, restrições e preferências | 🔭 | — (proposto) |
+| Análise e Progresso | Gráficos de calorias e progresso | Acompanhamento semanal/mensal com base em registro e pesagens | 🟡 | `GET /meal/range` (`ListMealRangeHandler`); `UserDashboardComponent` (7/30 dias, Chart.js). Composição corporal/pesagens contínuas: parcial |
+| Integração com Nutricionista | Perfil profissional do nutri | Conta específica para lançar dietas e acompanhar pacientes | ✅ | `POST /nutritionist`, login próprio; rotas `/nutritionist/*` |
+| Integração com Nutricionista | Convite de paciente | Nutri convida usuário por e-mail; usuário aceita/recusa | ✅ | `POST /nutritionist/invite`, `GET /user/invites`, `PUT /user/invites/:id` |
+| Integração com Nutricionista | Prescrição de alimentos ao paciente | Nutri cria/edita biblioteca de alimentos do paciente | ✅ | `.../patients/:id/foods` (CRUD); `PatientDetailComponent` aba Foods |
+| Integração com Nutricionista | **Registro de consulta + resumo por IA** | Nutri registra a consulta; ao finalizar, a IA gera um resumo | ✅ | `.../consultations` (CRUD) + `.../finalize`; `ConsultationDetail/HistoryComponent` |
+| Integração com Nutricionista | **Histórico de uso de IA do paciente** | Nutri vê as interações de IA feitas pelo paciente | ✅ | `GET /nutritionist/patients/:id/ai-history`; `AiHistoryTabComponent` |
+| Gamificação | Recompensas e compartilhamento | Recompensas visuais ao bater metas; compartilhar progresso | 🔭 | — (proposto) |
+| Segurança | Reportar sugestão de IA ao nutri/sistema | Usuário reporta uma resposta da IA em que não confia | 🔭 | — (proposto); hoje há disclaimer de IA nos diálogos de resultado |
+
+> **Regra ao escrever o TCC:** ao descrever uma funcionalidade, deixe explícito se ela está
+> **implementada** ou é **proposta/futura**. Não afirme como pronto o que está marcado 🔭/🟡.
+
+---
+
+## 6. Uso de Inteligência Artificial
+
+A IA é fornecida por um cliente OpenAI no backend (camada `api/ai/`), com prompts que sempre
+exigem **saída em JSON** e injetam o **contexto do usuário** (idade calculada da data de
+nascimento, peso, altura, gênero, nível de atividade, meta, alergias/restrições e país) para
+gerar respostas personalizadas e culturalmente compatíveis. Há lógica de *retry* com backoff e
+temperatura baixa (respostas mais determinísticas).
+
+**Operações de IA do lado do paciente** (todas exigem autenticação e são registradas em
+`UserAiHistory`, exceto a consulta de macros):
+
+1. **Macros do alimento** — `POST /ai/food/macro`. Dado nome + peso, retorna
+   calorias/proteínas/carbos/gorduras (base TACO/USDA).
+2. **Substituição** — `POST /ai/food/replace`. Retorna **exatamente 3** substituições com peso
+   equivalente, respeitando alergias e tipo de dieta, mantendo equivalência calórica dentro de
+   tolerância, com explicação. *(salva no histórico — tipo 2)*
+3. **Sugestão** — `POST /ai/food/suggestion`. Entre 2–10 candidatos, escolhe o melhor para a
+   meta do usuário, com justificativa. *(salva no histórico — tipo 1)*
+4. **Equivalência calórica** — `POST /ai/food/swap`. Calcula o peso do alimento-alvo com
+   calorias equivalentes às do alimento de origem. *(salva no histórico — tipo 3)*
+
+**Operação de IA do lado do nutricionista:**
+
+5. **Resumo de consulta** — ao finalizar a consulta
+   (`POST /nutritionist/patients/:id/consultations/:consultationId/finalize`), a IA gera um
+   resumo objetivo (~6 frases) a partir de título, anotações, observações, próximos passos,
+   peso, medidas e data — **encadeando o resumo da consulta anterior** para descrever a
+   evolução do paciente (mudança de peso, adesão). O resultado é gravado em `Consultation.AISummary`.
+
+**Processamento de linguagem natural (proposto):** a ideia de o usuário falar “comi arroz,
+frango e salada no almoço” e o app interpretar e buscar os alimentos é parte da proposta de IA
+do TCC (registro por voz/PLN — ver tabela, status 🔭).
+
+**Confiabilidade:** os diálogos de resultado da IA exibem um *disclaimer* sobre a precisão das
+respostas; o histórico de uso de IA fica disponível ao nutricionista para revisão.
+
+---
+
+## 7. Arquitetura técnica (resumo)
+
+Monorepo com dois runtimes independentes (ver detalhes nos docs técnicos):
+
+- **Frontend** — Angular 21 (componentes *standalone*, sem NgModules), Angular Material +
+  Tailwind, locale `pt-BR`. Estado global em `app-context.ts` (sessão) e `user-meal.store.ts`
+  (refeições do dia, com totais via *signals*). Detalhes: [`guidelines-frontend.md`](guidelines-frontend.md).
+- **Backend** — Go 1.23 com Gin + GORM + MySQL; camada `ai/` para OpenAI. Rotas sob `/api`.
+  Detalhes: [`backend-architecture.md`](backend-architecture.md).
+- **Banco** — MySQL 8 (via `docker-compose`). Detalhes e diagrama ER:
+  [`guidelines-database.md`](guidelines-database.md).
+
+**Autenticação e papéis:** JWT armazenado em **cookie HttpOnly** (`Authorization`). Dois papéis
+distintos (`user` / `nutritionist`) com middlewares e árvores de rotas separadas. O frontend
+envia o cookie automaticamente (`withCredentials`), sem header `Authorization`. Guards no
+Angular separam as áreas de usuário e de nutricionista.
+
+---
+
+## 8. Modelo de dados (entidades principais)
+
+Resumo das entidades GORM / tabelas MySQL. Esquema completo: [`guidelines-database.md`](guidelines-database.md).
+
+| Entidade | Papel |
+|---|---|
+| **User** | Usuário/paciente: dados, métricas (peso, altura, gênero, data de nascimento), nível de atividade, meta (perder/manter/ganhar), tipo de dieta, alergias, calorias gastas |
+| **Nutritionist** | Nutricionista: dados, e-mail e CRN (registro profissional) únicos |
+| **NutritionistPatient** | Tabela-ponte do vínculo nutricionista ↔ paciente |
+| **PatientInvite** | Convite por e-mail (Pendente/Aceito/Recusado) que origina o vínculo |
+| **UserFood** | Alimento (nome, peso, macros); `CreatedBy` distingue criado pelo usuário ou pelo nutri |
+| **UserDayMeal** + **MealFood** | Refeição de um dia (café/almoço/lanche/janta) e seus alimentos com quantidade |
+| **NutritionistPatientFood** | Alimentos prescritos pelo nutricionista a um paciente |
+| **Consultation** | Consulta: título, anotações, observações, próximos passos, peso, medidas, **AISummary**, status (Em andamento/Finalizada), data |
+| **UserAiHistory** | Registro de cada interação de IA do paciente: tipo, input, contexto do usuário e output (JSON) |
+
+---
+
+## 9. Mapa Conceito → Seção do artigo
+
+> O TCC será escrito em **formato de artigo** e o sistema Go + Angular é o **MVP** que o
+> demonstra. A estrutura abaixo segue as seções típicas de um artigo acadêmico (texto enxuto),
+> não capítulos de monografia.
+
+| Seção do artigo | Conteúdo / onde buscar |
+|---|---|
+| **Resumo / Abstract** | Síntese de seções 1–2 (problema, objetivo, diferencial) + principais resultados do MVP |
+| **Introdução** | Seções 1 e 2 (visão geral, problema, justificativa, objetivo, diferencial) + `Objetivo.md` |
+| **Referencial teórico / Trabalhos relacionados** | Seção 3 (DietBox, WebDiet, Nutrio, MyFitnessPal) + conceitos de adesão a dietas, IA/PLN (seção 6) + `Pesquisa de mercado...md` |
+| **Materiais e métodos** | Seção 7 (arquitetura do MVP) + docs técnicos (`backend-architecture.md`, `guidelines-frontend.md`, `guidelines-database.md`); descrever que se trata de um protótipo funcional (MVP) |
+| **Resultados e discussão** | Seções 5, 6, 8 — funcionalidades implementadas no MVP, fluxo de IA e modelo de dados; capturas de tela do app como evidência |
+| **Considerações finais / Trabalhos futuros** | Seção 10 |
+
+> Em artigo, os "objetivos específicos" e a "pesquisa de mercado" costumam ser parágrafos
+> dentro de Introdução e Referencial — não seções próprias. Mantenha o texto conciso.
+
+---
+
+## 10. Trabalhos futuros
+
+Itens previstos como expansão (do `Objetivo.md` e dos status 🔭/🟡 da seção 5):
+
+- Registro alimentar por **voz** e interpretação por **PLN**.
+- **Receitas inteligentes** geradas por IA (meta calórica + restrições + preferências).
+- **Gamificação**: recompensas visuais por metas e compartilhamento em redes sociais.
+- **Reportar** sugestões de IA ao nutricionista ou ao sistema.
+- **Interpretação automática de exames laboratoriais** e **destaque de resultados críticos**.
+- **Consultas remotas** integradas à plataforma.
+- **Pagamento direto** pelos serviços do nutricionista.
+- Acompanhamento de **composição corporal** com pesagens contínuas (hoje parcial).
+- App **mobile nativo** (Android/iOS) para o usuário (hoje SPA web/responsiva).
