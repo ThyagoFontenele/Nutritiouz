@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/ThyagoFontenele/Nutritiouz/config"
@@ -18,6 +19,18 @@ func Retry(ctx context.Context, attempts int, fn func() (string, error)) (string
 			return result, nil
 		}
 		logger.Error(err)
+
+		// Erros definitivos da API (400/401/403/404...) não passam ao retentar.
+		var apiErr *APIError
+		if errors.As(err, &apiErr) && !apiErr.Retryable() {
+			return "", err
+		}
+
+		// Sem espera após a última tentativa.
+		if i == attempts-1 {
+			break
+		}
+
 		select {
 		case <-ctx.Done():
 			return "", ctx.Err()
