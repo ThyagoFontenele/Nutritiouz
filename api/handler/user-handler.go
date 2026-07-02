@@ -15,7 +15,10 @@ import (
 func CreateUserHandler(ctx *gin.Context) {
 	request := validators.SaveUserRequest{}
 
-	ctx.BindJSON(&request)
+	if err := ctx.ShouldBindJSON(&request); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid payload")
+		return
+	}
 
 	if err := request.Validate(); err != nil {
 		logger.Errorf("validation error: %v", err.Error())
@@ -92,7 +95,10 @@ func DeleteUserHandler(ctx *gin.Context) {
 func UpdateUserHandler(ctx *gin.Context) {
 	request := validators.UpdateUserRequest{}
 
-	ctx.BindJSON(&request)
+	if err := ctx.ShouldBindJSON(&request); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid payload")
+		return
+	}
 
 	if err := request.Validate(); err != nil {
 		logger.Errorf("validation error: %v", err.Error())

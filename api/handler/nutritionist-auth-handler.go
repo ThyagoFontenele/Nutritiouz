@@ -7,6 +7,7 @@ import (
 
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
+	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -15,17 +16,20 @@ import (
 func NutritionistLoginHandler(ctx *gin.Context) {
 	login := schemas.Login{}
 
-	ctx.BindJSON(&login)
+	if err := ctx.ShouldBindJSON(&login); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid payload")
+		return
+	}
 
 	var nutritionist schemas.Nutritionist
 
 	if err := db.Table(tables.Nutritionist).First(&nutritionist, "email = ?", login.Email).Error; err != nil {
-		sendError(ctx, http.StatusNotFound, "nutritionist not found")
+		sendError(ctx, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(nutritionist.Password), []byte(login.Password)); err != nil {
-		sendError(ctx, http.StatusUnauthorized, "invalid password")
+		sendError(ctx, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
 
@@ -33,7 +37,7 @@ func NutritionistLoginHandler(ctx *gin.Context) {
 		jwt.MapClaims{
 			"sub":  nutritionist.ID,
 			"role": "nutritionist",
-			"exp":  time.Now().Add(time.Hour * 24).Unix(),
+			"exp":  services.GetCurrentTime().Add(time.Hour * 24).Unix(),
 		})
 
 	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
@@ -44,8 +48,9 @@ func NutritionistLoginHandler(ctx *gin.Context) {
 		return
 	}
 
+	// maxAge alinhado ao exp do token (24h)
 	ctx.SetSameSite(http.SameSiteLaxMode)
-	ctx.SetCookie("Authorization", tokenString, 3600*3600, "/", "", true, true)
+	ctx.SetCookie("Authorization", tokenString, 3600*24, "/", "", true, true)
 
 	sendSuccess(ctx, nutritionist.ToResponse())
 }
