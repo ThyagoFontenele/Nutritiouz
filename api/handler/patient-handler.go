@@ -19,7 +19,7 @@ func GetAuthedNutritionist(ctx *gin.Context) schemas.NutritionistResponse {
 func ListPatientsHandler(ctx *gin.Context) {
 	nutritionist := GetAuthedNutritionist(ctx)
 
-	var patients []schemas.UserResponse
+	var patients = make([]schemas.UserResponse, 0)
 
 	err := db.Table(tables.NutritionistPatient+" np").
 		Select("u.id, u.name, u.email, u.height, u.weight, u.gender, u.diet_type, u.activity_level, u.goal, u.calories_burned, u.allergies, u.country, u.birth_date, u.created_at").

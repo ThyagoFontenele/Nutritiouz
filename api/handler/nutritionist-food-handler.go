@@ -58,7 +58,7 @@ func ListPatientFoodsHandler(ctx *gin.Context) {
 		return
 	}
 
-	var foods []schemas.FoodDTO
+	var foods = make([]schemas.FoodDTO, 0)
 	if err := db.Table(tables.NutritionistPatientFood+" npf").
 		Select("uf.id, uf.name, uf.weight, uf.calories, uf.protein, uf.carbs, uf.fats").
 		Joins("JOIN "+tables.UserFood+" uf ON uf.id = npf.food_id").
