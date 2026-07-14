@@ -38,13 +38,13 @@ func (r *UpdateUserRequest) Validate() error {
 	if r.BirthDate == "" {
 		return errParamIsRequired("birthDate", "1999-01-31")
 	}
-	if r.Gender < 1 || r.Gender > 3 {
+	if r.Gender < 1 || r.Gender > 2 {
 		return errParamIsRequired("gender", "int, gender must be 1 (male) or 2 (female)")
 	}
 	if r.CaloriesBurned <= 0 {
 		return errParamIsRequired("caloriesBurned", "required and must be greater than 0")
 	}
-	if r.ActivityLevel < 1 || r.ActivityLevel > 5 {
+	if r.ActivityLevel < 1 || r.ActivityLevel > 3 {
 		return errParamIsRequired("activityLevel", "int, activityLevel must be between 1 and 3")
 	}
 	if r.DietType < 1 || r.DietType > 4 {

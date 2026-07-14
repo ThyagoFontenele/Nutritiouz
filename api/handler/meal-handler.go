@@ -78,14 +78,19 @@ func RemoveFoodFromMealHandler(ctx *gin.Context) {
 		return
 	}
 
-	// Verificar se o food está em outras refeições
-	var count int64
-	if err := db.Table(tables.MealFood).Where("food_id = ?", foodID).Count(&count).Error; err != nil {
+	// Só apagar o UserFood se ele não estiver em nenhuma outra refeição nem
+	// vinculado a um paciente por um nutricionista (evita deletar alimento
+	// prescrito e deixar a bridge NutritionistPatientFood órfã).
+	var mealFoodCount int64
+	if err := db.Table(tables.MealFood).Where("food_id = ?", foodID).Count(&mealFoodCount).Error; err != nil {
 		logger.Errorf("error counting food usage: %v", err.Error())
-	} else if count == 0 {
-		// Se não está em nenhuma outra refeição, deletar o food
-		if err := db.Table(tables.UserFood).Where("id = ?", foodID).Delete(&schemas.UserFood{}).Error; err != nil {
-			logger.Errorf("error deleting unused food: %v", err.Error())
+	} else if mealFoodCount == 0 {
+		var patientFoodCount int64
+		db.Table(tables.NutritionistPatientFood).Where("food_id = ?", foodID).Count(&patientFoodCount)
+		if patientFoodCount == 0 {
+			if err := db.Table(tables.UserFood).Where("id = ?", foodID).Delete(&schemas.UserFood{}).Error; err != nil {
+				logger.Errorf("error deleting unused food: %v", err.Error())
+			}
 		}
 	}
 
@@ -248,43 +253,10 @@ func ListMealRangeHandler(ctx *gin.Context) {
 	sendSuccess(ctx, responses)
 }
 
-func DeleteMealHandler(ctx *gin.Context) {
-	mealID := ctx.Query("id")
-
-	if mealID == "" {
-		sendError(ctx, http.StatusBadRequest, "id is required")
-		return
-	}
-
-	authedUser := GetAuthedUser(ctx)
-
-	var userMeal schemas.UserDayMeal
-	if err := db.Table(tables.UserDayMeal).Where("id = ? AND user_id = ?", mealID, authedUser.ID).First(&userMeal).Error; err != nil {
-		sendError(ctx, http.StatusNotFound, "meal not found")
-		return
-	}
-
-	// Deletar todos os alimentos associados à refeição
-	if err := db.Table(tables.MealFood).Where("meal_id = ?", mealID).Delete(&schemas.MealFood{}).Error; err != nil {
-		logger.Errorf("error deleting meal foods: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error deleting meal foods")
-		return
-	}
-
-	// Deletar a refeição
-	if err := db.Table(tables.UserDayMeal).Delete(&userMeal).Error; err != nil {
-		logger.Errorf("error deleting meal: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error deleting meal")
-		return
-	}
-
-	sendSuccess(ctx, userMeal)
-}
-
 func SaveMealFoodHandler(ctx *gin.Context) {
 	request := AddFoodToMealRequest{}
 
-	if err := ctx.BindJSON(&request); err != nil {
+	if err := ctx.ShouldBindJSON(&request); err != nil {
 		sendError(ctx, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -332,9 +304,15 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 		}
 
 		if err := db.Table(tables.UserDayMeal).Create(&userMeal).Error; err != nil {
-			logger.Errorf("error creating user meal: %v", err.Error())
-			sendError(ctx, http.StatusInternalServerError, "error creating meal")
-			return
+			// Uma requisição concorrente pode ter criado a mesma refeição
+			// (constraint UNIQUE user_id+day+type). Nesse caso, rebusca.
+			if fetchErr := db.Table(tables.UserDayMeal).
+				Where("user_id = ? AND day = ? AND type = ?", authedUser.ID, mealDay.Format("2006-01-02"), request.MealType).
+				First(&userMeal).Error; fetchErr != nil {
+				logger.Errorf("error creating user meal: %v", err.Error())
+				sendError(ctx, http.StatusInternalServerError, "error creating meal")
+				return
+			}
 		}
 	}
 
@@ -390,7 +368,7 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 		var mealFood schemas.MealFood
 		err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).First(&mealFood).Error
 		if err == nil {
-			// Já existe, aumenta a quantidade
+			// Já existe na refeição, atualiza a quantidade
 			mealFood.Quantity = request.Food.Quantity
 			if err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).Save(&mealFood).Error; err != nil {
 				logger.Errorf("error updating meal food quantity: %v", err.Error())

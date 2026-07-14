@@ -37,7 +37,7 @@ func (r *SaveUserRequest) Validate() error {
 	if r.BirthDate == "" {
 		return errParamIsRequired("birthDate", "1999-01-31")
 	}
-	if r.Gender < 1 || r.Gender > 3 {
+	if r.Gender < 1 || r.Gender > 2 {
 		return errParamIsRequired("gender", "int, gender must be 1 (male) or 2 (female)")
 	}
 	if r.CaloriesBurned <= 0 {

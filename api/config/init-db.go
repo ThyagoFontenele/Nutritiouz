@@ -26,7 +26,6 @@ func InitializeDB() (*gorm.DB, error) {
 	}
 
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=UTC", user, pass, host, port, name)
-	fmt.Println(dsn)
 	sqlDB, _ := sql.Open("mysql", dsn)
 	gormDB, err := gorm.Open(mysql.New(mysql.Config{
 		Conn: sqlDB,

@@ -14,7 +14,10 @@ import (
 func CreateNutritionistHandler(ctx *gin.Context) {
 	request := validators.SaveNutritionistRequest{}
 
-	ctx.BindJSON(&request)
+	if err := ctx.ShouldBindJSON(&request); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid payload")
+		return
+	}
 
 	if err := request.Validate(); err != nil {
 		logger.Errorf("validation error: %v", err.Error())

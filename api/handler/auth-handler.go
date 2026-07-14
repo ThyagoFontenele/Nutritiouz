@@ -16,17 +16,20 @@ import (
 func LoginHandler(ctx *gin.Context) {
 	login := schemas.Login{}
 
-	ctx.BindJSON(&login)
+	if err := ctx.ShouldBindJSON(&login); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid payload")
+		return
+	}
 
 	var user schemas.User
 
 	if err := db.Table(tables.User).First(&user, "email = ?", login.Email).Error; err != nil {
-		sendError(ctx, http.StatusNotFound, "user not found")
+		sendError(ctx, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(login.Password)); err != nil {
-		sendError(ctx, http.StatusUnauthorized, "invalid password")
+		sendError(ctx, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
 
@@ -37,7 +40,7 @@ func LoginHandler(ctx *gin.Context) {
 			"exp":  services.GetCurrentTime().Add(time.Hour * (24 * 30)).Unix(),
 		})
 
-	tokentString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
 
 	if err != nil {
 		logger.Errorf("error generating token: %v", err.Error())
@@ -45,8 +48,9 @@ func LoginHandler(ctx *gin.Context) {
 		return
 	}
 
+	// maxAge alinhado ao exp do token (30 dias)
 	ctx.SetSameSite(http.SameSiteLaxMode)
-	ctx.SetCookie("Authorization", tokentString, 3600*3600, "/", "", true, true)
+	ctx.SetCookie("Authorization", tokenString, 3600*24*30, "/", "", true, true)
 
 	sendSuccess(ctx, user.ToResponse())
 }
@@ -57,27 +61,3 @@ func LogoutHandler(ctx *gin.Context) {
 
 	sendSuccess(ctx, gin.H{"message": "logout successful"})
 }
-
-// func ConfirmEmailHandler(ctx *gin.Context) {
-// 	token := ctx.Query("token")
-
-// 	if token == "" {
-// 		sendError(ctx, http.StatusBadRequest, "token is required")
-// 		return
-// 	}
-
-// 	var confirmationToken schemas.EmailConfirmationToken
-
-// 	if err := db.Table("EmailConfirmationToken").Where("token = ? AND used = false AND expires_at > ?",
-// 		token,
-// 		services.GetCurrentTime()).First(&confirmationToken).Error; err != nil {
-// 		sendError(ctx, http.StatusNotFound, "invalid or expired token")
-// 		return
-// 	}
-
-// 	confirmationToken.Used = true
-// 	db.Table("EmailConfirmationToken").Save(&confirmationToken)
-// 	db.Table(tables.User).Where("id = ?", confirmationToken.UserID).Update("email_verified", true)
-
-// 	sendSuccess(ctx, "confirm-email", gin.H{"message": "Email confirmed successfully"})
-// }

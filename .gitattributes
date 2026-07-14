@@ -1,0 +1,3 @@
+# Normaliza arquivos-fonte Go para LF, mantendo o gofmt consistente entre
+# Windows e CI/Linux (o repo estava com CRLF e o gofmt reclamava de todos os arquivos).
+*.go text eol=lf
