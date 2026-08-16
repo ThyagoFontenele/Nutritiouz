@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -8,12 +9,58 @@ import (
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
+
+// errAlreadyHasNutritionist sinaliza, de dentro de uma transação, que o vínculo
+// não pode ser criado porque o usuário já tem um nutricionista. A resposta HTTP
+// é montada por quem chama.
+var errAlreadyHasNutritionist = errors.New("user already has a nutritionist")
 
 func GetAuthedNutritionist(ctx *gin.Context) schemas.NutritionistResponse {
 	nutritionist, _ := ctx.Get("nutritionist")
 	data, _ := nutritionist.(schemas.NutritionistResponse)
 	return data
+}
+
+// findUserNutritionist retorna o vínculo ativo do usuário. Um usuário tem no
+// máximo um nutricionista — garantido pelo índice único
+// unique_patient_nutritionist em NutritionistPatient(user_id). ok=false
+// significa que o usuário não tem nutricionista.
+func findUserNutritionist(userID uint) (link schemas.NutritionistPatient, ok bool, err error) {
+	err = db.Table(tables.NutritionistPatient).
+		Where("user_id = ?", userID).
+		First(&link).Error
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return link, false, nil
+	}
+	if err != nil {
+		return link, false, err
+	}
+
+	return link, true, nil
+}
+
+// unlinkPatient desfaz o vínculo entre nutricionista e paciente.
+//
+// As prescrições (NutritionistPatientFood) daquele profissional saem junto,
+// porque a busca de alimentos do paciente filtra a bridge só por patient_id —
+// sem isso o ex-paciente continuaria vendo alimentos do profissional anterior.
+// As consultas são preservadas como histórico clínico: a leitura delas já é
+// barrada por verifyPatientOwnership enquanto não houver vínculo.
+func unlinkPatient(nutritionistID, patientID uint) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Table(tables.NutritionistPatientFood).
+			Where("nutritionist_id = ? AND patient_id = ?", nutritionistID, patientID).
+			Delete(&schemas.NutritionistPatientFood{}).Error; err != nil {
+			return err
+		}
+
+		return tx.Table(tables.NutritionistPatient).
+			Where("nutritionist_id = ? AND user_id = ?", nutritionistID, patientID).
+			Delete(&schemas.NutritionistPatient{}).Error
+	})
 }
 
 func ListPatientsHandler(ctx *gin.Context) {
@@ -36,6 +83,82 @@ func ListPatientsHandler(ctx *gin.Context) {
 	sendSuccess(ctx, patients)
 }
 
+// RemovePatientHandler desfaz o vínculo pelo lado do nutricionista, liberando
+// o paciente para aceitar o convite de outro profissional.
+func RemovePatientHandler(ctx *gin.Context) {
+	nutritionist := GetAuthedNutritionist(ctx)
+
+	patientID, ok := parsePatientID(ctx)
+	if !ok {
+		return
+	}
+
+	if !verifyPatientOwnership(nutritionist.ID, patientID) {
+		sendError(ctx, http.StatusNotFound, "patient not found")
+		return
+	}
+
+	if err := unlinkPatient(nutritionist.ID, patientID); err != nil {
+		logger.Errorf("error removing patient: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error removing patient")
+		return
+	}
+
+	sendSuccess(ctx, gin.H{"message": "patient removed"})
+}
+
+// GetMyNutritionistHandler retorna o nutricionista do usuário logado, ou null
+// quando ele não tem nenhum.
+func GetMyNutritionistHandler(ctx *gin.Context) {
+	user := GetAuthedUser(ctx)
+
+	link, linked, err := findUserNutritionist(user.ID)
+	if err != nil {
+		logger.Errorf("error loading nutritionist link: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error loading nutritionist")
+		return
+	}
+
+	if !linked {
+		sendSuccess(ctx, nil)
+		return
+	}
+
+	var nutritionist schemas.Nutritionist
+	if err := db.Table(tables.Nutritionist).First(&nutritionist, "id = ?", link.NutritionistID).Error; err != nil {
+		logger.Errorf("error loading nutritionist: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error loading nutritionist")
+		return
+	}
+
+	sendSuccess(ctx, nutritionist.ToResponse())
+}
+
+// UnlinkNutritionistHandler desfaz o vínculo pelo lado do paciente.
+func UnlinkNutritionistHandler(ctx *gin.Context) {
+	user := GetAuthedUser(ctx)
+
+	link, linked, err := findUserNutritionist(user.ID)
+	if err != nil {
+		logger.Errorf("error loading nutritionist link: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error unlinking nutritionist")
+		return
+	}
+
+	if !linked {
+		sendError(ctx, http.StatusNotFound, "you don't have a nutritionist")
+		return
+	}
+
+	if err := unlinkPatient(link.NutritionistID, user.ID); err != nil {
+		logger.Errorf("error unlinking nutritionist: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error unlinking nutritionist")
+		return
+	}
+
+	sendSuccess(ctx, gin.H{"message": "nutritionist unlinked"})
+}
+
 func SendInviteHandler(ctx *gin.Context) {
 	nutritionist := GetAuthedNutritionist(ctx)
 
@@ -54,12 +177,21 @@ func SendInviteHandler(ctx *gin.Context) {
 		return
 	}
 
-	// Check if already a patient
-	var existing schemas.NutritionistPatient
-	if err := db.Table(tables.NutritionistPatient).
-		Where("nutritionist_id = ? AND user_id = ?", nutritionist.ID, user.ID).
-		First(&existing).Error; err == nil {
-		sendError(ctx, http.StatusBadRequest, "this user is already your patient")
+	// Um usuário só pode ter um nutricionista: nem faz sentido convidar quem já
+	// está vinculado, seja a mim ou a outro profissional.
+	link, linked, err := findUserNutritionist(user.ID)
+	if err != nil {
+		logger.Errorf("error checking patient link: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error creating invite")
+		return
+	}
+
+	if linked {
+		if link.NutritionistID == nutritionist.ID {
+			sendError(ctx, http.StatusBadRequest, "this user is already your patient")
+		} else {
+			sendError(ctx, http.StatusConflict, "this user already has a nutritionist")
+		}
 		return
 	}
 
@@ -135,28 +267,71 @@ func RespondInviteHandler(ctx *gin.Context) {
 		return
 	}
 
-	if payload.Accept {
-		invite.Status = schemas.InviteAccepted
+	if !payload.Accept {
+		invite.Status = schemas.InviteRejected
 
-		// Create the nutritionist-patient relationship
+		if err := db.Table(tables.PatientInvite).Save(&invite).Error; err != nil {
+			logger.Errorf("error updating invite: %v", err.Error())
+			sendError(ctx, http.StatusInternalServerError, "error updating invite")
+			return
+		}
+
+		sendSuccess(ctx, invite)
+		return
+	}
+
+	invite.Status = schemas.InviteAccepted
+
+	// Criar o vínculo e marcar o convite andam juntos: se o Save falhasse
+	// depois do insert, o paciente ficaria vinculado com o convite pendente e
+	// o retry estouraria a chave primária.
+	err = db.Transaction(func(tx *gorm.DB) error {
+		var existing schemas.NutritionistPatient
+		lookup := tx.Table(tables.NutritionistPatient).
+			Where("user_id = ?", user.ID).
+			First(&existing).Error
+
+		if lookup == nil {
+			return errAlreadyHasNutritionist
+		}
+		if !errors.Is(lookup, gorm.ErrRecordNotFound) {
+			return lookup
+		}
+
 		np := schemas.NutritionistPatient{
 			NutritionistID: invite.NutritionistID,
 			UserID:         user.ID,
 			CreatedAt:      services.GetCurrentTime(),
 		}
 
-		if err := db.Table(tables.NutritionistPatient).Create(&np).Error; err != nil {
-			logger.Errorf("error creating patient relationship: %v", err.Error())
-			sendError(ctx, http.StatusInternalServerError, "error accepting invite")
+		if err := tx.Table(tables.NutritionistPatient).Create(&np).Error; err != nil {
+			// Corrida entre a checagem acima e o insert: quem garante de fato
+			// é o índice único unique_patient_nutritionist.
+			if errors.Is(err, gorm.ErrDuplicatedKey) {
+				return errAlreadyHasNutritionist
+			}
+			return err
+		}
+
+		if err := tx.Table(tables.PatientInvite).Save(&invite).Error; err != nil {
+			return err
+		}
+
+		// Com o vínculo firmado, nenhum outro convite pendente pode mais ser
+		// aceito — recusa automática para não deixar convite morto na fila.
+		return tx.Table(tables.PatientInvite).
+			Where("user_email = ? AND status = ? AND id <> ?", user.Email, schemas.InvitePending, invite.ID).
+			Update("status", schemas.InviteRejected).Error
+	})
+
+	if err != nil {
+		if errors.Is(err, errAlreadyHasNutritionist) {
+			sendError(ctx, http.StatusConflict, "you already have a nutritionist")
 			return
 		}
-	} else {
-		invite.Status = schemas.InviteRejected
-	}
 
-	if err := db.Table(tables.PatientInvite).Save(&invite).Error; err != nil {
-		logger.Errorf("error updating invite: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error updating invite")
+		logger.Errorf("error accepting invite: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error accepting invite")
 		return
 	}
 

@@ -84,6 +84,38 @@ export class PatientListComponent implements OnInit {
     this.#router.navigate(['/nutritionist/patients', patient.id]);
   }
 
+  confirmRemovePatient(patient: User, event: Event): void {
+    // A linha inteira navega para o paciente; o menu não pode disparar isso.
+    event.stopPropagation();
+
+    const dialogRef = this.#dialog.open(ConfirmationDialogComponent, {
+      data: {
+        title: 'Remover paciente',
+        message: `<p>Encerrar o acompanhamento de <strong>${patient.name}</strong>?</p>
+          <p>Os alimentos que você prescreveu serão removidos e o paciente
+          ficará livre para ser acompanhado por outro nutricionista.
+          O histórico de consultas é preservado.</p>`,
+        confirmText: 'Remover',
+        closeText: 'Cancelar',
+      },
+      width: '420px',
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (!confirmed || patient.id == null) return;
+
+      this.#nutritionistService.removePatient(patient.id).subscribe({
+        next: () => {
+          this.#snackbar.open(`${patient.name} não é mais seu paciente`);
+          this.loadPatients();
+        },
+        error: err => {
+          this.#snackbar.open(err?.error?.message ?? 'Erro ao remover paciente');
+        },
+      });
+    });
+  }
+
   confirmLogout(): void {
     const dialogRef = this.#dialog.open(ConfirmationDialogComponent, {
       data: {

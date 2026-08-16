@@ -43,7 +43,22 @@
           <mat-icon matListItemIcon>account_circle</mat-icon>
           <span matListItemTitle>{{ patient.name }}</span>
           <span matListItemLine>{{ patient.email }}</span>
-          <span matListItemMeta class="calories-badge">{{ patient.caloriesBurned }} kcal/dia</span>
+          <span matListItemMeta class="patient-meta">
+            <span class="calories-badge">{{ patient.caloriesBurned }} kcal/dia</span>
+            <button
+                mat-icon-button
+                [matMenuTriggerFor]="patientMenu"
+                (click)="$event.stopPropagation()"
+                [attr.aria-label]="'Ações de ' + patient.name">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #patientMenu="matMenu">
+              <button mat-menu-item (click)="confirmRemovePatient(patient, $event)">
+                <mat-icon>person_remove</mat-icon>
+                <span>Remover paciente</span>
+              </button>
+            </mat-menu>
+          </span>
         </mat-list-item>
       }
     </mat-list>

@@ -156,8 +156,21 @@ Relação confirmada entre nutricionista e paciente.
 | Coluna | Tipo | Notas |
 |---|---|---|
 | `nutritionist_id` | INT, FK | PK composta, ON DELETE CASCADE |
-| `user_id` | INT, FK | PK composta, ON DELETE CASCADE |
+| `user_id` | INT, FK | PK composta, **UNIQUE**, ON DELETE CASCADE |
 | `created_at` | DATETIME | |
+
+**Cardinalidade: 1 nutricionista → N pacientes, 1 usuário → no máximo 1 nutricionista.**
+O `UNIQUE KEY unique_patient_nutritionist (user_id)` é o que garante o lado "1"
+— a PK composta sozinha só impede o par duplicado. A regra é reforçada no
+código em `SendInviteHandler` e `RespondInviteHandler`
+(`api/handler/patient-handler.go`), que respondem `409` em vez de deixar
+estourar a violação de índice.
+
+O vínculo é criado ao aceitar um convite e desfeito por
+`DELETE /user/nutritionist` (paciente) ou `DELETE /nutritionist/patients/:id`
+(nutricionista). Desvincular apaga junto as linhas de
+`NutritionistPatientFood` daquele par; `Consultation` é preservada como
+histórico.
 
 ### 3.8 `PatientInvite`
 Convites enviados por nutricionistas a usuários (por e-mail).
@@ -268,9 +281,16 @@ Não há mecanismo automatizado de migrations versionadas. Fluxo manual:
 1. **Editar `api/db/tables.sql`** com a alteração (CREATE/ALTER).
 2. **Atualizar a struct** correspondente em `api/schemas/`.
 3. Se for tabela nova, **adicionar constante** em `api/db/tables.go`.
-4. Aplicar a alteração no banco local manualmente (`ALTER TABLE` via cliente MySQL).
-5. Em produção, executar o `ALTER TABLE` antes do deploy do código novo.
-6. Documentar a mudança no PR.
+4. **Escrever o `ALTER TABLE` em `api/db/migrations/NNN-descricao.sql`**, numerado
+   em sequência. `tables.sql` só roda no init do container (volume `db_data`
+   vazio), então bancos que já existem precisam do script avulso.
+5. Aplicar a migration no banco local (`mysql ... < api/db/migrations/NNN-...sql`).
+6. Em produção, executar a migration antes do deploy do código novo.
+7. Documentar a mudança no PR.
+
+Uma migration que cria constraint deve começar por uma consulta de
+pré-checagem, para o operador saber se os dados existentes já violam a regra
+antes do `ALTER` falhar — ver `001-one-nutritionist-per-user.sql` como modelo.
 
 **Antes de uma alteração quebrar produção:**
 - Adições de coluna devem ser nullable ou ter default.
@@ -287,6 +307,7 @@ Não há mecanismo automatizado de migrations versionadas. Fluxo manual:
 - `Nutritionist.email`, `Nutritionist.crn` — UNIQUE
 - `UserDayMeal (user_id, day, type)` — UNIQUE composta, acelera a busca da refeição do dia
 - `PatientInvite (user_email, status)` — listagem de convites pendentes do usuário
+- `NutritionistPatient (user_id)` — UNIQUE, garante 1 nutricionista por usuário
 - `NutritionistPatientFood (nutritionist_id)`, `(patient_id)`, `(food_id)` — listagens cruzadas
 
 **Antes de adicionar um novo índice:**

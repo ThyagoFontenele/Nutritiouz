@@ -29,7 +29,12 @@ func InitializeDB() (*gorm.DB, error) {
 	sqlDB, _ := sql.Open("mysql", dsn)
 	gormDB, err := gorm.Open(mysql.New(mysql.Config{
 		Conn: sqlDB,
-	}), &gorm.Config{})
+	}), &gorm.Config{
+		// Traduz erros do driver para sentinelas do GORM (ex.: violação de
+		// índice único vira gorm.ErrDuplicatedKey), para os handlers
+		// distinguirem conflito de regra de negócio de falha genérica.
+		TranslateError: true,
+	})
 
 	if err != nil {
 		logger.Errorf("db todo error: %v", err)

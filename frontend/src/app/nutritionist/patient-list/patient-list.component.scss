@@ -36,9 +36,16 @@
   }
 }
 
+.patient-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .calories-badge {
   font-size: 0.85rem;
   color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
 }
 
 mat-list-item {

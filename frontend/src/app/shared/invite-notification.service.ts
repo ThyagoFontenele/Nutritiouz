@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { concatMap, EMPTY, from } from 'rxjs';
+import { catchError, concatMap, EMPTY, from } from 'rxjs';
 
 import { NutritionistService, PatientInviteResponse } from '../nutritionist/nutritionist.service';
 import { InviteResponseDialogComponent } from './invite-response-dialog/invite-response-dialog.component';
@@ -27,8 +27,17 @@ export class InviteNotificationService {
   }
 
   #processInvitesSequentially(invites: PatientInviteResponse[]): void {
+    // Um usuário só pode ter um nutricionista: ao aceitar um convite o backend
+    // recusa os demais, então a fila para no primeiro aceite.
+    let accepted = false;
+
     from(invites).pipe(
+      // A guarda mora aqui, e não num takeWhile: `from` emite o array inteiro
+      // de forma síncrona, então o predicado rodaria antes do primeiro
+      // diálogo abrir. O projeto do concatMap é lazy, um convite por vez.
       concatMap(invite => {
+        if (accepted) return EMPTY;
+
         const dialogRef = this.#dialog.open(InviteResponseDialogComponent, {
           data: invite,
           width: '420px',
@@ -36,15 +45,24 @@ export class InviteNotificationService {
         });
 
         return dialogRef.afterClosed().pipe(
-          concatMap((accepted: boolean | undefined) => {
-            if (accepted === undefined) return EMPTY;
+          concatMap((answer: boolean | undefined) => {
+            if (answer === undefined) return EMPTY;
 
-            return this.#nutritionistService.respondInvite(invite.id, accepted).pipe(
+            return this.#nutritionistService.respondInvite(invite.id, answer).pipe(
               concatMap(() => {
-                const msg = accepted
+                accepted = answer;
+
+                const msg = answer
                   ? `Você agora é paciente de ${invite.nutritionistName}`
                   : `Convite de ${invite.nutritionistName} recusado`;
                 this.#snackbar.open(msg);
+                return EMPTY;
+              }),
+              // Erro aqui não pode derrubar a fila: sem o catchError, um
+              // convite que falha cancela os convites restantes da sessão.
+              catchError(err => {
+                const fallback = answer ? 'Erro ao aceitar convite' : 'Erro ao recusar convite';
+                this.#snackbar.open(err?.error?.message ?? fallback);
                 return EMPTY;
               }),
             );

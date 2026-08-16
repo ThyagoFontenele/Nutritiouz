@@ -40,6 +40,10 @@ export class NutritionistService {
     return this.#httpClient.get<User>(`${environment.apiBaseUrl}/nutritionist/patients/${id}`);
   }
 
+  removePatient(id: number): Observable<void> {
+    return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/nutritionist/patients/${id}`);
+  }
+
   listPatientFoods(patientId: number): Observable<Food[]> {
     return this.#httpClient.get<Food[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods`);
   }
@@ -99,5 +103,14 @@ export class NutritionistService {
 
   respondInvite(id: number, accept: boolean): Observable<void> {
     return this.#httpClient.put<void>(`${environment.apiBaseUrl}/user/invites/${id}`, { accept });
+  }
+
+  /** Nutricionista do usuário logado, ou `null` se ele não tiver nenhum. */
+  getMyNutritionist(): Observable<Nutritionist | null> {
+    return this.#httpClient.get<Nutritionist | null>(`${environment.apiBaseUrl}/user/nutritionist`);
+  }
+
+  unlinkNutritionist(): Observable<void> {
+    return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/user/nutritionist`);
   }
 }
