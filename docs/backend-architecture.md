@@ -178,6 +178,8 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | DELETE | `/user` | `RequireAuth` |
 | GET | `/user/invites` | `RequireAuth` |
 | PUT | `/user/invites/:id` | `RequireAuth` |
+| GET | `/user/nutritionist` | `RequireAuth` |
+| DELETE | `/user/nutritionist` | `RequireAuth` |
 
 ### Meals & Foods (usuário)
 | Método | Rota | Middleware |
@@ -201,6 +203,7 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | POST | `/nutritionist` | — |
 | GET | `/nutritionist/patients` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/patients/:id` | `RequireNutritionistAuth` |
+| DELETE | `/nutritionist/patients/:id` | `RequireNutritionistAuth` |
 | POST | `/nutritionist/invite` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` |
 | POST | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` |

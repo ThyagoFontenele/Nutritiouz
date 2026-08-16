@@ -19,4 +19,54 @@
   </div>
 
   <app-personal-data-card [user]="user"></app-personal-data-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar class="card-avatar-icon">medical_services</mat-icon>
+      <mat-card-title>Meu Nutricionista</mat-card-title>
+    </mat-card-header>
+    <mat-divider></mat-divider>
+    <mat-card-content>
+      @if (loadingNutritionist()) {
+        <div class="nutritionist-loading">
+          <mat-spinner strokeWidth="4" diameter="32"></mat-spinner>
+        </div>
+      } @else if (nutritionist(); as nutri) {
+        <mat-list>
+          <mat-list-item>
+            <mat-icon matListItemIcon>account_circle</mat-icon>
+            <span matListItemTitle>{{ nutri.name }}</span>
+            <span matListItemLine>{{ nutri.email }}</span>
+          </mat-list-item>
+          <mat-divider></mat-divider>
+          <mat-list-item>
+            <mat-icon matListItemIcon>badge</mat-icon>
+            <span matListItemTitle>CRN</span>
+            <span matListItemLine>{{ nutri.crn || '—' }}</span>
+          </mat-list-item>
+          @if (nutri.phone) {
+            <mat-divider></mat-divider>
+            <mat-list-item>
+              <mat-icon matListItemIcon>call</mat-icon>
+              <span matListItemTitle>Telefone</span>
+              <span matListItemLine>{{ nutri.phone }}</span>
+            </mat-list-item>
+          }
+        </mat-list>
+      } @else {
+        <p class="nutritionist-empty">
+          Você ainda não tem um nutricionista. Quando um profissional te convidar,
+          o convite aparece ao abrir o aplicativo.
+        </p>
+      }
+    </mat-card-content>
+    @if (!loadingNutritionist() && nutritionist()) {
+      <mat-card-actions align="end">
+        <button matButton color="warn" [disabled]="unlinking()" (click)="confirmUnlink()">
+          <mat-icon>link_off</mat-icon>
+          Desvincular
+        </button>
+      </mat-card-actions>
+    }
+  </mat-card>
 </div>

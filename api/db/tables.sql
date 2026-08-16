@@ -82,6 +82,9 @@ CREATE TABLE nutritiouz.NutritionistPatient (
     user_id         int      NOT NULL,
     created_at      datetime NOT NULL,
     PRIMARY KEY (nutritionist_id, user_id),
+    -- Um nutricionista tem N pacientes, mas um usuário tem no máximo 1
+    -- nutricionista: user_id precisa ser único na tabela inteira.
+    UNIQUE KEY unique_patient_nutritionist (user_id),
     FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE
 );

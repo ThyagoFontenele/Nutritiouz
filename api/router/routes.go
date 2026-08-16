@@ -37,6 +37,7 @@ func initializeRoutes(router *gin.Engine) {
 		r.GET("/nutritionist/patients", middleware.RequireNutritionistAuth, handler.ListPatientsHandler)
 		r.GET("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.GetPatientHandler)
 		r.GET("/nutritionist/patients/:id/ai-history", middleware.RequireNutritionistAuth, handler.ListPatientAiHistoryHandler)
+		r.DELETE("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.RemovePatientHandler)
 		r.POST("/nutritionist/invite", middleware.RequireNutritionistAuth, handler.SendInviteHandler)
 		//Nutritionist Patient Foods
 		r.GET("/nutritionist/patients/:id/foods", middleware.RequireNutritionistAuth, handler.ListPatientFoodsHandler)
@@ -54,5 +55,8 @@ func initializeRoutes(router *gin.Engine) {
 		//Patient Invites
 		r.GET("/user/invites", middleware.RequireAuth, handler.GetPendingInvitesHandler)
 		r.PUT("/user/invites/:id", middleware.RequireAuth, handler.RespondInviteHandler)
+		//Patient Nutritionist
+		r.GET("/user/nutritionist", middleware.RequireAuth, handler.GetMyNutritionistHandler)
+		r.DELETE("/user/nutritionist", middleware.RequireAuth, handler.UnlinkNutritionistHandler)
 	}
 }
