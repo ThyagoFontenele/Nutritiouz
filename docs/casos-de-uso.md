@@ -1,0 +1,747 @@
+# Casos de Uso — Nutritiouz
+
+> **Natureza deste documento.** Modelo de casos de uso descrito em texto e tabelas
+> (sem diagramas, para facilitar a edição durante a evolução do projeto). Os casos foram
+> derivados do código-fonte e descrevem o comportamento **implementado**. Cada caso referencia
+> os requisitos funcionais correspondentes de
+> [`especificacao-requisitos.md`](especificacao-requisitos.md).
+>
+> **Documentos relacionados:** [`funcionalidades-por-perfil.md`](funcionalidades-por-perfil.md) ·
+> [`backend-architecture.md`](backend-architecture.md) · [`guidelines-database.md`](guidelines-database.md)
+
+---
+
+## 1. Atores
+
+### 1.1 Atores primários
+
+| Ator | Descrição | Casos de uso |
+|---|---|---|
+| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" após aceitar vínculo com um nutricionista, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13 |
+| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos e registra consultas. | CDU-02, CDU-03, CDU-14 a CDU-21 |
+| **Visitante** | Pessoa não autenticada. Especialização abstrata: existe apenas até concluir o cadastro ou a autenticação. | CDU-01, CDU-02, CDU-03 |
+
+### 1.2 Ator secundário (sistema externo)
+
+| Ator | Descrição | Participa de |
+|---|---|---|
+| **Serviço de IA (OpenAI)** | API externa de *chat completions*, acessada exclusivamente pelo backend, responsável por estimar valores nutricionais, sugerir substituições, escolher entre candidatos, calcular equivalências calóricas e resumir consultas. | CDU-07, CDU-09, CDU-10, CDU-11, CDU-20 |
+
+### 1.3 Relação entre atores e pacotes funcionais
+
+| Pacote | Usuário / Paciente | Nutricionista | Serviço de IA |
+|---|:---:|:---:|:---:|
+| Conta e Autenticação | ● | ● | — |
+| Registro Alimentar | ● | — | ● (estimativa de macros) |
+| Assistência por IA | ● | — | ● |
+| Acompanhamento | ● | — | — |
+| Vínculo | ● (responde) | ● (convida) | — |
+| Gestão de Pacientes | — | ● | — |
+| Consultas | — | ● | ● (resumo) |
+
+---
+
+## 2. Relação de casos de uso
+
+| ID | Caso de uso | Ator primário | Requisitos |
+|---|---|---|---|
+| CDU-01 | Cadastrar-se como usuário | Visitante | RF-01, RF-02 |
+| CDU-02 | Cadastrar-se como nutricionista | Visitante | RF-03 |
+| CDU-03 | Autenticar-se no sistema | Visitante | RF-04, RF-06, RF-07, RF-10 |
+| CDU-04 | Manter perfil nutricional | Usuário | RF-08, RF-09 |
+| CDU-05 | Registrar alimento em refeição | Usuário | RF-11, RF-12, RF-14, RF-15 |
+| CDU-06 | Consultar diário alimentar | Usuário | RF-13, RF-17, RF-18 |
+| CDU-07 | Estimar macronutrientes com IA | Usuário | RF-19 |
+| CDU-08 | Remover alimento de refeição | Usuário | RF-16 |
+| CDU-09 | Solicitar substituição de alimento | Usuário | RF-20, RF-21, RF-24, RF-25, RF-26 |
+| CDU-10 | Escolher o melhor alimento entre candidatos | Usuário | RF-22, RF-24, RF-25, RF-26 |
+| CDU-11 | Calcular equivalência calórica | Usuário | RF-23, RF-25, RF-26 |
+| CDU-12 | Acompanhar progresso no dashboard | Usuário | RF-29 a RF-34 |
+| CDU-13 | Responder convite de nutricionista | Usuário | RF-36, RF-37 |
+| CDU-14 | Convidar paciente | Nutricionista | RF-35 |
+| CDU-15 | Consultar pacientes | Nutricionista | RF-39, RF-40 |
+| CDU-16 | Prescrever alimentos ao paciente | Nutricionista | RF-41, RF-42, RF-38 |
+| CDU-17 | Auditar histórico de IA do paciente | Nutricionista | RF-43 |
+| CDU-18 | Registrar consulta | Nutricionista | RF-44 |
+| CDU-19 | Editar consulta em andamento | Nutricionista | RF-45 |
+| CDU-20 | Finalizar consulta e gerar resumo | Nutricionista | RF-46 a RF-49 |
+| CDU-21 | Consultar histórico de consultas | Nutricionista | RF-50, RF-51 |
+
+**Relacionamentos entre casos de uso**
+
+- CDU-05 `«extend»` CDU-07 — a estimativa de macros é acionável opcionalmente durante o registro.
+- CDU-09, CDU-10 e CDU-11 `«extend»` CDU-05 — o resultado aceito abre o registro pré-preenchido.
+- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20 e CDU-21.
+- CDU-20 `«include»` a geração de resumo pela IA, com fluxo alternativo de degradação.
+- CDU-13 é pré-condição de CDU-15, CDU-16, CDU-17 e CDU-18 do lado do nutricionista.
+
+---
+
+## 3. Especificação dos casos de uso — Usuário / Paciente
+
+### CDU-01 — Cadastrar-se como usuário
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Visitante |
+| **Objetivo** | Criar uma conta de usuário com perfil nutricional completo. |
+| **Pré-condições** | Nenhuma sessão ativa (`loginGuard`). |
+| **Pós-condições** | Registro `User` criado com senha em *hash* bcrypt e país fixado em "Brasil". |
+| **Requisitos** | RF-01, RF-02 · RN-01, RN-02, RN-03, RN-04, RN-20 |
+
+**Fluxo principal**
+
+1. O visitante acessa a tela de cadastro.
+2. **Etapa 1 — dados pessoais:** informa nome, altura, peso, gênero e data de nascimento. O seletor de data limita a idade a no mínimo 14 anos e no máximo 100.
+3. **Etapa 2 — preferências:** informa nível de atividade, objetivo, tipo de dieta e alergias. O sistema calcula a meta calórica pela equação de Mifflin-St Jeor ajustada pelo multiplicador de atividade e a exibe em campo desabilitado, recalculando-a a cada alteração das etapas anteriores.
+4. **Etapa 3 — credenciais:** informa e-mail, senha e confirmação de senha.
+5. O sistema valida os campos obrigatórios e os intervalos das enumerações.
+6. O sistema verifica que o e-mail ainda não está cadastrado.
+7. O sistema gera o *hash* da senha, persiste o usuário e retorna seus dados sem a senha.
+
+**Fluxos alternativos**
+
+- **A1 — Senhas divergentes:** a confirmação recebe o erro `notEqual` e o envio é bloqueado no cliente.
+- **A2 — Campo obrigatório ausente ou fora do intervalo:** a API retorna `400` com a identificação do parâmetro.
+- **A3 — E-mail já cadastrado:** a API retorna `400` com a mensagem correspondente.
+- **A4 — Data de nascimento em formato inválido:** a API retorna `400`.
+
+---
+
+### CDU-02 — Cadastrar-se como nutricionista
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Visitante |
+| **Objetivo** | Criar uma conta profissional. |
+| **Pré-condições** | Nenhuma sessão ativa. |
+| **Pós-condições** | Registro `Nutritionist` criado com senha em *hash*. |
+| **Requisitos** | RF-03 · RN-01, RN-02 |
+
+**Fluxo principal**
+
+1. O visitante informa nome, e-mail, telefone, CRN e senha.
+2. O sistema valida a obrigatoriedade dos campos e o comprimento mínimo da senha.
+3. O sistema verifica que o e-mail não existe **nem** na base de nutricionistas **nem** na de usuários.
+4. O sistema gera o *hash* da senha e persiste o nutricionista.
+
+**Fluxos alternativos**
+
+- **A1 — E-mail já em uso em qualquer das duas bases:** retorno `400`.
+- **A2 — CRN duplicado:** a restrição `UNIQUE` do banco impede a inserção; a API retorna `500`.
+
+---
+
+### CDU-03 — Autenticar-se no sistema
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Visitante (usuário ou nutricionista) |
+| **Objetivo** | Obter sessão autenticada e ser direcionado à área correspondente ao seu perfil. |
+| **Pré-condições** | Conta previamente criada. |
+| **Pós-condições** | Cookie `Authorization` emitido; `AppContext` populado. |
+| **Requisitos** | RF-04, RF-06, RF-07, RF-10 · RNF-02, RNF-03 |
+
+**Fluxo principal**
+
+1. O ator informa e-mail e senha no formulário correspondente ao seu perfil.
+2. O sistema localiza o registro pelo e-mail e compara a senha com o *hash* armazenado.
+3. O sistema emite um JWT com o identificador do principal, o papel e a expiração — 30 dias para usuário, 24 horas para nutricionista.
+4. O token é gravado em cookie `HttpOnly`, `Secure`, `SameSite=Lax`, com validade equivalente.
+5. Na próxima inicialização da aplicação, o contexto de sessão é recuperado e o ator é encaminhado ao diário (usuário) ou à lista de pacientes (nutricionista).
+
+**Fluxos alternativos**
+
+- **A1 — Credenciais inválidas:** retorno `401` com mensagem genérica, sem distinguir e-mail inexistente de senha incorreta.
+- **A2 — Sessão expirada ou assinatura inválida:** requisições protegidas retornam `401`; a aplicação encaminha ao login.
+- **A3 — Conta removida com token ainda válido:** a carga do principal falha e a requisição retorna `401`.
+- **A4 — Papel incompatível com a rota:** requisições de nutricionista feitas por usuário retornam `403`; a navegação é redirecionada pelos *guards*.
+
+---
+
+### CDU-04 — Manter perfil nutricional
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Objetivo** | Atualizar dados pessoais e nutricionais ou excluir a conta. |
+| **Pré-condições** | Sessão de usuário ativa. |
+| **Pós-condições** | Registro `User` atualizado ou removido em cascata. |
+| **Requisitos** | RF-08, RF-09 · RN-04 |
+
+**Fluxo principal**
+
+1. O usuário acessa o perfil e escolhe editar.
+2. Altera nome, e-mail, altura, peso, alergias, tipo de dieta, objetivo, nível de atividade ou meta calórica.
+3. O sistema valida os campos; a senha só é validada e re-hasheada se preenchida.
+4. O sistema persiste as alterações e retorna o perfil atualizado.
+
+**Fluxos alternativos**
+
+- **A1 — Senha informada com menos de 6 caracteres:** retorno `400`.
+- **A2 — Exclusão de conta:** o usuário confirma em diálogo; o registro é removido e as entidades dependentes caem em cascata.
+
+---
+
+### CDU-05 — Registrar alimento em refeição
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Objetivo** | Adicionar um alimento a uma das quatro refeições de uma data. |
+| **Pré-condições** | Sessão ativa; data selecionada editável (hoje ou ontem). |
+| **Pós-condições** | Vínculo em `MealFood` criado ou atualizado; refeição criada se ainda não existir. |
+| **Requisitos** | RF-11, RF-12, RF-14, RF-15 · RN-05 a RN-08, RN-10 |
+| **Extensões** | CDU-07 (estimar macros), CDU-09, CDU-10 e CDU-11 (resultado da IA como entrada) |
+
+**Fluxo principal**
+
+1. O usuário abre o formulário a partir da refeição desejada; o tipo é pré-selecionado.
+2. Digita o nome do alimento. A partir de três caracteres, o sistema sugere alimentos já usados e alimentos prescritos por seu nutricionista, estes últimos sinalizados.
+3. O usuário seleciona uma sugestão — que preenche todos os campos — ou informa nome e peso manualmente.
+4. Os campos de macronutrientes permanecem desabilitados até que nome e peso estejam válidos; então são liberados para preenchimento manual ou por CDU-07.
+5. O usuário informa a quantidade e confirma.
+6. O sistema valida o tipo de refeição e a quantidade positiva.
+7. O sistema localiza a refeição da data e do tipo ou a cria.
+8. O sistema resolve o alimento conforme o caso: cria um novo, vincula um existente ou atualiza a quantidade se já presente na refeição.
+9. A *store* local é atualizada e os totais do dia são recalculados.
+
+**Fluxos alternativos**
+
+- **A1 — Alimento duplicado:** já existe alimento do usuário com mesmo nome e peso; retorno `409` com mensagem específica exibida ao usuário.
+- **A2 — Alimento compartilhado alterado:** o alimento está em mais de uma refeição e seus valores foram modificados; o sistema cria um **novo** alimento em vez de alterar o compartilhado.
+- **A3 — Alimento em uso único alterado:** o registro existente é atualizado no lugar.
+- **A4 — Alimento já presente na refeição, sem alteração de valores:** apenas a quantidade é substituída.
+- **A5 — Concorrência na criação da refeição:** a violação da chave única é tratada e a refeição existente é recuperada.
+- **A6 — Falha de rede ou erro interno:** notificação com ação de nova tentativa.
+
+---
+
+### CDU-06 — Consultar diário alimentar
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Objetivo** | Visualizar as refeições e os totais nutricionais de uma data. |
+| **Pré-condições** | Sessão ativa. |
+| **Requisitos** | RF-13, RF-17, RF-18 · RN-10, RN-19 |
+
+**Fluxo principal**
+
+1. Ao abrir a tela inicial, o sistema carrega as refeições da data corrente do servidor.
+2. As refeições são exibidas em acordeão, ordenadas por tipo, com seus alimentos, pesos, quantidades e macros.
+3. O sistema exibe os totais de calorias, proteínas, carboidratos e gorduras do dia, ponderados pela quantidade, e a meta calórica do usuário.
+4. O usuário pode selecionar outra data pelo seletor; o diário é recarregado.
+
+**Fluxos alternativos**
+
+- **A1 — Data sem registros:** lista vazia; os totais exibem zero.
+- **A2 — Data anterior a ontem:** a interface apresenta o conteúdo em modo somente-leitura.
+- **A3 — Formato de data inválido na requisição:** retorno `400`.
+- **A4 — Falha ao carregar:** notificação com ação de nova tentativa.
+
+---
+
+### CDU-07 — Estimar macronutrientes com IA
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Ator secundário** | Serviço de IA |
+| **Objetivo** | Obter calorias, proteínas, carboidratos e gorduras de um alimento a partir de nome e peso. |
+| **Pré-condições** | Nome com ao menos 3 caracteres e peso maior que zero; a operação é bloqueada em modo de edição. |
+| **Pós-condições** | Campos de macronutrientes preenchidos e editáveis. Não há gravação em histórico. |
+| **Requisitos** | RF-19 · RNF-42, RNF-43, RNF-44 |
+
+**Fluxo principal**
+
+1. O usuário aciona a busca de nutrientes no formulário.
+2. A interface zera e desabilita os campos de macros e exibe indicador de carregamento.
+3. O backend monta o contexto com o alimento e o envia ao modelo, usando o *prompt* de sistema restrito — que proíbe inventar valores, exige fontes de referência e proíbe alterar o nome do alimento.
+4. A resposta é exigida em formato JSON, com temperatura 0,2 e limite de 400 *tokens*.
+5. O backend valida que a resposta é JSON e a repassa ao cliente.
+6. O formulário é preenchido e os campos voltam a ficar habilitados, permitindo correção manual antes de salvar.
+
+**Fluxos alternativos**
+
+- **A1 — Falha transitória do provedor (429 ou 5xx):** até três tentativas, com espera crescente entre elas.
+- **A2 — Erro definitivo (4xx):** a repetição é abortada de imediato; retorno `500` ao cliente.
+- **A3 — Resposta não é JSON válido:** retorno `500` com mensagem de formato inválido.
+- **A4 — Qualquer falha:** notificação "Erro ao buscar nutrientes"; o usuário pode preencher os macros manualmente, e o registro segue disponível.
+
+---
+
+### CDU-08 — Remover alimento de refeição
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Objetivo** | Retirar um alimento de uma refeição do diário. |
+| **Pré-condições** | Sessão ativa; a refeição pertence ao usuário. |
+| **Pós-condições** | Vínculo removido; o alimento é apagado apenas se ficar órfão. |
+| **Requisitos** | RF-16 · RN-09 |
+
+**Fluxo principal**
+
+1. O usuário aciona a remoção do alimento.
+2. O sistema verifica que a refeição pertence ao usuário autenticado.
+3. O sistema verifica que o alimento está de fato vinculado àquela refeição.
+4. O vínculo é removido.
+5. O sistema conta as demais referências ao alimento: se não houver nenhuma em refeições **nem** em prescrições de nutricionista, o alimento é apagado; caso contrário é preservado.
+6. Os totais do dia são recalculados.
+
+**Fluxos alternativos**
+
+- **A1 — Parâmetros ausentes ou inválidos:** retorno `400`.
+- **A2 — Refeição de outro usuário ou inexistente:** retorno `404`.
+- **A3 — Alimento não pertence à refeição:** retorno `404`.
+- **A4 — Falha ao apagar alimento órfão:** registrada em log; a remoção do vínculo é mantida.
+
+---
+
+### CDU-09 — Solicitar substituição de alimento
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Ator secundário** | Serviço de IA |
+| **Objetivo** | Obter três alternativas caloricamente equivalentes a um alimento, adequadas ao seu perfil e ao motivo declarado. |
+| **Pré-condições** | Sessão ativa; nome do alimento informado. |
+| **Pós-condições** | Interação persistida em `UserAiHistory` com tipo "substituição". |
+| **Requisitos** | RF-20, RF-21, RF-24, RF-25, RF-26 · RN-17, RN-18 |
+
+**Fluxo principal**
+
+1. O usuário abre a folha de ações de IA e escolhe "substituir alimento".
+2. Informa o nome do alimento e, opcionalmente, o motivo em texto livre.
+3. Uma notificação persistente indica o processamento.
+4. O backend monta o contexto com o perfil nutricional do usuário, os dados do alimento e o motivo.
+5. O modelo é instruído a retornar exatamente três substituições, mantendo equivalência calórica, respeitando alergias e restrições, priorizando alimentos culturalmente compatíveis com o país, considerando o motivo declarado e sem repetir os dados pessoais na resposta. Limite de 800 *tokens*.
+6. O backend valida o JSON e persiste a interação no histórico — requisição, contexto e resposta.
+7. As três opções são exibidas com macros e justificativa individual, além da explicação geral.
+8. Ao selecionar uma opção, o usuário é levado ao formulário de registro já preenchido (CDU-05).
+
+**Fluxos alternativos**
+
+- **A1 — Alimento inexistente ou fora de contexto nutricional:** o modelo retorna lista vazia e uma explicação do motivo.
+- **A2 — Falha do provedor após as tentativas:** retorno `500`; notificação "Erro ao buscar substituições".
+- **A3 — Resposta não é JSON válido:** retorno `500`.
+- **A4 — Falha ao gravar histórico:** registrada em log; a resposta é entregue normalmente.
+- **A5 — Usuário fecha o resultado sem escolher:** nenhuma alteração no diário; a interação permanece registrada no histórico.
+
+---
+
+### CDU-10 — Escolher o melhor alimento entre candidatos
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Ator secundário** | Serviço de IA |
+| **Objetivo** | Decidir, entre alimentos que o usuário tem à disposição, qual melhor atende ao seu objetivo nutricional. |
+| **Pré-condições** | Sessão ativa; entre 2 e 10 candidatos informados. |
+| **Pós-condições** | Interação persistida em `UserAiHistory` com tipo "sugestão". |
+| **Requisitos** | RF-22, RF-24, RF-25, RF-26 · RN-17, RN-18 |
+
+**Fluxo principal**
+
+1. O usuário escolhe "sugerir alimento" na folha de ações.
+2. O diálogo apresenta dois campos e permite adicionar até dez, removendo os excedentes; campos em branco são rejeitados.
+3. O usuário confirma a lista.
+4. O backend monta o contexto com o perfil do usuário e a lista de candidatos.
+5. O modelo é instruído a avaliar todos os candidatos, escolher **exatamente um** — sem propor alimentos fora da lista — e justificar a escolha. Limite de 600 *tokens*.
+6. O backend valida o JSON, grava o histórico e devolve a sugestão.
+7. O resultado é exibido; ao aceitá-lo, o usuário segue para o registro pré-preenchido (CDU-05).
+
+**Fluxos alternativos**
+
+- **A1 — Lista fora do intervalo de 2 a 10:** bloqueado no cliente pelo validador do formulário; se alcançar a API, retorno `400` com mensagem específica.
+- **A2 — Nenhum candidato adequado (por exemplo, todos contêm alérgeno declarado):** o modelo retorna sugestão vazia com a explicação do motivo.
+- **A3 — Falha do provedor:** retorno `500`; notificação "Erro ao gerar sugestão".
+
+---
+
+### CDU-11 — Calcular equivalência calórica
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Ator secundário** | Serviço de IA |
+| **Objetivo** | Descobrir quantos gramas de um alimento-alvo equivalem, em calorias, a uma porção de um alimento de origem. |
+| **Pré-condições** | Sessão ativa; alimento de origem com nome, peso e calorias, e nome do alimento-alvo. |
+| **Pós-condições** | Interação persistida em `UserAiHistory` com tipo "equivalência calórica". |
+| **Requisitos** | RF-23, RF-25, RF-26 |
+
+**Fluxo principal**
+
+1. O usuário escolhe "equivalência calórica" na folha de ações.
+2. Digita o alimento de origem; o autocomplete busca entre seus alimentos e, ao selecionar um, preenche peso e calorias automaticamente. Os valores permanecem editáveis.
+3. Digita o nome do alimento-alvo e confirma.
+4. O backend monta o contexto com origem e alvo e aciona o modelo, com limite de 400 *tokens*.
+5. O modelo calcula a quantidade equivalente, informa os macronutrientes resultantes e explica o cálculo em até duas frases.
+6. O backend valida o JSON, grava o histórico e devolve o resultado.
+7. O usuário pode aceitar o resultado e registrá-lo no diário (CDU-05).
+
+**Fluxos alternativos**
+
+- **A1 — Campos obrigatórios ausentes:** o formulário impede a confirmação; na API, retorno `400`.
+- **A2 — Falha do provedor:** retorno `500`; notificação "Erro ao calcular equivalência".
+
+---
+
+### CDU-12 — Acompanhar progresso no dashboard
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Objetivo** | Visualizar a evolução do consumo calórico em relação à meta e estimar o impacto no peso corporal. |
+| **Pré-condições** | Sessão ativa. |
+| **Requisitos** | RF-29 a RF-34 · RN-21 |
+
+**Fluxo principal**
+
+1. O usuário acessa o dashboard, que abre na janela de 7 dias.
+2. O sistema calcula o intervalo a partir da data corrente do servidor e solicita os totais diários.
+3. O backend agrega calorias e macronutrientes por dia em uma única consulta SQL, com produto pela quantidade.
+4. O cliente completa com zero os dias sem registro, preservando a série contínua.
+5. São exibidos: total e média de calorias — a média considerando apenas dias com registro —, totais de macronutrientes, saldo calórico médio diário em relação à meta e estimativa de variação de peso.
+6. Em viewports com no mínimo 800 px, é exibido o gráfico de barras com linha tracejada da meta; dias acima da meta são destacados em vermelho.
+7. O usuário pode alternar para a janela de 30 dias, repetindo o carregamento.
+
+**Fluxos alternativos**
+
+- **A1 — Meta calórica igual a zero:** os indicadores dependentes da meta são suprimidos e a linha de referência não é traçada.
+- **A2 — Nenhum dia com registro:** a média retorna zero, sem divisão por zero.
+- **A3 — Data final anterior à inicial, formato inválido ou diferença de 366 dias ou mais:** retorno `400`.
+- **A4 — Falha ao carregar:** notificação com ação de nova tentativa.
+- **A5 — Viewport estreito:** apenas os indicadores numéricos são apresentados.
+
+---
+
+### CDU-13 — Responder convite de nutricionista
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Objetivo** | Decidir sobre o vínculo com um nutricionista que o convidou. |
+| **Pré-condições** | Sessão de usuário ativa; existir convite pendente dirigido ao seu e-mail. |
+| **Pós-condições** | Convite marcado como aceito ou recusado; vínculo criado apenas no aceite. |
+| **Requisitos** | RF-36, RF-37 · RN-13 |
+
+**Fluxo principal**
+
+1. Ao inicializar a aplicação com sessão de usuário, o sistema consulta os convites pendentes.
+2. Para cada convite, é aberto um diálogo modal — que não pode ser fechado por clique externo — apresentando o nome do nutricionista.
+3. Havendo mais de um convite, eles são processados **em sequência**, um após a conclusão do anterior.
+4. O usuário aceita ou recusa.
+5. No aceite, o sistema cria o vínculo e marca o convite como aceito; na recusa, apenas marca como recusado.
+6. Uma notificação confirma a decisão.
+
+**Fluxos alternativos**
+
+- **A1 — Nenhum convite pendente:** nenhum diálogo é apresentado.
+- **A2 — Falha ao consultar convites:** a falha é silenciosa, por se tratar de fluxo não crítico.
+- **A3 — Convite inexistente, já respondido ou dirigido a outro e-mail:** retorno `404`.
+- **A4 — Usuário fecha o diálogo sem decidir:** o convite permanece pendente e reaparece na próxima inicialização.
+
+---
+
+## 4. Especificação dos casos de uso — Nutricionista
+
+### CDU-14 — Convidar paciente
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Solicitar vínculo com um usuário existente. |
+| **Pré-condições** | Sessão de nutricionista ativa. |
+| **Pós-condições** | Convite criado com status pendente. |
+| **Requisitos** | RF-35 · RN-11, RN-12 |
+
+**Fluxo principal**
+
+1. O nutricionista aciona o convite na lista de pacientes e informa o e-mail.
+2. O sistema verifica que existe uma conta de usuário com aquele e-mail.
+3. Verifica que o usuário ainda não é seu paciente.
+4. Verifica que não há convite pendente dele para aquele e-mail.
+5. Cria o convite com status pendente e confirma o envio.
+
+**Fluxos alternativos**
+
+- **A1 — E-mail em branco ou carga inválida:** retorno `400`.
+- **A2 — Nenhum usuário com aquele e-mail:** retorno `404`; a mensagem da API é exibida ao nutricionista.
+- **A3 — Usuário já vinculado:** retorno `400`.
+- **A4 — Convite pendente já existente:** retorno `400`.
+
+---
+
+### CDU-15 — Consultar pacientes
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Listar os pacientes vinculados e abrir a ficha de um deles. |
+| **Pré-condições** | Sessão de nutricionista ativa. |
+| **Requisitos** | RF-39, RF-40 · RN-14 |
+
+**Fluxo principal**
+
+1. Ao autenticar-se, o nutricionista é direcionado à lista de pacientes.
+2. O sistema lista os usuários vinculados por meio da tabela de vínculo.
+3. Ao selecionar um paciente, o sistema verifica o vínculo e carrega seus dados pessoais e nutricionais.
+4. A ficha apresenta o cartão de dados, o cartão de resumo geral (CDU-21) e as abas de alimentos prescritos e de histórico de IA.
+
+**Fluxos alternativos**
+
+- **A1 — Nenhum paciente vinculado:** lista vazia com chamada para convidar.
+- **A2 — Identificador inválido:** retorno `400`.
+- **A3 — Paciente não vinculado a este nutricionista:** retorno `404` — a mesma resposta dada a um paciente inexistente, evitando revelar a existência do registro.
+- **A4 — Falha ao carregar:** notificação de erro.
+
+---
+
+### CDU-16 — Prescrever alimentos ao paciente
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Manter a lista de alimentos recomendados a um paciente. |
+| **Pré-condições** | Paciente vinculado. |
+| **Pós-condições** | Alimento criado, alterado ou desvinculado; alimentos prescritos passam a aparecer na busca do paciente. |
+| **Requisitos** | RF-41, RF-42, RF-38 · RN-09, RN-14 |
+
+**Fluxo principal — cadastrar**
+
+1. Na aba de alimentos, o nutricionista aciona a inclusão.
+2. Informa nome, peso e macronutrientes.
+3. O sistema verifica o vínculo com o paciente e valida nome preenchido e peso positivo.
+4. Cria o alimento com autoria do nutricionista e o vincula ao paciente na tabela-ponte.
+5. O alimento passa a ser sugerido no autocomplete do paciente, sinalizado como prescrito.
+
+**Fluxo alternativo — editar**
+
+1. O nutricionista abre um alimento já prescrito e altera seus valores.
+2. O sistema verifica a propriedade pela tabela-ponte e atualiza o registro.
+
+**Fluxo alternativo — remover**
+
+1. O nutricionista confirma a remoção em diálogo.
+2. O sistema remove o vínculo com o paciente.
+3. O alimento só é apagado se não estiver vinculado a outro paciente **nem** presente em qualquer refeição — preservando o histórico alimentar já registrado pelo paciente.
+
+**Fluxo alternativo — reaproveitar**
+
+1. O nutricionista busca entre os alimentos que já prescreveu, a partir de três caracteres, e obtém até cinco resultados ordenados do mais recente ao mais antigo.
+
+**Fluxos alternativos de exceção**
+
+- **A1 — Nome vazio ou peso não positivo:** retorno `400`.
+- **A2 — Alimento não pertencente à relação nutricionista–paciente:** retorno `404`.
+- **A3 — Busca com menos de três caracteres:** retorno `400`.
+
+---
+
+### CDU-17 — Auditar histórico de IA do paciente
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Verificar quais recomendações a IA forneceu ao paciente, com que entrada e em que contexto. |
+| **Pré-condições** | Paciente vinculado. |
+| **Requisitos** | RF-43 · RNF-39, RNF-40 |
+
+**Fluxo principal**
+
+1. O nutricionista abre a aba de histórico de IA na ficha do paciente.
+2. O sistema verifica o vínculo e recupera as até 200 interações mais recentes, da mais nova para a mais antiga.
+3. Cada registro é normalizado para uma forma comum — explicação e lista de itens — independentemente de ter sido sugestão, substituição ou equivalência calórica; a requisição original preserva seu formato próprio.
+4. A interface apresenta cada entrada com seu tipo, data, requisição original, itens retornados e explicação.
+
+**Fluxos alternativos**
+
+- **A1 — Identificador de paciente inválido:** retorno `400`.
+- **A2 — Paciente não vinculado:** retorno `404`.
+- **A3 — Registro com JSON ilegível ou tipo desconhecido:** a entrada é descartada da listagem e o problema é registrado em log, sem interromper as demais.
+- **A4 — Paciente sem interações:** lista vazia.
+
+---
+
+### CDU-18 — Registrar consulta
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Criar o registro de um atendimento. |
+| **Pré-condições** | Paciente vinculado. |
+| **Pós-condições** | Consulta criada com status "em andamento". |
+| **Requisitos** | RF-44 · RN-14 |
+
+**Fluxo principal**
+
+1. No histórico de consultas do paciente, o nutricionista aciona a criação.
+2. Preenche título (obrigatório), anotações, observações importantes, próximos passos, peso, medidas corporais e data — esta última assumindo a data corrente por padrão.
+3. O sistema verifica o vínculo, valida o título e persiste a consulta com status "em andamento".
+4. A aplicação substitui a rota pela do registro recém-criado, evitando duplicação em caso de retorno na navegação.
+
+**Fluxos alternativos**
+
+- **A1 — Título ausente:** o formulário bloqueia o envio; na API, retorno `400`.
+- **A2 — Paciente não vinculado:** retorno `404`.
+- **A3 — Falha ao persistir:** notificação "Erro ao criar a consulta".
+
+---
+
+### CDU-19 — Editar consulta em andamento
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Complementar ou corrigir os dados de uma consulta ainda não finalizada. |
+| **Pré-condições** | Consulta existente, pertencente ao nutricionista e ao paciente, com status "em andamento". |
+| **Requisitos** | RF-45 · RN-15 |
+
+**Fluxo principal**
+
+1. O nutricionista abre a consulta e altera os campos desejados.
+2. O sistema verifica o vínculo, localiza a consulta no escopo do nutricionista e do paciente e confirma que ela não está finalizada.
+3. Valida o título e aplica as alterações; a data só é sobrescrita se enviada.
+4. Persiste e confirma a operação.
+
+**Fluxos alternativos**
+
+- **A1 — Consulta já finalizada:** retorno `409`; a consulta é imutável.
+- **A2 — Consulta inexistente ou de outro paciente:** retorno `404`.
+- **A3 — Identificadores inválidos:** retorno `400`.
+
+---
+
+### CDU-20 — Finalizar consulta e gerar resumo
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Ator secundário** | Serviço de IA |
+| **Objetivo** | Encerrar o atendimento e obter um resumo clínico-nutricional que destaque a evolução do paciente. |
+| **Pré-condições** | Consulta em andamento pertencente ao nutricionista e ao paciente. |
+| **Pós-condições** | Consulta com status "finalizada" e, quando bem-sucedida, com resumo persistido. |
+| **Requisitos** | RF-46, RF-47, RF-48, RF-49 · RN-15, RN-16, RNF-11, RNF-45 |
+
+**Fluxo principal**
+
+1. O nutricionista aciona a finalização; as alterações pendentes do formulário são enviadas junto.
+2. O sistema verifica o vínculo, carrega a consulta e confirma que ela não está finalizada.
+3. As edições enviadas são aplicadas, desde que o título esteja preenchido.
+4. O status passa a "finalizada".
+5. O sistema busca o resumo da última consulta finalizada do mesmo paciente com o mesmo nutricionista, excluindo a atual.
+6. Monta o contexto com os dados da consulta atual — título, anotações, observações, próximos passos, peso, medidas e data — e o resumo anterior.
+7. O modelo é instruído a produzir um resumo de no máximo cerca de seis frases, destinado ao nutricionista, sintetizando apenas o que foi fornecido, sem diagnóstico nem prescrição clínica; havendo resumo anterior, deve destacar a evolução — variação de peso, adesão aos próximos passos —, e não havendo, deve tratar o atendimento como primeira consulta. Limite de 700 *tokens*.
+8. O resumo é extraído da resposta JSON e gravado junto à consulta.
+9. A interface confirma "Consulta finalizada" e o resumo passa a alimentar o cartão de resumo geral da ficha do paciente.
+
+**Fluxos alternativos**
+
+- **A1 — Primeira consulta finalizada do paciente:** não há resumo anterior; o contexto envia o campo vazio e o modelo trata o atendimento como inicial.
+- **A2 — Falha do provedor após as tentativas:** o erro é registrado e o resumo fica vazio; a consulta **é finalizada assim mesmo** e a interface informa que o resumo não pôde ser gerado.
+- **A3 — Resposta da IA não é JSON válido:** mesmo tratamento de A2.
+- **A4 — Consulta já finalizada:** retorno `409`.
+- **A5 — Falha ao persistir a consulta finalizada:** retorno `500`; notificação "Erro ao finalizar a consulta".
+- **A6 — Falha ao carregar o resumo anterior por erro de banco:** registrada em log; a geração prossegue sem contexto anterior.
+
+---
+
+### CDU-21 — Consultar histórico de consultas
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Revisar os atendimentos anteriores e o resumo mais recente do paciente. |
+| **Pré-condições** | Paciente vinculado. |
+| **Requisitos** | RF-50, RF-51 |
+
+**Fluxo principal**
+
+1. Na ficha do paciente, o cartão de resumo geral apresenta o resumo da **última consulta finalizada**, com título e data.
+2. O nutricionista abre o histórico e o sistema lista até 200 consultas, ordenadas da mais recente para a mais antiga.
+3. Cada item traz título, status, peso, data e a indicação de possuir ou não resumo — sem carregar os textos longos.
+4. Ao selecionar um item, a consulta completa é carregada.
+
+**Fluxos alternativos**
+
+- **A1 — Nenhuma consulta finalizada:** o cartão de resumo retorna vazio, com resposta bem-sucedida e sem identificador de consulta.
+- **A2 — Nenhuma consulta registrada:** lista vazia com chamada para criar a primeira.
+- **A3 — Paciente não vinculado:** retorno `404`.
+- **A4 — Falha ao carregar:** notificação de erro.
+
+---
+
+## 5. Matriz de rastreabilidade — Casos de uso × Requisitos funcionais
+
+| RF | Caso(s) de uso |
+|---|---|
+| RF-01, RF-02 | CDU-01 |
+| RF-03 | CDU-02 |
+| RF-04, RF-06, RF-07, RF-10 | CDU-03 |
+| RF-05 | CDU-03 (encerramento) |
+| RF-08, RF-09 | CDU-04 |
+| RF-11, RF-12, RF-15 | CDU-05 |
+| RF-13, RF-17, RF-18 | CDU-06 |
+| RF-14 | CDU-05 |
+| RF-16 | CDU-08 |
+| RF-19 | CDU-07 |
+| RF-20, RF-21 | CDU-09 |
+| RF-22 | CDU-10 |
+| RF-23 | CDU-11 |
+| RF-24 | CDU-09, CDU-10 |
+| RF-25 | CDU-09, CDU-10, CDU-11 |
+| RF-26 | CDU-09, CDU-10, CDU-11 |
+| RF-27, RF-28 | CDU-07, CDU-09, CDU-10, CDU-11, CDU-20 |
+| RF-29 a RF-34 | CDU-12 |
+| RF-35 | CDU-14 |
+| RF-36, RF-37 | CDU-13 |
+| RF-38 | CDU-05, CDU-16 |
+| RF-39, RF-40 | CDU-15 |
+| RF-41, RF-42 | CDU-16 |
+| RF-43 | CDU-17 |
+| RF-44 | CDU-18 |
+| RF-45 | CDU-19 |
+| RF-46 a RF-49 | CDU-20 |
+| RF-50, RF-51 | CDU-21 |
+
+---
+
+## 6. Cenários de teste sugeridos
+
+Cenários derivados dos fluxos alternativos, úteis como base para a seção de validação do
+artigo e para a construção de uma suíte de testes.
+
+| # | Cenário | Caso de uso | Resultado esperado |
+|---|---|---|---|
+| T-01 | Cadastro com e-mail já existente | CDU-01 | `400` com mensagem de e-mail cadastrado |
+| T-02 | Cadastro de nutricionista com e-mail de usuário comum | CDU-02 | `400`; e o inverso **não** é bloqueado (ver observação 2 da SRS) |
+| T-03 | Login com senha incorreta | CDU-03 | `401` genérico, sem distinguir a causa |
+| T-04 | Usuário comum acessando endpoint de nutricionista | CDU-03 | `403` |
+| T-05 | Requisição com cookie expirado | CDU-03 | `401` |
+| T-06 | Dois registros simultâneos do mesmo tipo de refeição no mesmo dia | CDU-05 | Uma única refeição criada; segundo registro reaproveita a existente |
+| T-07 | Alimento com nome e peso duplicados | CDU-05 | `409` com mensagem específica |
+| T-08 | Edição de alimento presente em duas refeições | CDU-05 | Novo alimento criado; a outra refeição permanece inalterada |
+| T-09 | Remoção de alimento também prescrito por nutricionista | CDU-08 | Vínculo removido; alimento preservado |
+| T-10 | Sugestão de IA com 1 candidato | CDU-10 | `400` |
+| T-11 | Sugestão de IA com 11 candidatos | CDU-10 | `400` |
+| T-12 | Provedor de IA indisponível durante substituição | CDU-09 | Três tentativas; depois `500`; diário permanece utilizável |
+| T-13 | Provedor de IA retorna 401 (chave inválida) | CDU-07 | Aborta sem repetir; `500` |
+| T-14 | Resposta da IA com JSON malformado | CDU-09 | `500`; nada persistido no diário |
+| T-15 | Alergia declarada presente em todos os candidatos | CDU-10 | Sugestão vazia com explicação |
+| T-16 | Intervalo do dashboard com 366 dias ou mais de diferença, ou data final anterior à inicial | CDU-12 | `400` |
+| T-17 | Dashboard sem nenhum dia registrado | CDU-12 | Médias iguais a zero, sem divisão por zero |
+| T-18 | Convite para e-mail sem conta | CDU-14 | `404` |
+| T-19 | Segundo convite pendente para o mesmo e-mail | CDU-14 | `400` |
+| T-20 | Recusa de convite | CDU-13 | Convite recusado; nenhum vínculo criado; dados inacessíveis ao nutricionista |
+| T-21 | Nutricionista acessando paciente de outro profissional | CDU-15 | `404`, indistinguível de paciente inexistente |
+| T-22 | Edição de consulta finalizada | CDU-19 | `409` |
+| T-23 | Finalização com falha na geração do resumo | CDU-20 | Consulta finalizada com resumo vazio e aviso na interface |
+| T-24 | Finalização da segunda consulta do paciente | CDU-20 | Resumo faz referência à evolução em relação ao anterior |
+| T-25 | Ficha de paciente sem consulta finalizada | CDU-21 | Cartão de resumo vazio, com resposta bem-sucedida |
+| T-26 | Histórico de IA com registro corrompido | CDU-17 | Entrada omitida; demais listadas normalmente |
+
+---
+
+*Documento gerado a partir da análise do código-fonte do repositório. Última revisão: agosto de 2026.*

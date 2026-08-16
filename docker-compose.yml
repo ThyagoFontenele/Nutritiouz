@@ -4,16 +4,23 @@ services:
     container_name: nutritiouz_db
     image: mysql:8.0.35
     environment:
-      - MYSQL_DATABASE=${DB_NAME}
-      - MYSQL_ROOT_PASSWORD=${DB_PASS}
-      - MYSQL_USER=${DB_USER}
-      - MYSQL_PASSWORD=${DB_PASS}
+      # Defaults para o demo local; sobrescreva com um .env na raiz se quiser.
+      # Devem casar com api/.env (DB_USER/DB_PASS/DB_NAME).
+      - MYSQL_DATABASE=${DB_NAME:-nutritiouz}
+      - MYSQL_ROOT_PASSWORD=${DB_PASS:-nutritiouz123}
+      - MYSQL_USER=${DB_USER:-Nutritiouz}
+      - MYSQL_PASSWORD=${DB_PASS:-nutritiouz123}
     ports:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
+      # Scripts de init rodam em ordem alfabética, APENAS quando o volume
+      # db_data está vazio (primeira subida). Para recriar/re-semear:
+      #   docker-compose down -v && docker-compose up -d
+      - ./api/db/tables.sql:/docker-entrypoint-initdb.d/01-tables.sql:ro
+      - ./api/db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u${DB_USER}", "-p${DB_PASS}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u${DB_USER:-Nutritiouz}", "-p${DB_PASS:-nutritiouz123}"]
       interval: 10s
       timeout: 5s
       retries: 5

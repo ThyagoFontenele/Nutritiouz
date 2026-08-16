@@ -1,0 +1,423 @@
+# Especificação de Requisitos de Software — Nutritiouz
+
+> **Natureza deste documento.** Especificação de requisitos em formato acadêmico pragmático,
+> inspirada na estrutura da ISO/IEC/IEEE 29148 (sucessora da IEEE 830), com identificadores
+> rastreáveis (`RF-nn`, `RNF-nn`, `RN-nn`, `RE-nn`). Os requisitos foram **extraídos por
+> engenharia reversa do código-fonte**: descrevem o sistema tal como implementado (*as-is*),
+> não uma intenção de projeto. Cada requisito aponta o artefato que o realiza, o que permite
+> verificação direta.
+>
+> **Documentos relacionados:** [`funcionalidades-por-perfil.md`](funcionalidades-por-perfil.md) ·
+> [`casos-de-uso.md`](casos-de-uso.md) · [`backend-architecture.md`](backend-architecture.md) ·
+> [`guidelines-database.md`](guidelines-database.md) · [`guidelines-frontend.md`](guidelines-frontend.md)
+
+---
+
+## 1. Introdução
+
+### 1.1 Propósito
+
+Especificar os requisitos funcionais e não funcionais do **Nutritiouz**, um sistema de apoio
+nutricional que combina registro alimentar assistido por Inteligência Artificial generativa
+com acompanhamento profissional remoto por nutricionistas. O documento serve simultaneamente
+como (a) referência de engenharia para a evolução do software e (b) base metodológica para o
+artigo científico que acompanha o Trabalho de Conclusão de Curso.
+
+### 1.2 Escopo do produto
+
+O Nutritiouz permite que um usuário registre sua alimentação diária, obtenha estimativas
+nutricionais e sugestões de substituição alimentar geradas por modelo de linguagem, e
+acompanhe a evolução do seu balanço calórico. Paralelamente, permite que um nutricionista
+vincule pacientes mediante consentimento, prescreva alimentos, registre consultas com resumo
+automático e audite as recomendações que a IA forneceu ao paciente.
+
+O diferencial em relação a aplicativos consolidados de contagem calórica é duplo:
+**substituição alimentar contextualizada por IA** e **integração nativa com o profissional de
+nutrição** — nenhum dos quais é oferecido pelos principais concorrentes de mercado.
+
+### 1.3 Definições, acrônimos e abreviações
+
+| Termo | Definição |
+|---|---|
+| **Usuário / Paciente** | Pessoa física que registra sua alimentação. Torna-se "paciente" ao aceitar o vínculo com um nutricionista. Os termos designam a mesma entidade (`User`). |
+| **Nutricionista** | Profissional registrado com CRN, que acompanha pacientes vinculados. |
+| **Refeição** | Agrupamento de alimentos de um usuário em uma data e um tipo (café da manhã, almoço, lanche, jantar). |
+| **Alimento** | Item nutricional com nome, peso de referência e macronutrientes (`UserFood`). |
+| **Macronutrientes** | Calorias, proteínas, carboidratos e gorduras. |
+| **Meta calórica** | Gasto energético diário estimado, usado como referência de consumo (`caloriesBurned`). |
+| **Vínculo** | Relação nutricionista–paciente, criada apenas por aceite de convite. |
+| **Consulta** | Registro clínico-nutricional de um atendimento (`Consultation`). |
+| **Prompt** | Instrução textual enviada ao modelo de linguagem. |
+| **CRN** | Conselho Regional de Nutricionistas — registro profissional. |
+| **JWT** | *JSON Web Token*, formato de token de autenticação. |
+| **SPA** | *Single Page Application*. |
+| **TACO / USDA** | Tabelas de composição de alimentos brasileira e norte-americana, citadas nos *prompts* como fontes de referência. |
+| **TMB** | Taxa Metabólica Basal. |
+
+### 1.4 Convenções de identificação
+
+| Prefixo | Significado |
+|---|---|
+| `RF-nn` | Requisito Funcional |
+| `RNF-nn` | Requisito Não Funcional |
+| `RN-nn` | Regra de Negócio |
+| `RE-nn` | Restrição de projeto ou implementação |
+
+Prioridade: **E** = essencial, **I** = importante, **D** = desejável.
+
+---
+
+## 2. Descrição geral
+
+### 2.1 Perspectiva do produto
+
+O sistema é composto por três elementos executáveis e um serviço externo:
+
+1. **Frontend** — SPA Angular 21 com componentes *standalone*, Angular Material e Tailwind CSS 4.
+2. **Backend** — API REST em Go 1.23 (Gin + GORM), organizada em camadas
+   (`router` → `middleware` → `handler` → `validators`/`schemas` → banco).
+3. **Banco de dados** — MySQL 8, com 10 tabelas e integridade referencial declarada.
+4. **Serviço externo de IA** — API de *chat completions* da OpenAI, acessada exclusivamente
+   pelo backend, de modo que a chave de API nunca transita pelo cliente.
+
+Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
+
+### 2.2 Funções principais do produto
+
+| Bloco funcional | Perfil atendido |
+|---|---|
+| Gestão de conta e perfil nutricional | Ambos |
+| Registro alimentar diário | Usuário / Paciente |
+| Assistência nutricional por IA (4 recursos) | Usuário / Paciente |
+| Acompanhamento de progresso calórico | Usuário / Paciente |
+| Vínculo nutricionista–paciente por convite | Ambos |
+| Prescrição de alimentos | Nutricionista |
+| Registro e finalização de consultas com resumo por IA | Nutricionista |
+| Auditoria do histórico de IA do paciente | Nutricionista |
+
+### 2.3 Classes de usuário e características
+
+| Classe | Perfil técnico | Frequência de uso | Plataforma predominante |
+|---|---|---|---|
+| Usuário / Paciente | Leigo em nutrição e em tecnologia; a simplicidade da interface é requisito central | Diária (várias vezes ao dia) | Mobile (SPA responsiva) |
+| Nutricionista | Profissional com CRN; familiaridade com terminologia clínica | Episódica (por consulta) | Desktop / web |
+
+### 2.4 Ambiente operacional
+
+- **Cliente:** navegadores modernos com suporte a *ES2022*; layout responsivo *mobile-first*.
+- **Servidor:** binário Go escutando na porta `8080` (configurável por `PORT`).
+- **Banco:** MySQL 8, provisionado em desenvolvimento via `docker-compose`.
+- **Localidade:** `pt-BR`; horário de referência do servidor em UTC−3.
+
+### 2.5 Premissas e dependências
+
+- O sistema **depende de disponibilidade da API da OpenAI** para os recursos de IA. Sua
+  indisponibilidade degrada funcionalidades, mas não impede o registro alimentar manual nem a
+  finalização de consultas (ver RNF-10).
+- Os valores nutricionais retornados pela IA são **estimativas**; o sistema não mantém base
+  própria de composição de alimentos.
+- O convite a paciente pressupõe que o destinatário **já possua conta** no sistema; não há
+  envio de e-mail transacional.
+
+---
+
+## 3. Requisitos Funcionais
+
+### 3.1 Autenticação, conta e perfil
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-01** | O sistema deve permitir o cadastro de um usuário com nome, e-mail, senha, altura, peso, gênero, data de nascimento, nível de atividade física, objetivo, tipo de dieta, meta calórica e alergias, coletados em formulário de três etapas. | E | `CreateUserHandler`, `register.component.ts` |
+| **RF-02** | O sistema deve calcular automaticamente a meta calórica diária a partir de peso, altura, idade, gênero e nível de atividade, apresentando o valor em campo não editável durante o cadastro. | E | `UserDataCalculatorService` |
+| **RF-03** | O sistema deve permitir o cadastro de um nutricionista com nome, e-mail, senha, telefone e CRN. | E | `CreateNutritionistHandler` |
+| **RF-04** | O sistema deve autenticar usuários e nutricionistas por e-mail e senha, em endpoints distintos, emitindo um token de sessão que identifique o papel do autenticado. | E | `LoginHandler`, `NutritionistLoginHandler` |
+| **RF-05** | O sistema deve encerrar a sessão sob solicitação, invalidando o cookie de autenticação. | E | `LogoutHandler` |
+| **RF-06** | O sistema deve expor um endpoint de contexto de sessão que retorne o principal autenticado, seu papel e a data corrente do servidor, funcionando também para requisições anônimas. | E | `ShowSessionInfoHandler`, `middleware.Auth` |
+| **RF-07** | O sistema deve restaurar o contexto de sessão na inicialização da aplicação cliente, antes da ativação de qualquer rota. | E | `AppComponent`, `createAppGuard` |
+| **RF-08** | O sistema deve permitir ao usuário visualizar e editar seus dados pessoais e nutricionais, sendo a alteração de senha opcional. | E | `UpdateUserHandler` |
+| **RF-09** | O sistema deve permitir ao usuário excluir sua própria conta, removendo em cascata os dados dependentes. | I | `DeleteUserHandler` |
+| **RF-10** | O sistema deve impedir o acesso de um perfil às rotas do outro, redirecionando o nutricionista autenticado para sua área e o usuário não autorizado para a tela de login. | E | `authGuard`, `nutritionistGuard`, `RequireNutritionistAuth` |
+
+### 3.2 Registro alimentar
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-11** | O sistema deve permitir o registro de um alimento em uma das quatro refeições do dia (café da manhã, almoço, lanche, jantar), informando nome, peso, quantidade e macronutrientes. | E | `SaveMealFoodHandler` |
+| **RF-12** | O sistema deve criar a refeição do dia sob demanda, no primeiro registro de alimento daquele tipo e data, e reaproveitá-la nos registros seguintes. | E | `SaveMealFoodHandler` |
+| **RF-13** | O sistema deve listar as refeições de uma data, com os alimentos de cada uma e suas quantidades, ordenadas por tipo de refeição. | E | `ListMealsHandler` |
+| **RF-14** | O sistema deve oferecer autocompletar de alimentos a partir de três caracteres, combinando os alimentos já criados pelo usuário e os alimentos prescritos por seu nutricionista, sinalizando a origem destes últimos. | I | `SearchUserFoodHandler` |
+| **RF-15** | O sistema deve permitir a edição de um alimento já registrado em uma refeição. | I | `SaveMealFoodHandler` |
+| **RF-16** | O sistema deve permitir a remoção de um alimento de uma refeição. | E | `RemoveFoodFromMealHandler` |
+| **RF-17** | O sistema deve permitir a navegação entre datas do diário, carregando as refeições da data selecionada. | E | `user-day.component.ts`, `DatapickerChipComponent` |
+| **RF-18** | O sistema deve calcular e exibir, de forma reativa, os totais diários de calorias, proteínas, carboidratos e gorduras, ponderados pela quantidade de cada alimento. | E | `UserMealStore` |
+
+### 3.3 Assistência por Inteligência Artificial
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-19** | O sistema deve estimar, por meio de IA, os macronutrientes de um alimento a partir de seu nome e peso, preenchendo automaticamente o formulário de registro sem impedir a edição manual posterior dos valores. | E | `GetFoodMacroHandler` |
+| **RF-20** | O sistema deve sugerir, por meio de IA, exatamente três substituições para um alimento informado, mantendo equivalência calórica e retornando nome, peso, macronutrientes e justificativa individual de cada opção, além de uma explicação geral. | E | `ReplaceFoodHandler` |
+| **RF-21** | O sistema deve aceitar um motivo textual opcional para a substituição e considerá-lo na recomendação, de modo que o alimento rejeitado e seus congêneres não sejam sugeridos. | I | `ReplaceFoodRequest.Reason`, *prompt* `userFoodReplaceV2` |
+| **RF-22** | O sistema deve selecionar, por meio de IA, o alimento mais adequado ao objetivo do usuário dentre uma lista de dois a dez candidatos por ele informados, restrito estritamente a essa lista. | E | `SuggestFoodHandler` |
+| **RF-23** | O sistema deve calcular, por meio de IA, a quantidade em gramas de um alimento-alvo com equivalência calórica a um alimento de origem, retornando também os macronutrientes resultantes. | E | `CalorieEquivHandler` |
+| **RF-24** | O sistema deve compor o contexto enviado à IA com o perfil nutricional do usuário — idade, peso, altura, gênero, nível de atividade, objetivo, meta calórica, alergias e país. | E | `buildUserProfile` |
+| **RF-25** | O sistema deve permitir que qualquer resultado gerado pela IA seja aproveitado como entrada do formulário de registro alimentar, em um único passo de confirmação. | I | `FoodAiResultDialogComponent`, `openFoodDialog` |
+| **RF-26** | O sistema deve persistir o histórico das interações de substituição, sugestão e equivalência calórica, armazenando a requisição, o contexto do usuário enviado ao modelo e a resposta obtida. | E | `saveAIHistory`, tabela `UserAiHistory` |
+| **RF-27** | O sistema deve rejeitar respostas da IA que não constituam JSON válido, retornando erro ao cliente em vez de propagar conteúdo malformado. | E | `json.Unmarshal` nos *handlers* de IA |
+| **RF-28** | O sistema deve reexecutar automaticamente as chamadas à IA que falharem por indisponibilidade ou limite de taxa, até três tentativas com espera crescente, abortando de imediato em erros definitivos. | I | `ai.Retry`, `APIError.Retryable` |
+
+### 3.4 Acompanhamento de progresso
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-29** | O sistema deve apresentar o consumo calórico diário do usuário em janelas de 7 ou 30 dias, comparado à sua meta calórica. | E | `UserDashboardComponent`, `ListMealRangeHandler` |
+| **RF-30** | O sistema deve agregar os totais diários de macronutrientes no banco de dados, e não no cliente, retornando uma linha por dia com registro. | I | consulta SQL de `ListMealRangeHandler` |
+| **RF-31** | O sistema deve preencher com zero os dias sem registro dentro da janela consultada, preservando a continuidade da série temporal. | I | `UserDashboardComponent.days` |
+| **RF-32** | O sistema deve apresentar indicadores agregados do período: total e média de calorias, totais de macronutrientes e saldo calórico médio diário, calculando a média apenas sobre os dias efetivamente registrados. | I | `UserDashboardComponent` |
+| **RF-33** | O sistema deve estimar a variação de peso corporal correspondente ao saldo calórico acumulado no período. | D | `weightDeltaKg` |
+| **RF-34** | O sistema deve destacar visualmente os dias em que o consumo ultrapassou a meta calórica. | D | `chartData` |
+
+### 3.5 Vínculo nutricionista–paciente
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-35** | O sistema deve permitir ao nutricionista convidar um usuário existente informando seu e-mail. | E | `SendInviteHandler` |
+| **RF-36** | O sistema deve apresentar ao usuário, na inicialização da aplicação, os convites pendentes que lhe foram dirigidos, um a um. | E | `InviteNotificationService`, `GetPendingInvitesHandler` |
+| **RF-37** | O sistema deve permitir ao usuário aceitar ou recusar cada convite, criando o vínculo apenas no caso de aceite. | E | `RespondInviteHandler` |
+| **RF-38** | O sistema deve tornar os alimentos prescritos pelo nutricionista disponíveis na busca de alimentos do paciente vinculado. | I | `SearchUserFoodHandler` |
+
+### 3.6 Gestão de pacientes (nutricionista)
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-39** | O sistema deve listar ao nutricionista todos os seus pacientes vinculados. | E | `ListPatientsHandler` |
+| **RF-40** | O sistema deve apresentar a ficha de um paciente com seus dados pessoais e nutricionais. | E | `GetPatientHandler` |
+| **RF-41** | O sistema deve permitir ao nutricionista cadastrar, editar, listar e remover alimentos prescritos a um paciente específico. | E | `CreatePatientFoodHandler`, `UpdatePatientFoodHandler`, `ListPatientFoodsHandler`, `DeletePatientFoodHandler` |
+| **RF-42** | O sistema deve permitir ao nutricionista buscar entre todos os alimentos que já prescreveu, a fim de reaproveitá-los. | D | `SearchNutritionistFoodsHandler` |
+| **RF-43** | O sistema deve apresentar ao nutricionista o histórico das interações do paciente com os recursos de IA, normalizado em um formato único independentemente do tipo de recurso originalmente utilizado. | E | `ListPatientAiHistoryHandler`, `mapAiHistoryRow` |
+
+### 3.7 Consultas
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-44** | O sistema deve permitir ao nutricionista registrar uma consulta com título, anotações, observações, próximos passos, peso, medidas corporais e data. | E | `CreateConsultationHandler` |
+| **RF-45** | O sistema deve permitir a edição de uma consulta enquanto ela estiver em andamento. | E | `UpdateConsultationHandler` |
+| **RF-46** | O sistema deve permitir a finalização de uma consulta, aceitando alterações enviadas junto com a finalização. | E | `FinalizeConsultationHandler` |
+| **RF-47** | O sistema deve gerar, por meio de IA, um resumo clínico-nutricional no momento da finalização da consulta, destinado ao nutricionista. | E | `generateConsultationSummary` |
+| **RF-48** | O sistema deve encadear o resumo da última consulta finalizada como contexto da geração do resumo atual, destacando a evolução do paciente; na ausência de consulta anterior, o resumo deve tratar o atendimento como primeira consulta. | E | `generateConsultationSummary`, *prompt* `userConsultationSummary` |
+| **RF-49** | O sistema deve concluir a finalização da consulta mesmo quando a geração do resumo falhar, informando a ocorrência ao nutricionista. | E | `generateConsultationSummary`, `consultation-detail.component.ts` |
+| **RF-50** | O sistema deve listar o histórico de consultas de um paciente em projeção reduzida, indicando quais possuem resumo gerado. | I | `ListPatientConsultationsHandler`, `ConsultationListItem` |
+| **RF-51** | O sistema deve exibir, na ficha do paciente, o resumo da última consulta finalizada, ou um estado vazio quando não houver nenhuma. | I | `GetLatestConsultationSummaryHandler` |
+
+---
+
+## 4. Regras de Negócio
+
+| ID | Regra | Onde é aplicada |
+|---|---|---|
+| **RN-01** | A senha deve ter no mínimo 6 caracteres, tanto para usuários quanto para nutricionistas. | `SaveUserRequest.Validate`, `SaveNutritionistRequest.Validate` |
+| **RN-02** | O e-mail é único entre usuários; para nutricionistas, é verificado contra as bases de nutricionistas **e** de usuários. O CRN é único. | `CreateUserHandler`, `CreateNutritionistHandler`, restrições `UNIQUE` |
+| **RN-03** | A idade mínima para cadastro é de 14 anos, imposta pela data máxima do seletor de nascimento. | `RegisterComponent.maxDate` |
+| **RN-04** | O país do usuário é fixado em `"Brasil"` no cadastro e na atualização, independentemente do valor recebido. | `CreateUserHandler`, `UpdateUserHandler` |
+| **RN-05** | Existe no máximo **uma** refeição por combinação de usuário, data e tipo de refeição. | `UNIQUE KEY unique_user_day_type` |
+| **RN-06** | A quantidade de um alimento em uma refeição deve ser maior que zero, e o tipo de refeição deve estar entre 1 e 4. | `SaveMealFoodHandler` |
+| **RN-07** | Um usuário não pode possuir dois alimentos com o mesmo nome (comparação sem distinção de maiúsculas) e o mesmo peso; a tentativa retorna conflito. | `createNewFood` |
+| **RN-08** | A alteração de um alimento referenciado por mais de uma refeição gera um **novo** alimento em vez de modificar o compartilhado, preservando o histórico das demais refeições. | `SaveMealFoodHandler` |
+| **RN-09** | Um alimento só é excluído fisicamente quando não estiver referenciado por nenhuma refeição **nem** vinculado a nenhum paciente por um nutricionista. | `RemoveFoodFromMealHandler`, `DeletePatientFoodHandler` |
+| **RN-10** | O diário só é editável para a data corrente e a imediatamente anterior; datas mais antigas são somente-leitura. | `UserDayComponent.isEditableDate` |
+| **RN-11** | O convite só pode ser dirigido a um e-mail correspondente a uma conta de usuário existente. | `SendInviteHandler` |
+| **RN-12** | Não pode haver mais de um convite pendente do mesmo nutricionista para o mesmo e-mail, nem convite para quem já é seu paciente. | `SendInviteHandler` |
+| **RN-13** | O vínculo nutricionista–paciente só é criado mediante **aceite explícito** do usuário convidado. | `RespondInviteHandler` |
+| **RN-14** | Um nutricionista só acessa dados de pacientes a ele vinculados; a verificação precede toda leitura ou escrita e responde "não encontrado" em caso de violação. | `verifyPatientOwnership` e verificações equivalentes |
+| **RN-15** | Uma consulta finalizada é imutável: novas edições ou nova finalização retornam conflito. | `UpdateConsultationHandler`, `FinalizeConsultationHandler` |
+| **RN-16** | O resumo de uma consulta é gerado uma única vez, no ato da finalização, e encadeia o resumo da consulta finalizada imediatamente anterior. | `generateConsultationSummary` |
+| **RN-17** | A IA não deve emitir diagnóstico médico, não deve substituir o nutricionista, não deve prescrever dietas clínicas, deve respeitar alergias e restrições declaradas, não deve inventar valores nutricionais e deve declarar explicitamente quando os dados forem insuficientes para uma sugestão segura. | *prompt* de sistema em `ai/prompt.go` |
+| **RN-18** | A IA não deve repetir, na resposta, os dados pessoais do usuário utilizados como contexto (idade, peso, altura, gênero, país e nível de atividade). | *prompts* `userFoodReplaceV2`, `userFoodSuggestion` |
+| **RN-19** | O sistema opera com data de referência do servidor deslocada em −3 horas (horário de Brasília). | `services.GetCurrentTime`, *handlers* de refeição e sessão |
+| **RN-20** | A meta calórica é obtida pela equação de Mifflin-St Jeor — `10·peso + 6,25·altura − 5·idade + 5` (masculino) ou `− 161` (feminino) — multiplicada por 1,25, 1,35 ou 1,50 conforme o nível de atividade. | `UserDataCalculatorService.calculateDailyCalories` |
+| **RN-21** | A estimativa de variação de peso adota a equivalência de 7 700 kcal por quilograma de massa corporal. | `UserDashboardComponent.KCAL_PER_KG` |
+
+---
+
+## 5. Requisitos Não Funcionais
+
+### 5.1 Segurança
+
+| ID | Requisito | Verificável em |
+|---|---|---|
+| **RNF-01** | As senhas devem ser armazenadas exclusivamente como *hash* bcrypt, com fator de custo padrão da biblioteca, e nunca retornadas em nenhuma resposta da API. | `bcrypt.GenerateFromPassword`; campo `Password` com tag `json:"-"`; DTOs `UserResponse`/`NutritionistResponse` |
+| **RNF-02** | O token de sessão deve trafegar em cookie `HttpOnly`, `Secure` e `SameSite=Lax`, inacessível a JavaScript no cliente. | `ctx.SetCookie(...)` nos *handlers* de login |
+| **RNF-03** | A validade do cookie deve coincidir com a expiração declarada no token: 30 dias para usuários, 24 horas para nutricionistas. | `LoginHandler`, `NutritionistLoginHandler` |
+| **RNF-04** | O sistema deve rejeitar tokens expirados, com assinatura inválida ou cujo algoritmo não seja HMAC. | `parseToken`, `authenticate` |
+| **RNF-05** | O sistema deve rejeitar sessões cujo principal não exista mais na base, mesmo com token criptograficamente válido. | `loadPrincipal` |
+| **RNF-06** | A autorização deve ser verificada em duas camadas: papel (*middleware*) e propriedade do recurso (*handler*). | `RequireNutritionistAuth` + `verifyPatientOwnership` |
+| **RNF-07** | O CORS deve restringir a origem permitida a um valor configurado por variável de ambiente, com credenciais habilitadas e métodos explicitamente enumerados. | `router.Initialize` |
+| **RNF-08** | Segredos (chave JWT, chave da API de IA, credenciais de banco) devem ser lidos de variáveis de ambiente, jamais fixados em código. | `os.Getenv`, `api/.env` |
+| **RNF-09** | A chave da API de IA deve permanecer restrita ao backend; o cliente nunca se comunica diretamente com o provedor. | `ai.NewClient`, ausência de chamadas externas em `ai.service.ts` |
+| **RNF-10** | Corpos de erro do provedor externo devem ser lidos com limite de tamanho, evitando consumo ilimitado de memória em log. | `maxErrorBody` |
+
+### 5.2 Confiabilidade e disponibilidade
+
+| ID | Requisito | Verificável em |
+|---|---|---|
+| **RNF-11** | Falhas do provedor de IA não devem impedir operações essenciais: a finalização de consulta conclui sem resumo e o registro alimentar permanece disponível com preenchimento manual. | `generateConsultationSummary`, `user-meal-form.component.ts` |
+| **RNF-12** | Chamadas à IA devem ter tempo limite de 15 segundos e política de repetição que distinga erros transitórios (429 e 5xx) de erros definitivos (4xx). | `ai.Client.timeout`, `APIError.Retryable` |
+| **RNF-13** | A criação concorrente da mesma refeição deve ser tolerada, recuperando a linha existente em caso de violação da restrição de unicidade. | `SaveMealFoodHandler` |
+| **RNF-14** | Falhas na gravação do histórico de IA não devem impedir a entrega da resposta ao usuário. | `saveAIHistory` |
+| **RNF-15** | A verificação de convites pendentes é não crítica e deve falhar silenciosamente. | `InviteNotificationService` |
+| **RNF-16** | O banco deve garantir integridade referencial por chaves estrangeiras, com remoção em cascata a partir das entidades-raiz. | `api/db/tables.sql` |
+
+### 5.3 Desempenho e eficiência
+
+| ID | Requisito | Verificável em |
+|---|---|---|
+| **RNF-17** | Buscas por texto devem exigir no mínimo três caracteres e retornar no máximo cinco resultados. | `SearchUserFoodHandler`, `SearchNutritionistFoodsHandler` |
+| **RNF-18** | O autocompletar deve aplicar *debounce* de 300 ms e suprimir requisições para valores repetidos. | `debounceTime`, `distinctUntilChanged` |
+| **RNF-19** | Consultas de intervalo do diário devem rejeitar intervalos cuja diferença entre as datas atinja 366 dias ou mais, e devem ser agregadas em uma única instrução SQL. | `mealRangeMaxDays`, `ListMealRangeHandler` |
+| **RNF-20** | Listagens de histórico de IA e de consultas devem ser limitadas a 200 registros. | `ListPatientAiHistoryHandler`, `ListPatientConsultationsHandler` |
+| **RNF-21** | A listagem de consultas deve utilizar projeção reduzida, omitindo os campos textuais extensos. | `ConsultationListItem` |
+| **RNF-22** | O número máximo de *tokens* de saída deve ser limitado por tipo de operação de IA (400 a 800), contendo custo e latência. | `CallWithMaxTokens` |
+| **RNF-23** | O gráfico do dashboard só deve ser instanciado em viewports de largura mínima de 800 px. | `BreakpointObserver` |
+| **RNF-24** | As tabelas devem possuir índices para os padrões de acesso predominantes (histórico por usuário e data, convites por e-mail e status, consultas por paciente). | `api/db/tables.sql` |
+
+### 5.4 Usabilidade
+
+| ID | Requisito | Verificável em |
+|---|---|---|
+| **RNF-25** | A interface deve estar integralmente em português brasileiro, com formatação de datas e componentes localizados em `pt-BR`. | `app.config.ts` |
+| **RNF-26** | Toda operação assíncrona deve produzir retorno visual — indicador de carregamento, mensagem de sucesso ou mensagem de erro. | `SnackbarService`, `CustomSpinnerComponent` |
+| **RNF-27** | Operações falhas de leitura devem oferecer ação de nova tentativa na própria notificação. | `user-day.component.ts`, `user-dashboard.component.ts` |
+| **RNF-28** | Operações destrutivas devem exigir confirmação explícita em diálogo. | `ConfirmationDialogComponent` |
+| **RNF-29** | Chamadas de IA de longa duração devem exibir notificação persistente enquanto processam. | `snackbar.open(..., { duration: 0 })` |
+| **RNF-30** | O sistema deve oferecer alternância entre tema claro e escuro. | `ThemeService`, `ThemeToggleComponent` |
+| **RNF-31** | O layout deve ser responsivo e priorizar o uso em dispositivos móveis para o perfil de paciente. | Tailwind CSS 4, Angular Material |
+| **RNF-32** | Campos numéricos de macronutrientes devem impedir a digitação de caracteres decimais e notação científica. | `preventDecimal` |
+
+### 5.5 Manutenibilidade e qualidade de código
+
+| ID | Requisito | Verificável em |
+|---|---|---|
+| **RNF-33** | O frontend deve operar sob modo estrito de TypeScript, incluindo verificação estrita de *templates* e de injeção de dependências. | `tsconfig.json` |
+| **RNF-34** | Os componentes devem ser *standalone*, declarando explicitamente suas dependências, sem `NgModules`. | Angular 21 |
+| **RNF-35** | O backend deve manter separação de responsabilidades entre roteamento, *middleware*, *handlers*, validadores e esquemas. | estrutura de pastas de `api/` |
+| **RNF-36** | O código deve ser submetido a análise estática: ESLint no frontend e formatação `gofmt` no backend. | `ng lint`, convenções Go |
+| **RNF-37** | Alterações de esquema devem ser refletidas simultaneamente nos modelos GORM e no DDL de referência. | `api/schemas/`, `api/db/tables.sql` |
+| **RNF-38** | O ambiente de desenvolvimento deve ser reproduzível por contêiner para a camada de dados. | `docker-compose.yml` |
+
+### 5.6 Transparência e responsabilidade no uso de IA
+
+Este grupo de requisitos é particularmente relevante para a discussão ética do artigo.
+
+| ID | Requisito | Verificável em |
+|---|---|---|
+| **RNF-39** | Toda recomendação gerada por IA deve ser rastreável: requisição, contexto utilizado e resposta devem ser persistidos de forma auditável. | `UserAiHistory` |
+| **RNF-40** | O profissional de nutrição vinculado deve ter acesso íntegro ao histórico de recomendações fornecidas ao seu paciente. | `ListPatientAiHistoryHandler` |
+| **RNF-41** | Os *prompts* devem conter salvaguardas explícitas contra diagnóstico médico, prescrição clínica e substituição do profissional. | `ai/prompt.go` |
+| **RNF-42** | O modelo deve ser instruído a fundamentar valores nutricionais em fontes de referência reconhecidas (TACO, USDA ou equivalentes) e a não fabricar dados. | `ai/prompt.go` |
+| **RNF-43** | As respostas devem ser obtidas com temperatura baixa (0,2) e formato de resposta forçado a objeto JSON, reduzindo variabilidade e garantindo interpretabilidade programática. | `ChatRequest` |
+| **RNF-44** | Os valores estimados pela IA devem permanecer editáveis pelo usuário antes da persistência, mantendo-o como decisor final. | `user-meal-form.component.ts` |
+| **RNF-45** | O resumo de consulta gerado por IA deve ser explicitamente destinado ao nutricionista, e não ao paciente, e sintetizar apenas informações fornecidas no contexto. | *prompt* `consultationSummarySystem` |
+
+---
+
+## 6. Restrições de projeto
+
+| ID | Restrição |
+|---|---|
+| **RE-01** | Frontend em Angular 21 com componentes *standalone*, Angular Material (tema *azure-blue*) e Tailwind CSS 4. |
+| **RE-02** | Backend em Go 1.23 com Gin, GORM e `golang-jwt/v5`. |
+| **RE-03** | Banco de dados MySQL 8; nomes de tabela em `PascalCase` e colunas em `snake_case`. |
+| **RE-04** | Provedor de IA: API de *chat completions* da OpenAI, modelo `gpt-4.1-mini` em todas as operações. |
+| **RE-05** | Todos os endpoints agrupados sob o prefixo `/api`; base configurável por ambiente (`http://localhost:8080/api` em desenvolvimento, `/api` em produção). |
+| **RE-06** | Autenticação exclusivamente por cookie; não há suporte a cabeçalho `Authorization` nem a *refresh token*. |
+| **RE-07** | Valores nutricionais representados como inteiros, sem casas decimais, em toda a pilha. |
+| **RE-08** | Enumerações persistidas como inteiros (`tinyint`), sem tabelas de domínio. |
+| **RE-09** | Entrega como aplicação web responsiva; não há aplicativo nativo. |
+| **RE-10** | Ausência de camada de *cache* e de fila de processamento assíncrono; as chamadas de IA são síncronas ao ciclo de requisição HTTP. |
+
+---
+
+## 7. Rastreabilidade
+
+### 7.1 Requisitos funcionais × endpoints da API
+
+| Endpoint | Método | Autorização | Requisitos |
+|---|---|---|---|
+| `/api/user` | POST | Público | RF-01, RF-02 |
+| `/api/user` | PUT | Usuário | RF-08 |
+| `/api/user` | DELETE | Usuário | RF-09 |
+| `/api/nutritionist` | POST | Público | RF-03 |
+| `/api/auth/signIn` | POST | Público | RF-04 |
+| `/api/auth/nutritionist/signIn` | POST | Público | RF-04 |
+| `/api/auth/logout` | POST | Público | RF-05 |
+| `/api/sessionInfo` | GET | Opcional | RF-06, RF-07 |
+| `/api/meal/food` | POST | Usuário | RF-11, RF-12, RF-15 |
+| `/api/meal/food` | DELETE | Usuário | RF-16 |
+| `/api/meal` | GET | Usuário | RF-13, RF-17, RF-18 |
+| `/api/meal/range` | GET | Usuário | RF-29, RF-30 |
+| `/api/food/search` | GET | Usuário | RF-14, RF-38 |
+| `/api/ai/food/macro` | POST | Usuário | RF-19 |
+| `/api/ai/food/replace` | POST | Usuário | RF-20, RF-21, RF-24, RF-26 |
+| `/api/ai/food/suggestion` | POST | Usuário | RF-22, RF-24, RF-26 |
+| `/api/ai/food/swap` | POST | Usuário | RF-23, RF-26 |
+| `/api/user/invites` | GET | Usuário | RF-36 |
+| `/api/user/invites/:id` | PUT | Usuário | RF-37 |
+| `/api/nutritionist/invite` | POST | Nutricionista | RF-35 |
+| `/api/nutritionist/patients` | GET | Nutricionista | RF-39 |
+| `/api/nutritionist/patients/:id` | GET | Nutricionista | RF-40 |
+| `/api/nutritionist/patients/:id/foods` | GET / POST | Nutricionista | RF-41 |
+| `/api/nutritionist/patients/:id/foods/:foodId` | PUT / DELETE | Nutricionista | RF-41 |
+| `/api/nutritionist/foods/search` | GET | Nutricionista | RF-42 |
+| `/api/nutritionist/patients/:id/ai-history` | GET | Nutricionista | RF-43 |
+| `/api/nutritionist/patients/:id/consultations` | GET / POST | Nutricionista | RF-44, RF-50 |
+| `/api/nutritionist/patients/:id/consultations/:consultationId` | GET / PUT | Nutricionista | RF-45 |
+| `/api/nutritionist/patients/:id/consultations/:consultationId/finalize` | POST | Nutricionista | RF-46, RF-47, RF-48, RF-49 |
+| `/api/nutritionist/patients/:id/consultation-summary` | GET | Nutricionista | RF-51 |
+
+### 7.2 Requisitos × entidades persistidas
+
+| Entidade | Requisitos que a utilizam |
+|---|---|
+| `User` | RF-01, RF-02, RF-08, RF-09, RF-24, RF-40 |
+| `Nutritionist` | RF-03, RF-04, RF-39 |
+| `UserFood` | RF-11, RF-14, RF-15, RF-16, RF-41, RF-42 |
+| `UserDayMeal` | RF-11, RF-12, RF-13, RF-17, RF-29 |
+| `MealFood` | RF-11, RF-16, RF-18, RF-30 |
+| `UserAiHistory` | RF-26, RF-43 |
+| `PatientInvite` | RF-35, RF-36, RF-37 |
+| `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40 |
+| `NutritionistPatientFood` | RF-38, RF-41, RF-42 |
+| `Consultation` | RF-44 a RF-51 |
+
+### 7.3 Requisitos de IA × artefatos de *prompt*
+
+| *Prompt* (`api/ai/prompt.go`) | Operação | Requisitos |
+|---|---|---|
+| `foodMacroSystem` + `userfoodMacro` | Estimativa de macronutrientes | RF-19, RNF-42 |
+| `system` + `userFoodReplaceV2` | Substituição de alimento | RF-20, RF-21, RN-17, RN-18 |
+| `system` + `userFoodSuggestion` | Escolha entre candidatos | RF-22, RN-17, RN-18 |
+| `system` + `userFoodCalorieEquiv` | Equivalência calórica | RF-23, RNF-42 |
+| `consultationSummarySystem` + `userConsultationSummary` | Resumo de consulta | RF-47, RF-48, RNF-45 |
+
+> `userFoodReplace` (versão 1) permanece no arquivo mas **não é referenciado** por nenhuma
+> função construtora de mensagens; a operação de substituição utiliza `userFoodReplaceV2`.
+
+---
+
+## 8. Observações de consistência identificadas
+
+Registradas para transparência metodológica do trabalho — são divergências entre camadas
+observadas no código atual, e não requisitos.
+
+| # | Observação | Localização |
+|---|---|---|
+| 1 | Os validadores de criação e atualização de usuário aceitam `dietType` no intervalo de 1 a 4, enquanto a enumeração `UserDietType` define apenas três valores (1 = Tradicional, 2 = Vegetariana, 3 = Vegana). O valor 4 é aceito pela API sem correspondência semântica. | `user-save-validator.go`, `user-update-validator.go`, `user-diet-type.go` |
+| 2 | O cadastro de usuário verifica unicidade de e-mail apenas na tabela `User`, ao passo que o cadastro de nutricionista verifica em ambas. É possível, portanto, criar um usuário com e-mail já pertencente a um nutricionista. | `CreateUserHandler` vs. `CreateNutritionistHandler` |
+| 3 | A rota `/user-meal/new` está declarada sem *guard* de autenticação, diferentemente das demais rotas de usuário. | `app.routes.ts` |
+| 4 | O cliente envia `{ foodName, weight }` para a estimativa de macronutrientes, enquanto o *prompt* documenta o formato `{ food: { name, weight } }`. O *handler* serializa a carga recebida integralmente como contexto, de modo que a operação funciona, mas a divergência de contrato permanece. | `ai.service.ts`, `GetFoodMacroHandler`, `userfoodMacro` |
+| 5 | O validador `SaveUserFoodRequest` está definido mas não é invocado por nenhum *handler*; a validação de alimentos ocorre diretamente em `SaveMealFoodHandler`. | `user-food-save-validator.go` |
+| 6 | A restrição de edição do diário a "hoje e ontem" (RN-10) é aplicada apenas na interface; a API aceita registros em qualquer data válida. | `UserDayComponent` vs. `SaveMealFoodHandler` |
+
+---
+
+*Documento gerado a partir da análise do código-fonte do repositório. Última revisão: agosto de 2026.*
