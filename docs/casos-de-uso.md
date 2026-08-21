@@ -17,8 +17,8 @@
 
 | Ator | Descrição | Casos de uso |
 |---|---|---|
-| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" após aceitar vínculo com um nutricionista, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13 |
-| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos e registra consultas. | CDU-02, CDU-03, CDU-14 a CDU-21 |
+| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" após aceitar vínculo com um nutricionista, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23 |
+| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-14 a CDU-22 |
 | **Visitante** | Pessoa não autenticada. Especialização abstrata: existe apenas até concluir o cadastro ou a autenticação. | CDU-01, CDU-02, CDU-03 |
 
 ### 1.2 Ator secundário (sistema externo)
@@ -66,14 +66,18 @@
 | CDU-19 | Editar consulta em andamento | Nutricionista | RF-45 |
 | CDU-20 | Finalizar consulta e gerar resumo | Nutricionista | RF-46 a RF-49 |
 | CDU-21 | Consultar histórico de consultas | Nutricionista | RF-50, RF-51 |
+| CDU-22 | Avaliar e comentar as interações de IA do paciente | Nutricionista | RF-52, RF-53, RF-54 |
+| CDU-23 | Ler o feedback do nutricionista | Usuário / Paciente | RF-55, RF-56, RF-57 |
 
 **Relacionamentos entre casos de uso**
 
 - CDU-05 `«extend»` CDU-07 — a estimativa de macros é acionável opcionalmente durante o registro.
 - CDU-09, CDU-10 e CDU-11 `«extend»` CDU-05 — o resultado aceito abre o registro pré-preenchido.
-- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20 e CDU-21.
+- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20, CDU-21 e CDU-22.
 - CDU-20 `«include»` a geração de resumo pela IA, com fluxo alternativo de degradação.
 - CDU-13 é pré-condição de CDU-15, CDU-16, CDU-17 e CDU-18 do lado do nutricionista.
+- CDU-22 `«extend»` CDU-17 — o histórico de IA, antes somente leitura, passa a aceitar avaliação e comentário.
+- CDU-22 é pré-condição de CDU-23: sem feedback registrado, a tela do paciente fica vazia.
 
 ---
 
@@ -673,6 +677,63 @@
 
 ---
 
+### CDU-22 — Avaliar e comentar as interações de IA do paciente
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Registrar concordância, discordância ou orientação escrita sobre cada recomendação que a IA deu ao paciente. |
+| **Pré-condições** | Paciente vinculado, com ao menos uma interação de IA registrada. |
+| **Pós-condições** | Existe no máximo um feedback do nutricionista para a interação, sinalizado ao paciente como não lido. |
+| **Requisitos** | RF-52, RF-53, RF-54 · RN-22, RN-23, RN-24, RNF-47 |
+
+**Fluxo principal**
+
+1. Na aba de histórico de IA da ficha do paciente, cada interação exibe os controles de concordância, discordância e comentário, já refletindo o feedback salvo anteriormente.
+2. O nutricionista marca uma avaliação, escreve um comentário, ou ambos.
+3. O sistema verifica que o paciente é dele e que a interação é daquele paciente, e grava um único registro por interação — atualizando o existente quando houver.
+4. O comentário só é gravado em confirmação explícita, com espaços das pontas descartados.
+5. O feedback passa a contar como não lido para o paciente.
+
+**Fluxos alternativos**
+
+- **A1 — Troca de avaliação:** marcar a avaliação oposta substitui a anterior em uma única operação, sem desmarcação intermediária.
+- **A2 — Remoção da avaliação:** tocar na avaliação já ativa devolve a interação ao estado sem avaliação.
+- **A3 — Feedback esvaziado:** sem avaliação e sem comentário, o registro é removido e a interação deixa a tela do paciente.
+- **A4 — Edição de feedback já lido:** o registro volta à condição de não lido.
+- **A5 — Paciente não vinculado ou interação de outro paciente:** retorno `404`.
+- **A6 — Comentário acima do limite:** retorno `400`.
+- **A7 — Falha ao salvar:** a interface informa o erro, oferece nova tentativa e mantém exibido o último estado confirmado pelo servidor.
+
+---
+
+### CDU-23 — Ler o feedback do nutricionista
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário / Paciente |
+| **Objetivo** | Saber o que o nutricionista achou de cada resposta que a IA lhe deu. |
+| **Pré-condições** | Nutricionista vinculado. |
+| **Pós-condições** | Todo o feedback pendente fica marcado como lido. |
+| **Requisitos** | RF-55, RF-56, RF-57 · RN-25, RNF-46, RNF-48 |
+
+**Fluxo principal**
+
+1. Havendo feedback não lido, a barra superior da tela principal exibe um indicador abaixo do ícone do nutricionista.
+2. O paciente aciona o ícone e o sistema lista, em ordem cronológica crescente, apenas as interações que receberam feedback.
+3. Cada item apresenta a solicitação feita à IA, a resposta gerada e, abaixo, a avaliação, o comentário quando houver e a data.
+4. A abertura da tela marca todo o pendente como lido em uma única operação, e o indicador desaparece.
+5. Os itens que eram novidade permanecem destacados durante a visita, para que o paciente perceba o que chegou.
+
+**Fluxos alternativos**
+
+- **A1 — Nenhum feedback:** estado vazio explicativo, sem lista e sem carregamento indefinido.
+- **A2 — Sem nutricionista vinculado:** o ícone não é exibido e a listagem responde vazia.
+- **A3 — Falha na marcação de leitura:** a leitura não é registrada e o indicador reaparece na próxima carga, sem aviso ao paciente.
+- **A4 — Feedback removido pelo nutricionista:** o item deixa a lista, inclusive se já havia sido lido.
+
+---
+
 ## 5. Matriz de rastreabilidade — Casos de uso × Requisitos funcionais
 
 | RF | Caso(s) de uso |
@@ -705,6 +766,8 @@
 | RF-45 | CDU-19 |
 | RF-46 a RF-49 | CDU-20 |
 | RF-50, RF-51 | CDU-21 |
+| RF-52, RF-53, RF-54 | CDU-22 |
+| RF-55, RF-56, RF-57 | CDU-23 |
 
 ---
 
@@ -741,6 +804,15 @@ artigo e para a construção de uma suíte de testes.
 | T-24 | Finalização da segunda consulta do paciente | CDU-20 | Resumo faz referência à evolução em relação ao anterior |
 | T-25 | Ficha de paciente sem consulta finalizada | CDU-21 | Cartão de resumo vazio, com resposta bem-sucedida |
 | T-26 | Histórico de IA com registro corrompido | CDU-17 | Entrada omitida; demais listadas normalmente |
+| T-27 | Concordância seguida de discordância na mesma interação | CDU-22 | Um único registro, com a avaliação final; sem estado intermediário |
+| T-28 | Avaliação removida em interação sem comentário | CDU-22 | Registro apagado; interação idêntica a uma nunca avaliada |
+| T-29 | Reenvio repetido do mesmo feedback | CDU-22 | Sempre um registro por nutricionista e interação |
+| T-30 | Edição de feedback já lido pelo paciente | CDU-22 | Registro volta a não lido e o indicador reaparece |
+| T-31 | Falha de rede ao salvar feedback | CDU-22 | Erro informado, nova tentativa oferecida e estado anterior preservado |
+| T-32 | Abertura da tela com três feedbacks não lidos | CDU-23 | Todos marcados como lidos numa só operação; indicador desaparece |
+| T-33 | Paciente sem nenhum feedback | CDU-23 | Estado vazio explicativo |
+| T-34 | Paciente sem nutricionista vinculado | CDU-23 | Ícone ausente na barra superior |
+| T-35 | Desvínculo com feedback existente | CDU-13, CDU-23 | Feedback do par removido junto com as prescrições |
 
 ---
 

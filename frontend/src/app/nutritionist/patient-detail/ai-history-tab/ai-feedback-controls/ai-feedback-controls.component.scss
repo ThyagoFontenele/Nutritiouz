@@ -1,0 +1,92 @@
+.feedback-section {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background-color: var(--mat-sys-surface-container-high);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mat-sys-on-surface-variant);
+  margin-bottom: 10px;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.rating-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rating-active {
+  background-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.save-spinner {
+  margin-left: 4px;
+}
+
+.save-hint {
+  font-size: 0.8rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.comment-field {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.saved-comment {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--mat-sys-primary);
+  background-color: var(--mat-sys-surface-container-low);
+  // O comentário é texto puro; preservar as quebras de linha que o
+  // nutricionista digitou é o único tratamento que ele recebe.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.remove-button {
+  color: var(--mat-sys-error);
+}
+
+.save-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font-size: 0.875rem;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}

@@ -1,0 +1,81 @@
+<div class="feedback-section">
+  <div class="section-header">
+    <mat-icon>rate_review</mat-icon>
+    <span>Seu feedback</span>
+  </div>
+
+  <!-- Rótulo de texto junto do ícone: a avaliação não pode depender só do ícone. -->
+  <div class="rating-row">
+    <button
+      matButton="outlined"
+      class="rating-button"
+      [class.rating-active]="isActive(Rating.Like)"
+      [attr.aria-pressed]="isActive(Rating.Like)"
+      [disabled]="saving()"
+      (click)="toggleRating(Rating.Like)">
+      <mat-icon>thumb_up</mat-icon>
+      Concordo
+    </button>
+
+    <button
+      matButton="outlined"
+      class="rating-button"
+      [class.rating-active]="isActive(Rating.Dislike)"
+      [attr.aria-pressed]="isActive(Rating.Dislike)"
+      [disabled]="saving()"
+      (click)="toggleRating(Rating.Dislike)">
+      <mat-icon>thumb_down</mat-icon>
+      Discordo
+    </button>
+
+    @if (saving()) {
+      <mat-spinner class="save-spinner" strokeWidth="3" diameter="20"></mat-spinner>
+      <span class="save-hint">Salvando...</span>
+    }
+  </div>
+
+  @if (editingComment()) {
+    <mat-form-field appearance="outline" class="comment-field">
+      <mat-label>Comentário para o paciente</mat-label>
+      <textarea
+        matInput
+        rows="3"
+        [maxlength]="maxCommentLength"
+        [(ngModel)]="draftComment"
+        [disabled]="saving()"
+        placeholder="Explique o que você achou desta resposta da IA"></textarea>
+      <mat-hint align="end">{{ draftComment().length }} / {{ maxCommentLength }}</mat-hint>
+    </mat-form-field>
+
+    <div class="comment-actions">
+      <button matButton (click)="cancelEditingComment()" [disabled]="saving()">Cancelar</button>
+      <button matButton="filled" (click)="confirmComment()" [disabled]="saving()">Salvar comentário</button>
+    </div>
+  } @else {
+    @if (comment()) {
+      <p class="saved-comment mat-body-medium">{{ comment() }}</p>
+    }
+
+    <div class="comment-actions">
+      <button matButton (click)="startEditingComment()" [disabled]="saving()">
+        <mat-icon>{{ comment() ? 'edit' : 'add_comment' }}</mat-icon>
+        {{ comment() ? 'Editar comentário' : 'Adicionar comentário' }}
+      </button>
+
+      @if (hasFeedback()) {
+        <button matButton class="remove-button" (click)="removeFeedback()" [disabled]="saving()">
+          <mat-icon>delete_outline</mat-icon>
+          Remover feedback
+        </button>
+      }
+    </div>
+  }
+
+  @if (failed()) {
+    <div class="save-error" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>Não foi possível salvar. O feedback continua como estava.</span>
+      <button matButton (click)="retry()">Tentar de novo</button>
+    </div>
+  }
+</div>

@@ -99,24 +99,54 @@ INSERT INTO nutritiouz.NutritionistPatientFood (id, nutritionist_id, patient_id,
 -- ---------------------------------------------------------------------------
 -- Histórico de uso de IA do João (aba "Histórico de IA" do paciente).
 -- type: 1=Sugestão 2=Substituição 3=Equivalência calórica
--- input/output são texto (JSON) como o app grava.
+--
+-- input/output são texto (JSON) exatamente como o app grava: `input` é o corpo
+-- da requisição (ReplaceFoodRequest, SuggestFoodRequest, CalorieEquivRequest),
+-- `user_context` é o perfil montado por buildUserProfile, e `output` é a
+-- resposta da IA no formato que ai/prompt.go exige. Se qualquer um desses
+-- formatos mudar, mapAiHistoryRow devolve entrada em branco na tela.
 -- ---------------------------------------------------------------------------
 INSERT INTO nutritiouz.UserAiHistory (id, user_id, type, input, user_context, output, created_at) VALUES
   (1, 1, 1,
    '{"foods":["frango grelhado","arroz branco","brócolis"]}',
-   'Objetivo: perder peso; dieta tradicional; sem alergias',
-   '{"best":"brócolis","reason":"Maior saciedade e menor densidade calórica para o objetivo de perda de peso."}',
-   NOW() - INTERVAL 2 DAY),
+   '{"age":32,"weight_kg":82,"height_cm":178,"gender":"Masculino","activity_level":"Moderado","goal":"Perder peso","daily_calories_burned":2200,"allergies":""}',
+   '{"suggestion":{"name":"Brócolis cozido","weight":150,"calories":51,"protein":4,"carbs":10,"fats":1,"reason":"Alto volume e fibra com pouca caloria, ajuda na saciedade."},"explanation":"Entre os candidatos, o brócolis entrega o maior volume por caloria, o que favorece o déficit calórico."}',
+   NOW() - INTERVAL 4 DAY),
   (2, 1, 2,
-   '{"food":"arroz branco","meal":"almoço"}',
-   'Objetivo: perder peso; dieta tradicional',
-   '{"alternatives":["arroz integral","quinoa","batata-doce"]}',
-   NOW() - INTERVAL 1 DAY),
+   '{"food":{"name":"Arroz branco","weight":100,"calories":130,"protein":3,"carbs":28,"fats":0},"reason":"Quero algo com mais fibra no almoço"}',
+   '{"age":32,"weight_kg":82,"height_cm":178,"gender":"Masculino","activity_level":"Moderado","goal":"Perder peso","daily_calories_burned":2200,"allergies":""}',
+   '{"substitutions":[{"name":"Arroz integral","weight":100,"calories":124,"protein":3,"carbs":26,"fats":1,"reason":"Mesma base calórica com mais fibra."},{"name":"Quinoa cozida","weight":100,"calories":120,"protein":4,"carbs":21,"fats":2,"reason":"Mais proteína e índice glicêmico menor."}],"explanation":"As duas opções mantêm as calorias do prato e aumentam fibra e proteína."}',
+   NOW() - INTERVAL 3 DAY),
   (3, 1, 3,
-   '{"from":"pão francês 50g","to":"tapioca"}',
-   'Objetivo: perder peso',
-   '{"equivalent":"~40g de tapioca equivalem a 1 pão francês em calorias."}',
+   '{"source_food":{"name":"Pão francês","weight_g":50,"calories":150},"target_food":"Tapioca"}',
+   '{"age":32,"weight_kg":82,"height_cm":178,"gender":"Masculino","activity_level":"Moderado","goal":"Perder peso","daily_calories_burned":2200,"allergies":""}',
+   '{"result":{"name":"Tapioca","weight":42,"calories":150,"protein":0,"carbs":37,"fats":0,"reason":"Equivalência feita por caloria."},"explanation":"Cerca de 42g de goma de tapioca equivalem em calorias a um pão francês de 50g."}',
+   NOW() - INTERVAL 2 DAY),
+  (4, 1, 1,
+   '{"foods":["banana","maçã","abacate"]}',
+   '{"age":32,"weight_kg":82,"height_cm":178,"gender":"Masculino","activity_level":"Moderado","goal":"Perder peso","daily_calories_burned":2200,"allergies":""}',
+   '{"suggestion":{"name":"Maçã","weight":150,"calories":78,"protein":0,"carbs":21,"fats":0,"reason":"Menor densidade calórica entre as três."},"explanation":"A maçã tem menos calorias por porção e boa quantidade de fibra."}',
+   NOW() - INTERVAL 1 DAY),
+  (5, 1, 2,
+   '{"food":{"name":"Refrigerante","weight":350,"calories":140,"protein":0,"carbs":37,"fats":0},"reason":"Quero cortar açúcar"}',
+   '{"age":32,"weight_kg":82,"height_cm":178,"gender":"Masculino","activity_level":"Moderado","goal":"Perder peso","daily_calories_burned":2200,"allergies":""}',
+   '{"substitutions":[{"name":"Água com gás e limão","weight":350,"calories":5,"protein":0,"carbs":1,"fats":0,"reason":"Praticamente sem calorias."}],"explanation":"A troca elimina quase todo o açúcar da bebida."}',
    NOW() - INTERVAL 6 HOUR);
+
+-- ---------------------------------------------------------------------------
+-- Feedback do nutricionista sobre as interações de IA do João.
+-- rating: 1=like 2=dislike, NULL=sem avaliação. read_at NULL = não lido pelo
+-- paciente (é o que acende o badge na toolbar).
+--
+-- Cobre as três combinações válidas da feature — só avaliação, só comentário e
+-- as duas — e deixa a interação 5 SEM feedback de propósito, para demonstrar
+-- que interação sem feedback não aparece na tela do paciente.
+-- ---------------------------------------------------------------------------
+INSERT INTO nutritiouz.AiHistoryFeedback (id, ai_history_id, nutritionist_id, rating, comment, read_at, created_at, updated_at) VALUES
+  (1, 1, 1, 1,    'Boa escolha. Pode manter o brócolis como acompanhamento fixo do almoço.', NULL, NOW() - INTERVAL 3 DAY, NOW() - INTERVAL 3 DAY),
+  (2, 2, 1, 2,    'Prefiro que você fique no arroz integral. A quinoa sai caro para o seu orçamento e não traz ganho relevante aqui.', NULL, NOW() - INTERVAL 2 DAY, NOW() - INTERVAL 2 DAY),
+  (3, 3, 1, 1,    NULL, NULL, NOW() - INTERVAL 1 DAY, NOW() - INTERVAL 1 DAY),
+  (4, 4, 1, NULL, 'A conta está certa, mas prefira a banana antes do treino pelo potássio.', NOW() - INTERVAL 2 HOUR, NOW() - INTERVAL 20 HOUR, NOW() - INTERVAL 20 HOUR);
 
 -- ---------------------------------------------------------------------------
 -- Consultas do João (card de resumo + histórico de consultas).

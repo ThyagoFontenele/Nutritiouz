@@ -165,3 +165,21 @@ mat-expansion-panel-header {
   margin-right: 1rem;
   border-radius: .8rem;
 }
+
+// O indicador de feedback não lido fica embaixo do ícone, e não num dos cantos
+// como o matBadge faz, então é posicionado à mão.
+.nutri-feedback-button {
+  position: relative;
+  overflow: visible;
+
+  .unread-dot {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--mat-sys-error);
+  }
+}

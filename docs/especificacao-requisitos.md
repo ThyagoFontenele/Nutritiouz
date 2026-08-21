@@ -209,6 +209,17 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-50** | O sistema deve listar o histórico de consultas de um paciente em projeção reduzida, indicando quais possuem resumo gerado. | I | `ListPatientConsultationsHandler`, `ConsultationListItem` |
 | **RF-51** | O sistema deve exibir, na ficha do paciente, o resumo da última consulta finalizada, ou um estado vazio quando não houver nenhuma. | I | `GetLatestConsultationSummaryHandler` |
 
+### 3.8 Feedback do nutricionista sobre as interações com a IA
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-52** | O sistema deve permitir ao nutricionista avaliar cada interação do paciente com a IA como concordância ou discordância, comentá-la em texto livre, ou ambos. | E | `UpsertAiHistoryFeedbackHandler`, `AiFeedbackControlsComponent` |
+| **RF-53** | O sistema deve manter no máximo um feedback por nutricionista e interação, atualizando o existente em vez de criar um segundo. | E | `upsertAiFeedback`, índice `unique_feedback_per_interaction` |
+| **RF-54** | O sistema deve permitir ao nutricionista editar e remover o próprio feedback, devolvendo a interação ao estado sem avaliação e sem comentário. | E | `upsertAiFeedback`, `DeleteAiHistoryFeedbackHandler` |
+| **RF-55** | O sistema deve sinalizar ao paciente a existência de feedback não lido por meio de indicador visual na barra superior, exibido somente quando houver nutricionista vinculado. | E | `GetMyAiFeedbackUnreadHandler`, `AiFeedbackNotificationService` |
+| **RF-56** | O sistema deve apresentar ao paciente, em tela somente leitura e em ordem cronológica crescente, as interações com a IA que receberam feedback, acompanhadas da avaliação, do comentário quando houver e da data. | E | `ListMyAiFeedbackHandler`, `NutritionistFeedbackComponent` |
+| **RF-57** | O sistema deve marcar como lido, em lote, todo o feedback pendente do paciente ao abrir a tela de feedback. | E | `markPatientFeedbackRead` |
+
 ---
 
 ## 4. Regras de Negócio
@@ -236,6 +247,11 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RN-19** | O sistema opera com data de referência do servidor deslocada em −3 horas (horário de Brasília). | `services.GetCurrentTime`, *handlers* de refeição e sessão |
 | **RN-20** | A meta calórica é obtida pela equação de Mifflin-St Jeor — `10·peso + 6,25·altura − 5·idade + 5` (masculino) ou `− 161` (feminino) — multiplicada por 1,25, 1,35 ou 1,50 conforme o nível de atividade. | `UserDataCalculatorService.calculateDailyCalories` |
 | **RN-21** | A estimativa de variação de peso adota a equivalência de 7 700 kcal por quilograma de massa corporal. | `UserDashboardComponent.KCAL_PER_KG` |
+| **RN-22** | Concordância e discordância são mutuamente exclusivas: a avaliação ocupa um único campo, e trocar de uma para a outra é uma só operação, sem passo intermediário de desmarcação. | coluna `AiHistoryFeedback.rating`, `toggleRating` |
+| **RN-23** | Feedback sem avaliação e sem comentário não existe: o registro é removido, de modo que "nunca avaliado" e "avaliado e depois limpo" sejam indistinguíveis. | `upsertAiFeedback` |
+| **RN-24** | Qualquer edição de um feedback já lido o devolve à condição de não lido, para que a correção volte a ser sinalizada ao paciente. | `upsertAiFeedback` (`read_at = NULL`) |
+| **RN-25** | O desfazimento do vínculo remove o feedback daquele par, pois é conteúdo exibido ao paciente e não registro clínico; as consultas, ao contrário, são preservadas. | `unlinkPatient` |
+| **RN-26** | Somente interações efetivamente registradas podem receber feedback; consultas de IA sem resposta válida não são persistidas e, portanto, não são avaliáveis. | `saveAIHistory` |
 
 ---
 
@@ -317,6 +333,9 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | **RNF-43** | As respostas devem ser obtidas com temperatura baixa (0,2) e formato de resposta forçado a objeto JSON, reduzindo variabilidade e garantindo interpretabilidade programática. | `ChatRequest` |
 | **RNF-44** | Os valores estimados pela IA devem permanecer editáveis pelo usuário antes da persistência, mantendo-o como decisor final. | `user-meal-form.component.ts` |
 | **RNF-45** | O resumo de consulta gerado por IA deve ser explicitamente destinado ao nutricionista, e não ao paciente, e sintetizar apenas informações fornecidas no contexto. | *prompt* `consultationSummarySystem` |
+| **RNF-46** | O juízo profissional sobre uma recomendação automatizada deve chegar ao paciente pelo mesmo canal em que a recomendação foi dada, fechando o ciclo de supervisão humana sobre a IA. | `ListMyAiFeedbackHandler`, `NutritionistFeedbackComponent` |
+| **RNF-47** | A escrita e a leitura de feedback devem ser autorizadas no servidor em duas etapas — o paciente pertence ao nutricionista e a interação pertence ao paciente — sem depender de ocultação de controles na interface. | `authorizeFeedbackWrite` |
+| **RNF-48** | O estado de leitura do feedback não deve ser exposto ao nutricionista: ele serve apenas para sinalizar novidade ao paciente. | `AiHistoryFeedbackResponse` (sem `read_at`) |
 
 ---
 
@@ -373,6 +392,10 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/nutritionist/patients/:id/consultations/:consultationId` | GET / PUT | Nutricionista | RF-45 |
 | `/api/nutritionist/patients/:id/consultations/:consultationId/finalize` | POST | Nutricionista | RF-46, RF-47, RF-48, RF-49 |
 | `/api/nutritionist/patients/:id/consultation-summary` | GET | Nutricionista | RF-51 |
+| `/api/nutritionist/patients/:id/ai-history/:historyId/feedback` | PUT / DELETE | Nutricionista | RF-52, RF-53, RF-54 |
+| `/api/user/ai-feedback` | GET | Paciente | RF-56 |
+| `/api/user/ai-feedback/unread` | GET | Paciente | RF-55 |
+| `/api/user/ai-feedback/read` | POST | Paciente | RF-57 |
 
 ### 7.2 Requisitos × entidades persistidas
 
@@ -383,11 +406,12 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `UserFood` | RF-11, RF-14, RF-15, RF-16, RF-41, RF-42 |
 | `UserDayMeal` | RF-11, RF-12, RF-13, RF-17, RF-29 |
 | `MealFood` | RF-11, RF-16, RF-18, RF-30 |
-| `UserAiHistory` | RF-26, RF-43 |
+| `UserAiHistory` | RF-26, RF-43, RF-52, RF-56 |
 | `PatientInvite` | RF-35, RF-36, RF-37 |
 | `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40 |
 | `NutritionistPatientFood` | RF-38, RF-41, RF-42 |
 | `Consultation` | RF-44 a RF-51 |
+| `AiHistoryFeedback` | RF-52 a RF-57 |
 
 ### 7.3 Requisitos de IA × artefatos de *prompt*
 

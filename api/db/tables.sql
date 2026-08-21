@@ -135,3 +135,24 @@ CREATE TABLE nutritiouz.Consultation (
     INDEX idx_consultation_patient (patient_id),
     INDEX idx_consultation_latest (nutritionist_id, patient_id, status, consultation_date)
 );
+
+CREATE TABLE nutritiouz.AiHistoryFeedback (
+    id              int      NOT NULL AUTO_INCREMENT,
+    ai_history_id   int      NOT NULL,
+    nutritionist_id int      NOT NULL,
+    -- rating: 1=like 2=dislike. NULL = sem avaliação (só comentário).
+    rating          tinyint  NULL,
+    -- text e não nvarchar: nvarchar no MySQL 8 é utf8mb3 e não guarda emoji.
+    comment         text     NULL,
+    -- NULL = o paciente ainda não leu. Editar o feedback volta a NULL.
+    read_at         datetime NULL,
+    created_at      datetime NOT NULL,
+    updated_at      datetime NOT NULL,
+    PRIMARY KEY (id),
+    -- No máximo um feedback por nutricionista e interação. É o índice, não a
+    -- checagem no handler, que garante isso sob concorrência.
+    UNIQUE KEY unique_feedback_per_interaction (ai_history_id, nutritionist_id),
+    FOREIGN KEY (ai_history_id) REFERENCES UserAiHistory(id) ON DELETE CASCADE,
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE,
+    INDEX idx_ahf_nutritionist (nutritionist_id)
+);

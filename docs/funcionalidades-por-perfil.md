@@ -134,6 +134,7 @@ e `GROUP BY day`, e não no cliente — o intervalo é limitado a 366 dias.
 | U-26 | **Recebimento de convite** | Ao inicializar a SPA, um usuário autenticado tem seus convites pendentes consultados automaticamente. Cada convite abre um diálogo modal `disableClose` com o nome do nutricionista; múltiplos convites são processados **sequencialmente** (`concatMap`). Falhas nessa verificação são silenciosas, por ser um fluxo não-crítico. | `invite-notification.service.ts` → `GET /api/user/invites` |
 | U-27 | **Aceite ou recusa do convite** | O aceite cria o vínculo `NutritionistPatient` e muda o status do convite para *aceito*; a recusa apenas marca o convite como *recusado*. **O vínculo depende sempre do consentimento explícito do paciente** — o nutricionista não consegue acessar nenhum dado antes disso. | `PUT /api/user/invites/:id` |
 | U-28 | **Consumo do plano prescrito** | Alimentos cadastrados pelo nutricionista aparecem no autocomplete do diário do paciente, sinalizados com `byNutritionist = true`. | `SearchUserFoodHandler` |
+| U-29 | **Leitura do feedback sobre as interações com a IA** | Indicador abaixo do ícone do nutricionista na barra superior enquanto houver feedback não lido; o ícone só existe quando há vínculo. A tela lista, em ordem cronológica **crescente**, apenas as interações que receberam feedback, cada uma com a solicitação, a resposta da IA e, abaixo, a avaliação, o comentário quando houver e a data. É **somente leitura** — o paciente não responde aqui; a conversa livre entre os dois é trabalho futuro. Abrir a tela marca tudo como lido em uma única operação, sem exigir rolagem até o fim nem abrir item por item. | `nutritionist-feedback.component.ts` → `GET /api/user/ai-feedback`, `GET .../unread`, `POST .../read` |
 
 ---
 
@@ -176,9 +177,12 @@ entre a prescrição profissional e o registro alimentar cotidiano.
 |---|---|---|---|
 | N-09 | **Histórico de interações com a IA** | Aba que lista as até 200 interações mais recentes do paciente com os recursos de IA, em ordem cronológica decrescente. Cada entrada é **normalizada** pelo backend para a forma `{ explanation, items[] }`, independentemente de ter vindo de uma sugestão, uma substituição ou uma equivalência calórica; a requisição original é preservada com o formato próprio de cada tipo, para renderização diferenciada. Entradas cujo JSON armazenado não pode ser interpretado são descartadas silenciosamente, com log no servidor. | `ai-history-tab.component.ts` → `GET /api/nutritionist/patients/:id/ai-history` |
 
-Essa funcionalidade materializa o requisito de **supervisão profissional sobre as
-recomendações automatizadas**: o nutricionista consegue verificar o que a IA sugeriu ao seu
-paciente, com qual contexto, e corrigir o plano se discordar.
+| N-15 | **Feedback sobre as interações com a IA** | Cada entrada do histórico aceita concordância, discordância e comentário em texto livre, nas três combinações válidas — só avaliação, só comentário ou ambos. A avaliação ocupa **um único campo**, então concordar e discordar são mutuamente exclusivos e a troca é uma operação só; tocar na avaliação ativa a remove. Há **no máximo um feedback por nutricionista e interação**, garantido pelo índice `unique_feedback_per_interaction` e não pela checagem no handler. Sem avaliação e sem comentário o registro é apagado, de modo que "nunca avaliado" e "avaliado e limpo" fiquem indistinguíveis. O comentário é gravado só em confirmação explícita, e falhas preservam na tela o último estado confirmado pelo servidor. | `ai-feedback-controls.component.ts` → `PUT/DELETE /api/nutritionist/patients/:id/ai-history/:historyId/feedback` |
+
+Juntas, essas duas funcionalidades materializam o requisito de **supervisão profissional
+sobre as recomendações automatizadas**: o nutricionista verifica o que a IA sugeriu ao seu
+paciente, com qual contexto, corrige o plano se discordar — e agora também devolve esse
+juízo ao paciente pelo mesmo canal em que a recomendação foi dada (U-29), fechando o ciclo.
 
 ### 3.5 Consultas
 
@@ -219,6 +223,8 @@ provedor externo nunca bloqueia o trabalho clínico.
 | Auditar histórico de IA de terceiros | ○ | ● |
 | Registrar e finalizar consultas | ○ | ● |
 | Resumo de consulta gerado por IA | ○ | ● |
+| Avaliar e comentar interações de IA | ○ | ● |
+| Ler o feedback sobre as próprias interações | ● | ○ |
 
 ● implementado para o perfil  ○ não disponível para o perfil
 
@@ -235,7 +241,9 @@ trabalhos futuros.
 - Registro alimentar por **voz** ou por **imagem** (a entrada é textual em todas as telas).
 - **Gamificação**: recompensas, metas semanais e compartilhamento em redes sociais.
 - **Receitas** geradas por IA a partir da meta calórica e das restrições.
-- Botão de **reporte de sugestão da IA** ao nutricionista ou ao sistema.
+- **Conversa livre** entre paciente e nutricionista. O canal existente é de mão única: o
+  profissional avalia e comenta as interações com a IA (N-15) e o paciente lê (U-29), sem
+  poder responder.
 - **Aplicativos nativos** Android/iOS; a entrega atual é uma SPA web responsiva.
 - **Gravação e transcrição automática** de consultas (o registro da consulta é digitado).
 - Armazenamento e **interpretação de exames** laboratoriais.

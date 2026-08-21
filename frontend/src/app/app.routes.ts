@@ -12,6 +12,7 @@ import { UserMealFormComponent } from './user/shared/user-meal-form/user-meal-fo
 import { NutritionistRegisterComponent } from './nutritionist-register/nutritionist-register.component';
 import { PatientListComponent } from './nutritionist/patient-list/patient-list.component';
 import { PatientDetailComponent } from './nutritionist/patient-detail/patient-detail.component';
+import { NutritionistFeedbackComponent } from './user/nutritionist-feedback/nutritionist-feedback.component';
 import { ConsultationHistoryComponent } from './nutritionist/consultation/consultation-history/consultation-history.component';
 import { ConsultationDetailComponent } from './nutritionist/consultation/consultation-detail/consultation-detail.component';
 
@@ -69,6 +70,11 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     component: UserDashboardComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'feedback-nutricionista',
+    component: NutritionistFeedbackComponent,
     canActivate: [authGuard],
   },
   {

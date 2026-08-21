@@ -6,7 +6,7 @@ import { Nutritionist } from './nutritionist';
 import { environment } from '../../environments/environment';
 import { User } from '../user/user';
 import { Food } from '../shared/food';
-import { AiHistoryEntry } from './patient-detail/ai-history-tab/ai-history.model';
+import { AiFeedback, AiFeedbackPayload, AiHistoryEntry } from '../shared/ai-history.model';
 import {
   Consultation,
   ConsultationListItem,
@@ -62,6 +62,21 @@ export class NutritionistService {
 
   listPatientAiHistory(patientId: number): Observable<AiHistoryEntry[]> {
     return this.#httpClient.get<AiHistoryEntry[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/ai-history`);
+  }
+
+  /**
+   * PUT, e não POST: o resultado é sempre exatamente um feedback por interação,
+   * então reenviar atualiza em vez de criar um segundo. Resposta nula significa
+   * que o feedback deixou de existir (sem avaliação e sem comentário).
+   */
+  saveAiFeedback(patientId: number, historyId: number, payload: AiFeedbackPayload): Observable<AiFeedback | null> {
+    return this.#httpClient.put<AiFeedback | null>(
+      `${environment.apiBaseUrl}/nutritionist/patients/${patientId}/ai-history/${historyId}/feedback`, payload);
+  }
+
+  deleteAiFeedback(patientId: number, historyId: number): Observable<void> {
+    return this.#httpClient.delete<void>(
+      `${environment.apiBaseUrl}/nutritionist/patients/${patientId}/ai-history/${historyId}/feedback`);
   }
 
   listConsultations(patientId: number): Observable<ConsultationListItem[]> {

@@ -1,0 +1,64 @@
+<app-nutritiouz-toolbar
+  [backButton]="true"
+  title="Feedback do nutricionista"></app-nutritiouz-toolbar>
+
+<div class="feedback-view">
+  @if (loading()) {
+    <div class="loading-spinner">
+      <mat-spinner strokeWidth="8" diameter="64"></mat-spinner>
+    </div>
+  } @else if (entries().length === 0) {
+    <div class="empty-state">
+      <mat-icon class="empty-icon">rate_review</mat-icon>
+      <p class="mat-body-large">Nenhum feedback ainda</p>
+      <p class="mat-body-medium">
+        Quando seu nutricionista avaliar ou comentar alguma resposta que a IA te
+        deu, o retorno aparece aqui.
+      </p>
+    </div>
+  } @else {
+    <div class="feedback-intro">
+      <p class="mat-body-medium">
+        O que seu nutricionista achou das respostas que a IA te deu.
+      </p>
+    </div>
+
+    <div class="feedback-list">
+      @for (entry of entries(); track entry.id) {
+        <div class="feedback-item" [class.feedback-new]="entry.unread">
+          @if (entry.unread) {
+            <span class="new-tag">Novo</span>
+          }
+
+          <app-ai-interaction-card [entry]="entry">
+            @if (entry.feedback) {
+              @let f = entry.feedback;
+              <div class="nutri-feedback">
+                <div class="section-header">
+                  <mat-icon>rate_review</mat-icon>
+                  <span>Feedback do nutricionista</span>
+                </div>
+
+                @if (f.rating) {
+                  <div class="rating-line">
+                    <mat-icon [class.rating-like]="f.rating === Rating.Like"
+                              [class.rating-dislike]="f.rating === Rating.Dislike">
+                      {{ f.rating === Rating.Like ? 'thumb_up' : 'thumb_down' }}
+                    </mat-icon>
+                    <span>{{ ratingLabel(f.rating) }}</span>
+                  </div>
+                }
+
+                @if (f.comment) {
+                  <p class="nutri-comment mat-body-medium">{{ f.comment }}</p>
+                }
+
+                <span class="feedback-date">{{ f.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              </div>
+            }
+          </app-ai-interaction-card>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -10,7 +10,6 @@ import { CustomSpinnerComponent } from '../../shared/custom-spinner/custom-spinn
 import { UserMealService } from '../user-meal.service';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { MatAccordion, MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
-import { MatBadgeModule } from '@angular/material/badge';
 import { MatDialog } from '@angular/material/dialog';
 import { UserMealFormComponent } from '../shared/user-meal-form/user-meal-form.component';
 import { UserMealStore } from '../../shared/user-meal.store';
@@ -34,6 +33,7 @@ import { BottomSheetAiFunctionsComponent, AiBottomSheetAction } from '../shared/
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { FoodReplaceDialogComponent, FoodReplaceDialogResult } from '../../shared/food-replace-dialog/food-replace-dialog.component';
 import { FoodCalorieSwapDialogComponent, FoodCalorieSwapDialogResult } from '../../shared/food-calorie-swap-dialog/food-calorie-swap-dialog.component';
+import { AiFeedbackNotificationService } from '../../shared/ai-feedback-notification.service';
 
 @Component({
   selector: 'app-user-day',
@@ -44,7 +44,6 @@ import { FoodCalorieSwapDialogComponent, FoodCalorieSwapDialogResult } from '../
     MatCardModule,
     MatExpansionModule,
     MatAccordion,
-    MatBadgeModule,
     MatButtonModule,
     MatMenuModule,
     MatProgressSpinnerModule,
@@ -69,6 +68,8 @@ export class UserDayComponent implements OnInit {
   readonly #loginService = inject(LoginService);
   readonly #userMealService = inject(UserMealService);
   readonly #aiService = inject(AiService);
+  // Público: o template lê os signals para decidir o ícone e o badge.
+  readonly feedbackNotification = inject(AiFeedbackNotificationService);
 
   dailyBurned = this.#app.user!.caloriesBurned ?? 0;
   readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
@@ -163,6 +164,9 @@ export class UserDayComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadMeals(this.selectedDate());
+    // Esta é a tela inicial do paciente e a única com o badge, então recalcular
+    // aqui cobre tanto abrir o app quanto voltar da tela de feedback.
+    this.feedbackNotification.refresh();
   }
 
   loadMeals(day?: string): void {

@@ -64,7 +64,8 @@ export class UserProfileComponent implements OnInit {
       data: {
         title: 'Desvincular nutricionista',
         message: `<p>Deseja encerrar o acompanhamento com <strong>${current.name}</strong>?</p>
-          <p>Os alimentos prescritos por ele deixarão de aparecer no seu diário.
+          <p>Os alimentos prescritos por ele deixarão de aparecer no seu diário, e
+          o feedback que ele deixou sobre suas conversas com a IA será removido.
           Você poderá aceitar o convite de outro nutricionista depois.</p>`,
         confirmText: 'Desvincular',
         closeText: 'Cancelar',
