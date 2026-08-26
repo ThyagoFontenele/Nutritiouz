@@ -1,0 +1,69 @@
+@let e = entry();
+
+<mat-card appearance="outlined" class="history-card">
+  <div class="card-top">
+    <div class="type-chip">
+      <mat-icon>{{ typeMeta(e.type).icon }}</mat-icon>
+      <span>{{ typeMeta(e.type).label }}</span>
+    </div>
+    <span class="timestamp">{{ e.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+  </div>
+
+  <!-- Request: rendered per type -->
+  <div class="request-section">
+    <div class="section-header">
+      <mat-icon>person</mat-icon>
+      <span>Solicitação do paciente</span>
+    </div>
+    @switch (e.type) {
+      @case (AiHistoryType.FoodSuggestion) {
+        <span class="request-label">Candidatos avaliados:</span>
+        <mat-chip-set>
+          @for (food of asSuggestion(e).foods; track food) {
+            <mat-chip>{{ food }}</mat-chip>
+          }
+        </mat-chip-set>
+      }
+      @case (AiHistoryType.FoodReplace) {
+        @let r = asReplace(e);
+        <span class="request-label">Substituir:</span>
+        <span class="request-text">
+          {{ r.food.name }}@if (r.food.weight) { ({{ r.food.weight }}g@if (r.food.calories) { · {{ r.food.calories }} kcal }) }
+        </span>
+        @if (r.reason) {
+          <span class="request-reason">Motivo: {{ r.reason }}</span>
+        }
+      }
+      @case (AiHistoryType.FoodCalorieEquiv) {
+        @let c = asCalorieEquiv(e);
+        <span class="request-label">Equivalência calórica:</span>
+        <span class="request-text">
+          {{ c.source_food.name }}@if (c.source_food.weight_g) { ({{ c.source_food.weight_g }}g@if (c.source_food.calories) { · {{ c.source_food.calories }} kcal }) }
+          → {{ c.target_food }}
+        </span>
+      }
+    }
+  </div>
+
+  <!-- Response: explanation + normalized food items (highlighted) -->
+  <div class="response-section">
+    <div class="section-header response-header">
+      <mat-icon>auto_awesome</mat-icon>
+      <span>Resposta da IA</span>
+    </div>
+
+    @if (e.explanation) {
+      <p class="explanation mat-body-medium">{{ e.explanation }}</p>
+    }
+
+    <div class="result-list">
+      @for (item of e.items; track $index) {
+        <app-ai-food-card [item]="item"></app-ai-food-card>
+      }
+    </div>
+  </div>
+
+  <!-- Cada tela acrescenta aqui o que precisa: controles de feedback do
+       nutricionista, ou a exibição do feedback para o paciente. -->
+  <ng-content></ng-content>
+</mat-card>

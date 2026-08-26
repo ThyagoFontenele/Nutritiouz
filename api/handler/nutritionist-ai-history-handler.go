@@ -26,13 +26,23 @@ type AiHistoryFoodItem struct {
 // AiHistoryEntry is a normalized view of a UserAiHistory row. The AI output of
 // all three types collapses into {explanation, items[]}; the request keeps its
 // per-type shape so the frontend can render it differently based on Type.
+//
+// The same struct serves both profiles — that is what lets the two screens share
+// one component to render the interaction block. Feedback is nil when the
+// nutritionist has not assessed the interaction yet.
+//
+// Unread is only ever set on the patient's own listing. It carries omitempty so
+// it never reaches the nutritionist, who does not get to see whether the patient
+// has opened the feedback.
 type AiHistoryEntry struct {
-	ID          uint                  `json:"id"`
-	Type        schemas.AIHistoryType `json:"type"`
-	CreatedAt   time.Time             `json:"createdAt"`
-	Explanation string                `json:"explanation"`
-	Items       []AiHistoryFoodItem   `json:"items"`
-	Request     any                   `json:"request"`
+	ID          uint                               `json:"id"`
+	Type        schemas.AIHistoryType              `json:"type"`
+	CreatedAt   time.Time                          `json:"createdAt"`
+	Explanation string                             `json:"explanation"`
+	Items       []AiHistoryFoodItem                `json:"items"`
+	Request     any                                `json:"request"`
+	Feedback    *schemas.AiHistoryFeedbackResponse `json:"feedback,omitempty"`
+	Unread      bool                               `json:"unread,omitempty"`
 }
 
 // Output envelopes as stored today by each AI handler.
@@ -81,12 +91,30 @@ func ListPatientAiHistoryHandler(ctx *gin.Context) {
 	}
 
 	entries := make([]AiHistoryEntry, 0, len(rows))
+	historyIDs := make([]uint, 0, len(rows))
 	for _, row := range rows {
 		entry, ok := mapAiHistoryRow(row)
 		if !ok {
 			continue
 		}
 		entries = append(entries, entry)
+		historyIDs = append(historyIDs, row.ID)
+	}
+
+	// Attach what this nutritionist already saved, so reopening the screen shows
+	// the persisted state instead of a blank slate.
+	feedbacks, err := loadFeedbackByHistoryID(nutritionist.ID, historyIDs)
+	if err != nil {
+		logger.Errorf("error loading ai feedback (nutritionist=%d): %v", nutritionist.ID, err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error listing ai history")
+		return
+	}
+
+	for i := range entries {
+		if feedback, found := feedbacks[entries[i].ID]; found {
+			response := feedback.ToResponse()
+			entries[i].Feedback = &response
+		}
 	}
 
 	sendSuccess(ctx, entries)

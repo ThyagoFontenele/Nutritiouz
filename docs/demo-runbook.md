@@ -121,14 +121,26 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 6. **Card de resumo de consulta** (resumo gerado por IA da última consulta).
 7. Aba **Alimentos** — alimentos prescritos (CRUD).
 8. Aba **Histórico de IA** — o que o paciente consultou na IA (transparência para o nutri).
-9. **Consultas** — abrir a finalizada (com **resumo por IA**) e criar/finalizar uma nova.
-10. **Convite** — mostrar o envio; e, em outra aba logado como `carlos@demo.com`, **aceitar** o
+9. **Feedback na aba de IA** — concordar/discordar e comentar uma interação. Mostrar que trocar
+   de concordo para discordo é um clique só, e que tirar a avaliação de um item sem comentário
+   apaga o feedback (o item desaparece da tela do paciente).
+10. **Consultas** — abrir a finalizada (com **resumo por IA**) e criar/finalizar uma nova.
+11. **Convite** — mostrar o envio; e, em outra aba logado como `carlos@demo.com`, **aceitar** o
     convite pendente para vê-lo virar paciente.
+
+### Fechando o ciclo (volte para o paciente `joao@demo.com`)
+12. **Badge abaixo do ícone do nutricionista** na barra superior — o seed já entra com
+    feedback não lido, e o passo 9 acrescenta mais um.
+13. **Tela de feedback** — o que o nutri achou de cada resposta da IA, em ordem cronológica.
+    Voltar e mostrar que o badge sumiu, inclusive depois de recarregar o app.
+    Só aparecem interações que receberam feedback.
 
 ### Diferencial a enfatizar
 Integração nativa **nutricionista + IA voltada ao paciente** numa só plataforma — a IA apoia
 diretamente o paciente (macros/substituições/equivalências) **e** dá ao nutricionista resumo de
-consulta por IA e visibilidade do uso de IA do paciente.
+consulta por IA e visibilidade do uso de IA do paciente. O feedback fecha esse ciclo: a
+supervisão profissional sobre a IA volta ao paciente pelo mesmo canal em que a recomendação
+foi dada, e não fica só no lado do nutri.
 
 ---
 
@@ -136,7 +148,8 @@ consulta por IA e visibilidade do uso de IA do paciente.
 
 **Entregue (pode apresentar como pronto):** diário alimentar, cálculo/substituição/sugestão/
 equivalência por IA, dashboard, cadastro/login (usuário e nutri), convite de paciente,
-prescrição de alimentos, consulta com resumo por IA, histórico de IA do paciente.
+prescrição de alimentos, consulta com resumo por IA, histórico de IA do paciente, feedback do
+nutricionista sobre as interações com a IA (com aviso e tela de leitura no lado do paciente).
 
 **Descrever com cuidado:**
 - "Plano alimentar" = **lista de alimentos prescritos** por paciente, não um plano de refeições
@@ -144,11 +157,13 @@ prescrição de alimentos, consulta com resumo por IA, histórico de IA do pacie
 - Dashboard usa `caloriesBurned` como meta diária e estima variação de peso por 7700 kcal/kg — é
   uma **aproximação** para demonstração.
 - O **histórico de IA não inclui o cálculo de macros** (`GetFoodMacroHandler` não grava histórico;
-  apenas sugestão/substituição/equivalência são registradas).
+  apenas sugestão/substituição/equivalência são registradas) — logo, macro não recebe feedback.
+- A tela de feedback do paciente é **somente leitura**. Não é um chat: o paciente não responde.
+  Chamá-la de "conversa" na apresentação gera a expectativa errada.
 
 **Trabalhos futuros (NÃO apresentar como pronto):** registro por voz/PLN, receitas inteligentes
-por IA, gamificação, reportar sugestão de IA, interpretação de exames, consultas remotas
-integradas, pagamento ao nutri, app mobile nativo.
+por IA, gamificação, conversa livre entre paciente e nutricionista, interpretação de exames,
+consultas remotas integradas, pagamento ao nutri, app mobile nativo.
 
 ---
 

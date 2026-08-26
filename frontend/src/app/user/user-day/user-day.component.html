@@ -9,6 +9,27 @@
       <mat-icon class="material-symbols-outlined">stars_2</mat-icon>
       IA
     </button>
+    @if (feedbackNotification.hasNutritionist()) {
+      <!-- O ponto vermelho fica ABAIXO do ícone, o que matBadge não posiciona;
+           daí o span próprio. A contagem vive no aria-label, então o ponto é
+           puramente decorativo para quem usa leitor de tela. -->
+      <a
+        mat-icon-button
+        class="nutri-feedback-button"
+        routerLink="/feedback-nutricionista"
+        title="Feedback do nutricionista"
+        [attr.aria-label]="feedbackNotification.unreadCount() > 0
+          ? 'Feedback do nutricionista, ' + feedbackNotification.unreadCount() + ' não lido(s)'
+          : 'Feedback do nutricionista'">
+        <!-- Precisa da classe: este ícone existe só na Material Symbols, e na
+             Material Icons clássica (padrão do mat-icon) as letras renderiam
+             soltas, recortadas pelo overflow:hidden — o botão fica vazio. -->
+        <mat-icon class="material-symbols-outlined">clinical_notes</mat-icon>
+        @if (feedbackNotification.unreadCount() > 0) {
+          <span class="unread-dot" aria-hidden="true"></span>
+        }
+      </a>
+    }
     <app-theme-toggle></app-theme-toggle>
     <button mat-icon-button [matMenuTriggerFor]="userMenu" title="Menu">
       <mat-icon>more_vert</mat-icon>

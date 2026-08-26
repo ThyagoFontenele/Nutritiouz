@@ -47,6 +47,8 @@ func findUserNutritionist(userID uint) (link schemas.NutritionistPatient, ok boo
 // As prescrições (NutritionistPatientFood) daquele profissional saem junto,
 // porque a busca de alimentos do paciente filtra a bridge só por patient_id —
 // sem isso o ex-paciente continuaria vendo alimentos do profissional anterior.
+// O feedback sobre as interações com a IA sai pelo mesmo motivo: é conteúdo que
+// o paciente vê na própria tela, não prontuário.
 // As consultas são preservadas como histórico clínico: a leitura delas já é
 // barrada por verifyPatientOwnership enquanto não houver vínculo.
 func unlinkPatient(nutritionistID, patientID uint) error {
@@ -54,6 +56,16 @@ func unlinkPatient(nutritionistID, patientID uint) error {
 		if err := tx.Table(tables.NutritionistPatientFood).
 			Where("nutritionist_id = ? AND patient_id = ?", nutritionistID, patientID).
 			Delete(&schemas.NutritionistPatientFood{}).Error; err != nil {
+			return err
+		}
+
+		// O feedback não tem user_id próprio — chega ao paciente pela interação
+		// que ele comenta, daí a subconsulta.
+		if err := tx.Table(tables.AiHistoryFeedback).
+			Where("nutritionist_id = ?", nutritionistID).
+			Where("ai_history_id IN (?)",
+				tx.Table(tables.UserAiHistory).Select("id").Where("user_id = ?", patientID)).
+			Delete(&schemas.AiHistoryFeedback{}).Error; err != nil {
 			return err
 		}
 

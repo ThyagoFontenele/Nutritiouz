@@ -180,6 +180,9 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | PUT | `/user/invites/:id` | `RequireAuth` |
 | GET | `/user/nutritionist` | `RequireAuth` |
 | DELETE | `/user/nutritionist` | `RequireAuth` |
+| GET | `/user/ai-feedback` | `RequireAuth` |
+| GET | `/user/ai-feedback/unread` | `RequireAuth` |
+| POST | `/user/ai-feedback/read` | `RequireAuth` |
 
 ### Meals & Foods (usuário)
 | Método | Rota | Middleware |
@@ -210,8 +213,27 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | PUT | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
 | DELETE | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/foods/search` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/patients/:id/ai-history` | `RequireNutritionistAuth` |
+| PUT | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
+| DELETE | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
+
+### Nutritionist — Consultations
+| Método | Rota | Middleware |
+|---|---|---|
+| GET | `/nutritionist/patients/:id/consultations` | `RequireNutritionistAuth` |
+| POST | `/nutritionist/patients/:id/consultations` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/patients/:id/consultations/:consultationId` | `RequireNutritionistAuth` |
+| PUT | `/nutritionist/patients/:id/consultations/:consultationId` | `RequireNutritionistAuth` |
+| POST | `/nutritionist/patients/:id/consultations/:consultationId/finalize` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/patients/:id/consultation-summary` | `RequireNutritionistAuth` |
 
 **Convenção:** sempre que adicionar uma rota, definir explicitamente o middleware. **Não existem rotas autenticadas sem middleware.**
+
+**Autorização de sub-recurso.** Verificar o dono do paciente não basta quando a rota
+carrega o id de um filho. `authorizeFeedbackWrite` checa as duas coisas — o paciente é
+deste nutricionista **e** a interação é daquele paciente — porque só a primeira deixaria
+um `:historyId` forjado alcançar o histórico de um paciente alheio. `loadConsultation`
+segue o mesmo princípio, escopando o `WHERE` nos três ids.
 
 ---
 

@@ -127,15 +127,25 @@ Junção N:N entre refeição e alimento, com quantidade.
 | `quantity` | INT | porções |
 
 ### 3.5 `UserAiHistory`
-Histórico de interações com a IA por usuário.
+Histórico de interações com a IA por usuário. Gravado por `saveAIHistory` **depois**
+de uma resposta válida do modelo — consultas que falharam não deixam registro, e
+`GetFoodMacroHandler` não grava nada.
 
 | Coluna | Tipo | Notas |
 |---|---|---|
 | `id` | INT, PK, AI | |
 | `user_id` | INT, FK → `User.id` | ON DELETE CASCADE |
-| `prompt` | NVARCHAR(4000) | |
-| `result` | NVARCHAR(4000) | |
+| `type` | TINYINT | 1=sugestão 2=substituição 3=equivalência calórica |
+| `input` | TEXT | JSON do corpo da requisição, com o formato próprio de cada tipo |
+| `user_context` | TEXT, NULL | JSON do perfil enviado ao modelo (`buildUserProfile`) |
+| `output` | TEXT | JSON da resposta da IA, no formato que `ai/prompt.go` exige |
 | `created_at` | DATETIME | |
+
+`INDEX idx_uah_user_created (user_id, created_at)`.
+
+Os formatos de `input` e `output` são contrato com `mapAiHistoryRow`: uma linha em
+formato divergente não quebra a leitura, ela renderiza **em branco** na tela. Vale
+lembrar disso ao mexer nos *prompts* ou no seed.
 
 ### 3.6 `Nutritionist`
 Cadastro de nutricionistas.
@@ -197,6 +207,43 @@ Alimentos prescritos por um nutricionista a um paciente específico.
 | `created_at` | DATETIME | |
 
 Índices: `idx_npf_nutritionist`, `idx_npf_patient`, `idx_npf_food`.
+
+### 3.10 `AiHistoryFeedback`
+Avaliação e comentário do nutricionista sobre uma interação do paciente com a IA.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | INT, PK, AI | |
+| `ai_history_id` | INT, FK → `UserAiHistory.id` | ON DELETE CASCADE |
+| `nutritionist_id` | INT, FK → `Nutritionist.id` | ON DELETE CASCADE |
+| `rating` | TINYINT, NULL | 1=concordo 2=discordo. NULL = só comentário |
+| `comment` | TEXT, NULL | |
+| `read_at` | DATETIME, NULL | NULL = o paciente ainda não leu |
+| `created_at` | DATETIME | |
+| `updated_at` | DATETIME | |
+
+`UNIQUE KEY unique_feedback_per_interaction (ai_history_id, nutritionist_id)`,
+`INDEX idx_ahf_nutritionist (nutritionist_id)`.
+
+Quatro decisões de modelagem que valem registro:
+
+- **Uma coluna só para a avaliação**, e não dois booleanos. Concordar e discordar
+  ficam mutuamente exclusivos por construção, sem estado inválido possível.
+- **O índice único é a garantia real** de um feedback por nutricionista e interação.
+  A checagem no handler existe para dar erro melhor; quem impede a linha duplicada
+  sob concorrência é o banco, e `TranslateError` transforma a violação em
+  `gorm.ErrDuplicatedKey`.
+- **`read_at` mora aqui**, não numa tabela de leitura, porque só existe um leitor
+  possível: um paciente tem no máximo um nutricionista, logo uma interação tem no
+  máximo um feedback. Editar o feedback zera a coluna, e é isso que faz o aviso
+  reaparecer para o paciente.
+- **`comment` é TEXT e não NVARCHAR** — ver seção 4: `nvarchar` no MySQL 8 é
+  utf8mb3 e não guarda emoji, que é justamente o tipo de coisa que aparece em
+  texto livre.
+
+Esta é a **única tabela do schema com `updated_at`**. O desvio é deliberado: a tela
+do paciente mostra a data do feedback, e depois de uma edição `created_at` estaria
+mentindo.
 
 ---
 
