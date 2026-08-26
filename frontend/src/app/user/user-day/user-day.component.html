@@ -21,10 +21,10 @@
         [attr.aria-label]="feedbackNotification.unreadCount() > 0
           ? 'Feedback do nutricionista, ' + feedbackNotification.unreadCount() + ' não lido(s)'
           : 'Feedback do nutricionista'">
-        <!-- `nutrition` só existe na Material Symbols; na Material Icons
-             clássica (padrão do mat-icon) as letras renderiam soltas e o
-             overflow:hidden do ícone as recortaria, deixando o botão vazio. -->
-        <mat-icon class="material-symbols-outlined">nutrition</mat-icon>
+        <!-- Precisa da classe: este ícone existe só na Material Symbols, e na
+             Material Icons clássica (padrão do mat-icon) as letras renderiam
+             soltas, recortadas pelo overflow:hidden — o botão fica vazio. -->
+        <mat-icon class="material-symbols-outlined">clinical_notes</mat-icon>
         @if (feedbackNotification.unreadCount() > 0) {
           <span class="unread-dot" aria-hidden="true"></span>
         }
