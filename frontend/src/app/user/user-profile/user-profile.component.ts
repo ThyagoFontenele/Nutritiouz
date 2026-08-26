@@ -16,6 +16,7 @@ import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/co
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { PersonalDataCardComponent } from '../../shared/personal-data-card/personal-data-card.component';
 import { SnackbarService } from '../../shared/snackbar.service';
+import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
 
 @Component({
   selector: 'app-user-profile',
@@ -31,6 +32,7 @@ import { SnackbarService } from '../../shared/snackbar.service';
     MatProgressSpinnerModule,
     NutritiouzToolbarComponent,
     PersonalDataCardComponent,
+    ThemeToggleComponent,
   ],
 })
 export class UserProfileComponent implements OnInit {

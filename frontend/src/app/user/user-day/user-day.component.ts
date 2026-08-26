@@ -20,7 +20,6 @@ import { Router, RouterLink } from '@angular/router';
 import { MealType } from '../../shared/meal-type';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
-import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
 import { LoginService } from '../../login/login.service';
 import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
@@ -50,7 +49,6 @@ import { AiFeedbackNotificationService } from '../../shared/ai-feedback-notifica
     MatDividerModule,
     DatapickerChipComponent,
     NutritiouzToolbarComponent,
-    ThemeToggleComponent,
     FoodCardComponent,
     NutrientItemComponent,
     RouterLink,
