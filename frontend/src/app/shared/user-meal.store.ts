@@ -106,6 +106,62 @@ export class UserMealStore {
     });
   }
 
+  /**
+   * Registra vários alimentos numa refeição de uma vez, espelhando a resposta de
+   * `POST /meal/food/batch`.
+   *
+   * Existe em vez de chamar `addFood` em laço por três motivos: é uma única
+   * atualização de estado, não usa `splice` sobre o array de foods que o
+   * snapshot anterior ainda referencia, e recebe o `day` explicitamente —
+   * `addFood` assume hoje quando precisa criar a refeição, o que estaria errado
+   * ao editar ontem.
+   */
+  addFoods(mealType: MealType, mealId: number, day: string, foods: Food[]): void {
+    if (foods.length === 0) {
+      return;
+    }
+
+    this.#state.update(state => {
+      const meals = [...state.meals];
+      const mealIndex = meals.findIndex(m => m.type === mealType);
+
+      if (mealIndex === -1) {
+        const newMeal: UserMeal = {
+          id: mealId,
+          type: mealType,
+          label: this.formatMealLabel(mealType),
+          foods: [...foods],
+          calories: 0,
+          day: day as unknown as Date // A store guarda a data como string YYYY-MM-DD
+        };
+        newMeal.calories = this.calculateMealCalories(newMeal);
+        meals.push(newMeal);
+
+        return { ...state, meals, error: null };
+      }
+
+      const incoming = new Map<number, Food>();
+      for (const food of foods) {
+        if (food.id !== undefined) {
+          incoming.set(food.id, food);
+        }
+      }
+
+      const meal = { ...meals[mealIndex] };
+      const replaced = meal.foods.map(food => {
+        const updated = food.id === undefined ? undefined : incoming.get(food.id);
+        return updated ?? food;
+      });
+      const added = foods.filter(food => !meal.foods.some(existing => existing.id === food.id));
+
+      meal.foods = [...replaced, ...added];
+      meal.calories = this.calculateMealCalories(meal);
+      meals[mealIndex] = meal;
+
+      return { ...state, meals, error: null };
+    });
+  }
+
   removeFood(mealId: number, foodId: number): void {
     this.#state.update(state => {
       const meals =  state.meals;

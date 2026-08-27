@@ -12,6 +12,7 @@ import { SnackbarService } from '../../shared/snackbar.service';
 import { MatAccordion, MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
 import { MatDialog } from '@angular/material/dialog';
 import { UserMealFormComponent } from '../shared/user-meal-form/user-meal-form.component';
+import { FoodPickerDialogComponent } from '../shared/food-picker-dialog/food-picker-dialog.component';
 import { UserMealStore } from '../../shared/user-meal.store';
 import { AppContext } from '../../app-context';
 import { DatapickerChipComponent } from '../../shared/datapicker-chip/datapicker-chip.component';
@@ -189,6 +190,22 @@ export class UserDayComponent implements OnInit {
         food: selected,
         day: this.selectedDate()
       }
+    });
+  }
+
+  /**
+   * Abre a seleção em lote de alimentos já cadastrados. Como o botão vive dentro
+   * do header do expansion panel, o stopPropagation/preventDefault evita que o
+   * clique também togglee o painel — e o panel.open() garante que ele fique
+   * aberto para o usuário ver o resultado.
+   */
+  openFoodPickerForMeal(event: MouseEvent, mealType: MealType, panel: MatExpansionPanel): void {
+    event.stopPropagation();
+    event.preventDefault();
+    panel.open();
+    this.dialog.open(FoodPickerDialogComponent, {
+      width: '520px',
+      data: { mealType, day: this.selectedDate() }
     });
   }
 

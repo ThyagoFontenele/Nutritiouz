@@ -113,6 +113,14 @@
                     <button
                       mat-icon-button
                       type="button"
+                      (click)="openFoodPickerForMeal($event, meal.type!, panel)"
+                      [attr.aria-label]="'Adicionar vários alimentos em ' + meal.label"
+                      title="Alimentos cadastrados">
+                      <mat-icon class="material-symbols-outlined">format_list_bulleted</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
                       (click)="openFoodDialogForMeal($event, meal.type!, panel)"
                       [attr.aria-label]="'Adicionar alimento em ' + meal.label"
                       title="Adicionar alimento">

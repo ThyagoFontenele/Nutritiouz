@@ -1,0 +1,130 @@
+<h2 mat-dialog-title class="dialog-title">
+  Alimentos cadastrados
+  @if (mealLabel()) {
+    <span class="dialog-subtitle">{{ mealLabel() }}</span>
+  }
+</h2>
+
+<mat-dialog-content class="dialog-content">
+  @if (loading()) {
+    <div class="state-box">
+      <mat-spinner diameter="36"></mat-spinner>
+      <p>Carregando seus alimentos...</p>
+    </div>
+  } @else if (error()) {
+    <div class="state-box">
+      <mat-icon class="material-symbols-outlined state-icon">error</mat-icon>
+      <p>{{ error() }}</p>
+      <button mat-button type="button" (click)="load()">Tentar novamente</button>
+    </div>
+  } @else if (!hasFoods()) {
+    <div class="state-box">
+      <mat-icon class="material-symbols-outlined state-icon">no_meals</mat-icon>
+      <p>Você ainda não tem alimentos cadastrados.</p>
+      <p class="state-hint">Registre um alimento pelo botão + e ele passa a aparecer aqui.</p>
+    </div>
+  } @else {
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Buscar alimento</mat-label>
+      <mat-icon matPrefix class="material-symbols-outlined">search</mat-icon>
+      <input
+        matInput
+        type="text"
+        autocomplete="off"
+        [value]="search()"
+        (input)="onSearch($event)" />
+      @if (search()) {
+        <button
+          matSuffix
+          mat-icon-button
+          type="button"
+          aria-label="Limpar busca"
+          (click)="clearSearch()">
+          <mat-icon class="material-symbols-outlined">close</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+
+    @if (filtered().length === 0) {
+      <div class="state-box">
+        <mat-icon class="material-symbols-outlined state-icon">search_off</mat-icon>
+        <p>Nenhum alimento encontrado para "{{ search() }}".</p>
+      </div>
+    } @else {
+      <ul class="food-list">
+        @for (item of filtered(); track item.id) {
+          <li class="food-row" [class.is-selected]="isSelected(item.id)">
+            <!-- O botão é o alvo do toggle, e o stepper é irmão dele: assim a
+                 linha inteira é clicável sem aninhar botão dentro de botão e sem
+                 duplo disparo de seleção. -->
+            <button
+              type="button"
+              class="food-toggle"
+              role="checkbox"
+              [attr.aria-checked]="isSelected(item.id)"
+              (click)="toggle(item.id)">
+              <mat-icon class="material-symbols-outlined check-icon" aria-hidden="true">
+                {{ isSelected(item.id) ? 'check_box' : 'check_box_outline_blank' }}
+              </mat-icon>
+
+              <span class="food-info">
+                <span class="food-name">
+                  {{ item.food.name }}
+                  @if (item.food.byNutritionist) {
+                    <span class="nutri-badge mat-primary-container">Nutri</span>
+                  }
+                </span>
+                <span class="food-meta">
+                  {{ item.food.weight }} g · {{ item.food.calories }} kcal
+                  @if (wasInMeal(item.id)) {
+                    <span class="in-meal-hint">· na refeição</span>
+                  }
+                </span>
+              </span>
+            </button>
+
+            @if (isSelected(item.id)) {
+              <div class="qty-stepper">
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="!canDecrease(item.id)"
+                  [attr.aria-label]="'Diminuir quantidade de ' + item.food.name"
+                  (click)="changeQuantity(item.id, -1)">
+                  <mat-icon class="material-symbols-outlined">remove</mat-icon>
+                </button>
+
+                <span class="qty-value">{{ quantityOf(item.id) }}</span>
+
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="!canIncrease(item.id)"
+                  [attr.aria-label]="'Aumentar quantidade de ' + item.food.name"
+                  (click)="changeQuantity(item.id, 1)">
+                  <mat-icon class="material-symbols-outlined">add</mat-icon>
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="close()">Cancelar</button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    [disabled]="selectedCount() === 0 || saving()"
+    (click)="confirm()">
+    @if (saving()) {
+      Adicionando...
+    } @else {
+      Adicionar ({{ selectedCount() }})
+    }
+  </button>
+</mat-dialog-actions>
