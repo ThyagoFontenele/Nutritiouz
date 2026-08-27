@@ -187,10 +187,20 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 ### Meals & Foods (usuário)
 | Método | Rota | Middleware |
 |---|---|---|
+| GET | `/food` | `RequireAuth` |
 | GET | `/food/search` | `RequireAuth` |
 | GET | `/meal` | `RequireAuth` |
+| GET | `/meal/range` | `RequireAuth` |
 | POST | `/meal/food` | `RequireAuth` |
+| POST | `/meal/food/batch` | `RequireAuth` |
 | DELETE | `/meal/food` | `RequireAuth` |
+
+**`GET /food` vs `GET /food/search`.** O primeiro devolve o catálogo inteiro
+(ordenado por nome, teto de 500) para a seleção em lote; o segundo é o
+autocompletar, exige três caracteres e devolve no máximo cinco. Os dois combinam
+alimentos do usuário com os prescritos pelo nutricionista, mas **só `GET /food`
+escopa pelo uso real** — ver a nota sobre `created_by` em
+[`guidelines-database.md`](guidelines-database.md) §3.2.
 
 ### AI
 | Método | Rota | Middleware |

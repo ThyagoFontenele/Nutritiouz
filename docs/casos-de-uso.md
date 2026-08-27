@@ -68,6 +68,7 @@
 | CDU-21 | Consultar histórico de consultas | Nutricionista | RF-50, RF-51 |
 | CDU-22 | Avaliar e comentar as interações de IA do paciente | Nutricionista | RF-52, RF-53, RF-54 |
 | CDU-23 | Ler o feedback do nutricionista | Usuário / Paciente | RF-55, RF-56, RF-57 |
+| CDU-24 | Registrar vários alimentos já cadastrados de uma vez | Usuário | RF-58, RF-59 |
 
 **Relacionamentos entre casos de uso**
 
@@ -449,6 +450,44 @@
 
 ---
 
+### CDU-24 — Registrar vários alimentos já cadastrados de uma vez
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Objetivo** | Montar uma refeição selecionando de uma só vez vários alimentos que já estão no seu catálogo. |
+| **Pré-condições** | Sessão ativa; data selecionada editável (hoje ou ontem); a refeição existe no diário do dia. |
+| **Pós-condições** | Um vínculo em `MealFood` por alimento selecionado, criado ou com a quantidade substituída. |
+| **Requisitos** | RF-58, RF-59 · RN-05, RN-06, RN-10, RN-27, RN-28 |
+| **Relação** | Caminho alternativo ao CDU-05, para alimentos que já existem; não cria alimento novo. |
+
+**Fluxo principal**
+
+1. O usuário aciona o botão de lista no cabeçalho da refeição desejada; a refeição é expandida e o diálogo abre.
+2. O sistema lista o catálogo de alimentos acessíveis ao usuário, ordenado por nome, exibindo de cada um apenas **nome, peso e calorias**, e sinalizando os prescritos pelo nutricionista.
+3. Os alimentos já presentes naquela refeição aparecem **pré-selecionados**, com a quantidade atual e uma marca de "na refeição".
+4. O usuário alterna a seleção clicando no alimento. Cada item selecionado revela um controle de quantidade, que começa em 1 e varia entre 1 e 99.
+5. O usuário pode filtrar a lista por nome; o filtro ignora acentuação e caixa, e **preserva** a seleção já feita.
+6. O usuário confirma. O sistema envia apenas os pares de identificador e quantidade.
+7. O sistema valida o tipo de refeição, o tamanho do lote e cada quantidade, e verifica que **todo** identificador pertence ao catálogo acessível ao usuário.
+8. O sistema localiza a refeição da data e do tipo ou a cria, e grava os vínculos em uma única operação de inserção-ou-atualização.
+9. A *store* local é atualizada de uma vez e os totais do dia são recalculados.
+
+**Fluxos alternativos**
+
+- **A1 — Catálogo vazio:** estado explicativo orientando o usuário a registrar um alimento pelo fluxo do CDU-05.
+- **A2 — Filtro sem resultado:** mensagem distinta da de catálogo vazio.
+- **A3 — Nenhum alimento selecionado:** a confirmação permanece desabilitada e nenhuma requisição é feita.
+- **A4 — Alimento já na refeição:** a quantidade é **substituída**, nunca somada, e nenhuma linha é duplicada.
+- **A5 — Desmarcar um alimento pré-selecionado:** ele apenas fica fora do lote; **não** é removido da refeição. A remoção continua no CDU-08.
+- **A6 — Identificador fora do catálogo acessível:** retorno `404` e o lote **inteiro** é reprovado, sem gravar nada nem criar a refeição.
+- **A7 — Quantidade fora da faixa, lote vazio ou acima de 50 itens, identificador repetido:** retorno `400`.
+- **A8 — Falha ao carregar o catálogo:** estado de erro com ação de nova tentativa.
+- **A9 — Falha de rede ou erro interno ao gravar:** notificação com ação de nova tentativa, e a seleção do usuário é preservada.
+- **A10 — Data anterior a ontem:** o botão não é apresentado (RN-10).
+
+---
+
 ## 4. Especificação dos casos de uso — Nutricionista
 
 ### CDU-14 — Convidar paciente
@@ -768,6 +807,7 @@
 | RF-50, RF-51 | CDU-21 |
 | RF-52, RF-53, RF-54 | CDU-22 |
 | RF-55, RF-56, RF-57 | CDU-23 |
+| RF-58, RF-59 | CDU-24 |
 
 ---
 
@@ -813,6 +853,9 @@ artigo e para a construção de uma suíte de testes.
 | T-33 | Paciente sem nenhum feedback | CDU-23 | Estado vazio explicativo |
 | T-34 | Paciente sem nutricionista vinculado | CDU-23 | Ícone ausente na barra superior |
 | T-35 | Desvínculo com feedback existente | CDU-13, CDU-23 | Feedback do par removido junto com as prescrições |
+| T-36 | Confirmação repetida do mesmo lote, sem alterar quantidades | CDU-24 | Nenhum erro e nenhuma linha duplicada em `MealFood` |
+| T-37 | Lote com um identificador de alimento de outro usuário | CDU-24 | `404`; nada gravado e refeição não criada |
+| T-38 | Alimento prescrito, desprescrito e ainda presente em refeição | CDU-24 | Continua listado no catálogo, sem a marca de nutricionista |
 
 ---
 
