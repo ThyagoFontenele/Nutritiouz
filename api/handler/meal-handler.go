@@ -164,15 +164,28 @@ func ListMealsHandler(ctx *gin.Context) {
 		}
 	}
 
-	// Buscar todas as meals do usuário para o dia especificado, ordenadas por tipo
-	var userMeals []schemas.UserDayMeal
-	if err := db.Table(tables.UserDayMeal).
-		Where("user_id = ? AND day = ?", authedUser.ID, mealDay.Format("2006-01-02")).
-		Order("type ASC").
-		Find(&userMeals).Error; err != nil {
+	responses, err := fetchDayMeals(authedUser.ID, mealDay.Format("2006-01-02"))
+	if err != nil {
 		logger.Errorf("error retrieving user meals: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error retrieving meals")
 		return
+	}
+
+	sendSuccess(ctx, responses)
+}
+
+// fetchDayMeals carrega as refeições de (usuário, dia) com seus alimentos, na
+// mesma forma que a resposta de GET /meal. `day` deve vir formatado como
+// YYYY-MM-DD. Reutilizada tanto pelo diário do próprio usuário quanto pela
+// visão de histórico do nutricionista.
+func fetchDayMeals(userID uint, day string) ([]schemas.UserDayMealResponse, error) {
+	// Buscar todas as meals do usuário para o dia especificado, ordenadas por tipo
+	var userMeals []schemas.UserDayMeal
+	if err := db.Table(tables.UserDayMeal).
+		Where("user_id = ? AND day = ?", userID, day).
+		Order("type ASC").
+		Find(&userMeals).Error; err != nil {
+		return nil, err
 	}
 
 	// Para cada meal, buscar seus alimentos
@@ -215,7 +228,7 @@ func ListMealsHandler(ctx *gin.Context) {
 		responses[i].Foods = foods
 	}
 
-	sendSuccess(ctx, responses)
+	return responses, nil
 }
 
 func ListMealRangeHandler(ctx *gin.Context) {
