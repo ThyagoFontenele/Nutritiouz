@@ -1,0 +1,156 @@
+.dialog-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.dialog-subtitle {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 520px);
+  height: 70vh;
+  padding-top: 0;
+}
+
+.search-field {
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.state-box {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  .state-hint {
+    font-size: 0.8rem;
+    opacity: 0.8;
+  }
+
+  .state-icon {
+    font-size: 2rem;
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+.food-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  // Reserva o espaço da barra de rolagem sempre, para as linhas não
+  // reposicionarem quando a lista passa a rolar.
+  scrollbar-gutter: stable;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.food-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &.is-selected {
+    background: var(--mat-sys-surface-container-low);
+  }
+}
+
+.food-toggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.6rem 0.25rem;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
+}
+
+.check-icon {
+  flex: 0 0 auto;
+  color: var(--mat-sys-on-surface-variant);
+
+  .is-selected & {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.food-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.food-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.food-meta {
+  font-size: 0.78rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.in-meal-hint {
+  font-style: italic;
+}
+
+.qty-stepper {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.qty-value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .dialog-content {
+    width: 100%;
+  }
+
+  .qty-stepper {
+    gap: 0;
+  }
+}

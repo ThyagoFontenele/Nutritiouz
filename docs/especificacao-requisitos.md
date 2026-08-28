@@ -150,6 +150,8 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-16** | O sistema deve permitir a remoção de um alimento de uma refeição. | E | `RemoveFoodFromMealHandler` |
 | **RF-17** | O sistema deve permitir a navegação entre datas do diário, carregando as refeições da data selecionada. | E | `user-day.component.ts`, `DatapickerChipComponent` |
 | **RF-18** | O sistema deve calcular e exibir, de forma reativa, os totais diários de calorias, proteínas, carboidratos e gorduras, ponderados pela quantidade de cada alimento. | E | `UserMealStore` |
+| **RF-58** | O sistema deve listar o catálogo completo de alimentos já cadastrados do usuário — os que ele já registrou em alguma refeição e os prescritos por seu nutricionista, sinalizando a origem destes últimos — ordenado por nome. | I | `ListUserFoodsHandler` |
+| **RF-59** | O sistema deve permitir selecionar vários alimentos já cadastrados e registrá-los em uma refeição numa única operação, com quantidade individual por alimento, substituindo a quantidade dos que já estiverem na refeição. | I | `SaveMealFoodsBatchHandler` |
 
 ### 3.3 Assistência por Inteligência Artificial
 
@@ -231,7 +233,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RN-03** | A idade mínima para cadastro é de 14 anos, imposta pela data máxima do seletor de nascimento. | `RegisterComponent.maxDate` |
 | **RN-04** | O país do usuário é fixado em `"Brasil"` no cadastro e na atualização, independentemente do valor recebido. | `CreateUserHandler`, `UpdateUserHandler` |
 | **RN-05** | Existe no máximo **uma** refeição por combinação de usuário, data e tipo de refeição. | `UNIQUE KEY unique_user_day_type` |
-| **RN-06** | A quantidade de um alimento em uma refeição deve ser maior que zero, e o tipo de refeição deve estar entre 1 e 4. | `SaveMealFoodHandler` |
+| **RN-06** | A quantidade de um alimento em uma refeição deve ser maior que zero, e o tipo de refeição deve estar entre 1 e 4. No registro em lote a quantidade também tem teto de 999 e o lote, de 50 itens. | `SaveMealFoodHandler`, `saveMealFoodsBatch` |
 | **RN-07** | Um usuário não pode possuir dois alimentos com o mesmo nome (comparação sem distinção de maiúsculas) e o mesmo peso; a tentativa retorna conflito. | `createNewFood` |
 | **RN-08** | A alteração de um alimento referenciado por mais de uma refeição gera um **novo** alimento em vez de modificar o compartilhado, preservando o histórico das demais refeições. | `SaveMealFoodHandler` |
 | **RN-09** | Um alimento só é excluído fisicamente quando não estiver referenciado por nenhuma refeição **nem** vinculado a nenhum paciente por um nutricionista. | `RemoveFoodFromMealHandler`, `DeletePatientFoodHandler` |
@@ -252,6 +254,8 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RN-24** | Qualquer edição de um feedback já lido o devolve à condição de não lido, para que a correção volte a ser sinalizada ao paciente. | `upsertAiFeedback` (`read_at = NULL`) |
 | **RN-25** | O desfazimento do vínculo remove o feedback daquele par, pois é conteúdo exibido ao paciente e não registro clínico; as consultas, ao contrário, são preservadas. | `unlinkPatient` |
 | **RN-26** | Somente interações efetivamente registradas podem receber feedback; consultas de IA sem resposta válida não são persistidas e, portanto, não são avaliáveis. | `saveAIHistory` |
+| **RN-27** | O registro em lote é tudo-ou-nada: se qualquer alimento do lote não pertencer ao catálogo acessível ao usuário, nada é gravado e a refeição não é criada. | `saveMealFoodsBatch` |
+| **RN-28** | O catálogo de alimentos acessíveis ao usuário é definido pelo **uso** — alimentos presentes em alguma refeição sua — somado aos prescritos por seu nutricionista, e não por `UserFood.created_by`, que é um id polimórfico sem chave estrangeira. | `listAccessibleFoods` |
 
 ---
 
@@ -374,7 +378,9 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/meal/food` | DELETE | Usuário | RF-16 |
 | `/api/meal` | GET | Usuário | RF-13, RF-17, RF-18 |
 | `/api/meal/range` | GET | Usuário | RF-29, RF-30 |
+| `/api/food` | GET | Usuário | RF-58 |
 | `/api/food/search` | GET | Usuário | RF-14, RF-38 |
+| `/api/meal/food/batch` | POST | Usuário | RF-59 |
 | `/api/ai/food/macro` | POST | Usuário | RF-19 |
 | `/api/ai/food/replace` | POST | Usuário | RF-20, RF-21, RF-24, RF-26 |
 | `/api/ai/food/suggestion` | POST | Usuário | RF-22, RF-24, RF-26 |
@@ -403,9 +409,9 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 |---|---|
 | `User` | RF-01, RF-02, RF-08, RF-09, RF-24, RF-40 |
 | `Nutritionist` | RF-03, RF-04, RF-39 |
-| `UserFood` | RF-11, RF-14, RF-15, RF-16, RF-41, RF-42 |
-| `UserDayMeal` | RF-11, RF-12, RF-13, RF-17, RF-29 |
-| `MealFood` | RF-11, RF-16, RF-18, RF-30 |
+| `UserFood` | RF-11, RF-14, RF-15, RF-16, RF-41, RF-42, RF-58, RF-59 |
+| `UserDayMeal` | RF-11, RF-12, RF-13, RF-17, RF-29, RF-58, RF-59 |
+| `MealFood` | RF-11, RF-16, RF-18, RF-30, RF-58, RF-59 |
 | `UserAiHistory` | RF-26, RF-43, RF-52, RF-56 |
 | `PatientInvite` | RF-35, RF-36, RF-37 |
 | `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40 |

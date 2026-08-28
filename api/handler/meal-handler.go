@@ -1,14 +1,18 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
+	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm/clause"
 )
 
 type AddFoodToMealRequest struct {
@@ -35,7 +39,47 @@ type DayTotalsResponse struct {
 	Fats     int    `json:"fats"`
 }
 
+// BatchFoodItem é um item do registro em lote: só id do catálogo e quantidade.
+// O lote nunca cria UserFood, por isso não carrega nome nem macros.
+type BatchFoodItem struct {
+	ID       uint `json:"id"`
+	Quantity int  `json:"quantity"`
+}
+
+type AddFoodsToMealRequest struct {
+	MealType schemas.MealType `json:"mealType"`
+	Day      string           `json:"day"` // formato: 2024-01-15
+	Foods    []BatchFoodItem  `json:"foods"`
+}
+
+type AddFoodsToMealResponse struct {
+	MealId uint `json:"mealId"`
+	// Day é string formatada, e não time.Time, para casar com o campo `day` que
+	// o frontend envia e guarda (YYYY-MM-DD).
+	Day      string            `json:"day"`
+	MealType schemas.MealType  `json:"mealType"`
+	Foods    []schemas.FoodDTO `json:"foods"`
+}
+
 const mealRangeMaxDays = 366
+
+const (
+	maxAccessibleFoods = 500
+	maxBatchFoods      = 50
+	maxFoodQuantity    = 999
+)
+
+// Sentinelas do registro em lote. A função de domínio as devolve e o handler
+// HTTP as traduz em código de status.
+var (
+	errBatchInvalidMealType = errors.New("invalid meal type")
+	errBatchNoFoods         = errors.New("foods is required")
+	errBatchTooManyFoods    = errors.New("too many foods")
+	errBatchInvalidQuantity = errors.New("invalid quantity")
+	errBatchInvalidFoodID   = errors.New("invalid food id")
+	errBatchInvalidDay      = errors.New("invalid day format, use YYYY-MM-DD")
+	errBatchFoodNotFound    = errors.New("food not found")
+)
 
 func RemoveFoodFromMealHandler(ctx *gin.Context) {
 	mealID := ctx.Query("mealId")
@@ -253,6 +297,50 @@ func ListMealRangeHandler(ctx *gin.Context) {
 	sendSuccess(ctx, responses)
 }
 
+// resolveMealDay normaliza a data de uma refeição: sem valor, usa a data atual
+// em UTC-3; com valor, exige o formato YYYY-MM-DD. O retorno é sempre
+// meia-noite UTC, para casar com a coluna DATE de UserDayMeal.
+func resolveMealDay(day string) (time.Time, error) {
+	mealDay := services.GetCurrentTime().Add(-3 * time.Hour)
+
+	if day != "" {
+		parsed, err := time.Parse("2006-01-02", day)
+		if err != nil {
+			return time.Time{}, err
+		}
+		mealDay = parsed
+	}
+
+	return time.Date(mealDay.Year(), mealDay.Month(), mealDay.Day(), 0, 0, 0, 0, time.UTC), nil
+}
+
+// findOrCreateUserDayMeal busca a refeição de (usuário, dia, tipo) ou a cria.
+// Deve ser chamada FORA de uma transação: o refetch depois da violação da
+// UNIQUE depende de ler o que uma requisição concorrente acabou de commitar.
+func findOrCreateUserDayMeal(userID uint, day time.Time, mealType schemas.MealType) (schemas.UserDayMeal, error) {
+	dayStr := day.Format("2006-01-02")
+
+	var userMeal schemas.UserDayMeal
+	if err := db.Table(tables.UserDayMeal).
+		Where("user_id = ? AND day = ? AND type = ?", userID, dayStr, mealType).
+		First(&userMeal).Error; err == nil {
+		return userMeal, nil
+	}
+
+	userMeal = schemas.UserDayMeal{Type: mealType, UserID: userID, Day: day}
+	if err := db.Table(tables.UserDayMeal).Create(&userMeal).Error; err != nil {
+		// Uma requisição concorrente pode ter criado a mesma refeição
+		// (constraint UNIQUE user_id+day+type). Nesse caso, rebusca.
+		if fetchErr := db.Table(tables.UserDayMeal).
+			Where("user_id = ? AND day = ? AND type = ?", userID, dayStr, mealType).
+			First(&userMeal).Error; fetchErr != nil {
+			return schemas.UserDayMeal{}, err
+		}
+	}
+
+	return userMeal, nil
+}
+
 func SaveMealFoodHandler(ctx *gin.Context) {
 	request := AddFoodToMealRequest{}
 
@@ -273,47 +361,17 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 
 	authedUser := GetAuthedUser(ctx)
 
-	// Parse da data
-	var mealDay time.Time
-	var err error
-	if request.Day == "" {
-		// Se não fornecido, usar data atual (UTC-3)
-		mealDay = services.GetCurrentTime().Add(-3 * time.Hour)
-	} else {
-		mealDay, err = time.Parse("2006-01-02", request.Day)
-		if err != nil {
-			sendError(ctx, http.StatusBadRequest, "invalid day format, use YYYY-MM-DD")
-			return
-		}
+	mealDay, err := resolveMealDay(request.Day)
+	if err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid day format, use YYYY-MM-DD")
+		return
 	}
 
-	mealDay = time.Date(mealDay.Year(), mealDay.Month(), mealDay.Day(), 0, 0, 0, 0, time.UTC)
-
-	// Buscar ou criar a meal
-	var userMeal schemas.UserDayMeal
-	err = db.Table(tables.UserDayMeal).
-		Where("user_id = ? AND day = ? AND type = ?", authedUser.ID, mealDay.Format("2006-01-02"), request.MealType).
-		First(&userMeal).Error
-
+	userMeal, err := findOrCreateUserDayMeal(authedUser.ID, mealDay, request.MealType)
 	if err != nil {
-		// Meal não existe, criar uma nova
-		userMeal = schemas.UserDayMeal{
-			Type:   request.MealType,
-			UserID: authedUser.ID,
-			Day:    mealDay,
-		}
-
-		if err := db.Table(tables.UserDayMeal).Create(&userMeal).Error; err != nil {
-			// Uma requisição concorrente pode ter criado a mesma refeição
-			// (constraint UNIQUE user_id+day+type). Nesse caso, rebusca.
-			if fetchErr := db.Table(tables.UserDayMeal).
-				Where("user_id = ? AND day = ? AND type = ?", authedUser.ID, mealDay.Format("2006-01-02"), request.MealType).
-				First(&userMeal).Error; fetchErr != nil {
-				logger.Errorf("error creating user meal: %v", err.Error())
-				sendError(ctx, http.StatusInternalServerError, "error creating meal")
-				return
-			}
-		}
+		logger.Errorf("error creating user meal: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error creating meal")
+		return
 	}
 
 	var food schemas.UserFood
@@ -511,4 +569,224 @@ func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFo
 	request.MealId = userMealFood.MealID
 	request.Food = newFood.ToResponse(request.Food.Quantity)
 	sendSuccess(ctx, request)
+}
+
+// listAccessibleFoods devolve o catálogo de alimentos que o usuário pode usar
+// numa refeição: os que ele já registrou (pelo histórico de refeições) e os que
+// seu nutricionista prescreveu, estes sinalizados em ByNutritionist.
+//
+// O escopo deliberadamente NÃO usa UserFood.created_by. Aquele id é polimórfico
+// (User.id ou Nutritionist.id, sem FK), então filtrar por ele (a) vazaria os
+// alimentos do nutricionista cujo id coincide com o do usuário e (b) esconderia
+// alimentos que o usuário come mas foram criados pelo nutricionista e depois
+// desprescritos — DeletePatientFoodHandler apaga a ponte e preserva o UserFood.
+func listAccessibleFoods(userID uint) ([]schemas.FoodDTO, error) {
+	usedFoodIDs := db.Table(tables.MealFood+" mf").
+		Select("mf.food_id").
+		Joins("JOIN "+tables.UserDayMeal+" udm ON udm.id = mf.meal_id").
+		Where("udm.user_id = ?", userID)
+
+	var ownFoods []schemas.UserFood
+	if err := db.Table(tables.UserFood+" uf").
+		Where("uf.id IN (?)", usedFoodIDs).
+		Order("uf.name ASC").
+		Limit(maxAccessibleFoods).
+		Find(&ownFoods).Error; err != nil {
+		return nil, err
+	}
+
+	var nutriFoods []schemas.UserFood
+	if err := db.Table(tables.UserFood+" uf").
+		Select("uf.*").
+		Joins("INNER JOIN "+tables.NutritionistPatientFood+" npf ON npf.food_id = uf.id").
+		Where("npf.patient_id = ?", userID).
+		Order("uf.name ASC").
+		Limit(maxAccessibleFoods).
+		Find(&nutriFoods).Error; err != nil {
+		return nil, err
+	}
+
+	// ByNutritionist sai do conjunto de prescritos, não da query que trouxe a
+	// linha: um alimento prescrito que o usuário já comeu chega pela query de uso.
+	nutriFoodIDSet := make(map[uint]bool, len(nutriFoods))
+	for _, f := range nutriFoods {
+		nutriFoodIDSet[f.ID] = true
+	}
+
+	foods := make([]schemas.FoodDTO, 0, len(ownFoods)+len(nutriFoods))
+	seen := make(map[uint]bool, len(ownFoods)+len(nutriFoods))
+
+	appendFood := func(f schemas.UserFood) {
+		if seen[f.ID] || len(foods) >= maxAccessibleFoods {
+			return
+		}
+		seen[f.ID] = true
+		dto := f.ToResponse(1)
+		dto.ByNutritionist = nutriFoodIDSet[f.ID]
+		foods = append(foods, dto)
+	}
+
+	for _, f := range ownFoods {
+		appendFood(f)
+	}
+	for _, f := range nutriFoods {
+		appendFood(f)
+	}
+
+	sort.SliceStable(foods, func(i, j int) bool {
+		return strings.ToLower(foods[i].Name) < strings.ToLower(foods[j].Name)
+	})
+
+	return foods, nil
+}
+
+// saveMealFoodsBatch vincula vários alimentos do catálogo a uma refeição de uma
+// só vez. Como todo id já existe, não há criação de UserFood — e portanto nem
+// conflito de duplicata nem mutação de macros. É tudo-ou-nada: qualquer item
+// inválido reprova o lote antes de gravar qualquer coisa.
+func saveMealFoodsBatch(userID uint, request AddFoodsToMealRequest) (AddFoodsToMealResponse, error) {
+	var empty AddFoodsToMealResponse
+
+	if request.MealType < 1 || request.MealType > 4 {
+		return empty, errBatchInvalidMealType
+	}
+
+	if len(request.Foods) == 0 {
+		return empty, errBatchNoFoods
+	}
+
+	if len(request.Foods) > maxBatchFoods {
+		return empty, errBatchTooManyFoods
+	}
+
+	seenID := make(map[uint]bool, len(request.Foods))
+	for _, item := range request.Foods {
+		if item.ID == 0 || seenID[item.ID] {
+			return empty, errBatchInvalidFoodID
+		}
+		// O teto de quantidade precisa existir aqui: os totais do dia são
+		// calories*quantity, e o limite do stepper no frontend é só enfeite.
+		if item.Quantity <= 0 || item.Quantity > maxFoodQuantity {
+			return empty, errBatchInvalidQuantity
+		}
+		seenID[item.ID] = true
+	}
+
+	mealDay, err := resolveMealDay(request.Day)
+	if err != nil {
+		return empty, errBatchInvalidDay
+	}
+
+	// Autorização: sem isto, um id forjado anexaria o alimento de outro usuário
+	// à própria refeição.
+	accessible, err := listAccessibleFoods(userID)
+	if err != nil {
+		return empty, err
+	}
+
+	byID := make(map[uint]schemas.FoodDTO, len(accessible))
+	for _, food := range accessible {
+		byID[food.ID] = food
+	}
+
+	for _, item := range request.Foods {
+		if _, ok := byID[item.ID]; !ok {
+			return empty, errBatchFoodNotFound
+		}
+	}
+
+	// Fora de transação, de propósito: o refetch de findOrCreateUserDayMeal
+	// depende de ler o que uma requisição concorrente acabou de commitar.
+	userMeal, err := findOrCreateUserDayMeal(userID, mealDay, request.MealType)
+	if err != nil {
+		return empty, err
+	}
+
+	rows := make([]schemas.MealFood, 0, len(request.Foods))
+	foods := make([]schemas.FoodDTO, 0, len(request.Foods))
+	for _, item := range request.Foods {
+		rows = append(rows, schemas.MealFood{
+			MealID:   userMeal.ID,
+			FoodID:   item.ID,
+			Quantity: item.Quantity,
+		})
+
+		food := byID[item.ID]
+		food.Quantity = item.Quantity
+		foods = append(foods, food)
+	}
+
+	// Um único statement para o lote inteiro. Save() num laço não serviria:
+	// schemas.MealFood não tem campo de chave primária, então o GORM cai no ramo
+	// de Update e — sem clientFoundRows na DSN — gravar a mesma quantidade
+	// devolve RowsAffected 0 e o próprio GORM reemite tudo como upsert. Aqui o
+	// upsert sobre a PK composta é explícito.
+	if err := db.Table(tables.MealFood).
+		Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "meal_id"}, {Name: "food_id"}},
+			DoUpdates: clause.AssignmentColumns([]string{"quantity"}),
+		}).
+		Create(&rows).Error; err != nil {
+		return empty, err
+	}
+
+	return AddFoodsToMealResponse{
+		MealId:   userMeal.ID,
+		Day:      mealDay.Format("2006-01-02"),
+		MealType: request.MealType,
+		Foods:    foods,
+	}, nil
+}
+
+func ListUserFoodsHandler(ctx *gin.Context) {
+	authedUser := GetAuthedUser(ctx)
+	if authedUser.ID == 0 {
+		sendError(ctx, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	foods, err := listAccessibleFoods(authedUser.ID)
+	if err != nil {
+		logger.Errorf("error listing user foods: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error listing foods")
+		return
+	}
+
+	sendSuccess(ctx, foods)
+}
+
+func SaveMealFoodsBatchHandler(ctx *gin.Context) {
+	request := AddFoodsToMealRequest{}
+
+	if err := ctx.ShouldBindJSON(&request); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	authedUser := GetAuthedUser(ctx)
+	if authedUser.ID == 0 {
+		sendError(ctx, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	response, err := saveMealFoodsBatch(authedUser.ID, request)
+	if err != nil {
+		switch {
+		case errors.Is(err, errBatchFoodNotFound):
+			sendError(ctx, http.StatusNotFound, err.Error())
+		case errors.Is(err, errBatchInvalidMealType),
+			errors.Is(err, errBatchNoFoods),
+			errors.Is(err, errBatchTooManyFoods),
+			errors.Is(err, errBatchInvalidQuantity),
+			errors.Is(err, errBatchInvalidFoodID),
+			errors.Is(err, errBatchInvalidDay):
+			sendError(ctx, http.StatusBadRequest, err.Error())
+		default:
+			logger.Errorf("error saving meal foods batch: %v", err.Error())
+			sendError(ctx, http.StatusInternalServerError, "error saving foods")
+		}
+		return
+	}
+
+	sendSuccess(ctx, response)
 }

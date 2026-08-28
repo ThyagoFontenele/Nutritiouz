@@ -7,6 +7,7 @@ import { UserMeal } from './user-meal';
 import { MealType } from '../shared/meal-type';
 import { Food } from '../shared/food';
 import { UserMealFood } from '../shared/user-meal-food';
+import { MealFoodsBatchRequest, MealFoodsBatchResponse } from '../shared/meal-foods-batch';
 import { DayTotals } from './user-dashboard/day-totals';
 
 @Injectable({
@@ -31,6 +32,15 @@ export class UserMealService {
 
   removeFood(mealId: number, foodId: number): Observable<void> {
     return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/meal/food?mealId=${mealId}&foodId=${foodId}`);
+  }
+
+  /** Catálogo completo de alimentos já cadastrados, para a seleção em lote. */
+  listFoods(): Observable<Food[]> {
+    return this.#httpClient.get<Food[]>(`${environment.apiBaseUrl}/food`);
+  }
+
+  saveFoodsBatch(payload: MealFoodsBatchRequest): Observable<MealFoodsBatchResponse> {
+    return this.#httpClient.post<MealFoodsBatchResponse>(`${environment.apiBaseUrl}/meal/food/batch`, payload);
   }
 
   searchFood(query: string): Observable<Food[]> {
