@@ -20,6 +20,15 @@
 
     <app-consultation-summary-card [patientId]="p.id!"></app-consultation-summary-card>
 
+    <div class="detail-actions">
+      <button
+        mat-stroked-button
+        [routerLink]="['/nutritionist/patients', p.id, 'meals']">
+        <mat-icon>restaurant</mat-icon>
+        Histórico de refeições
+      </button>
+    </div>
+
     <mat-tab-group>
       <mat-tab label="Perfil">
         <app-personal-data-card [user]="p"></app-personal-data-card>

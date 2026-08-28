@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { Nutritionist } from './nutritionist';
 import { environment } from '../../environments/environment';
 import { User } from '../user/user';
+import { UserMeal } from '../user/user-meal';
 import { Food } from '../shared/food';
 import { AiFeedback, AiFeedbackPayload, AiHistoryEntry } from '../shared/ai-history.model';
 import {
@@ -42,6 +43,15 @@ export class NutritionistService {
 
   removePatient(id: number): Observable<void> {
     return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/nutritionist/patients/${id}`);
+  }
+
+  /**
+   * Refeições que o paciente registrou num dia (somente leitura), espelhando
+   * `UserMealService.list`. Sem `day` o backend assume o dia atual.
+   */
+  listPatientMeals(patientId: number, day?: string): Observable<UserMeal[]> {
+    return this.#httpClient.get<UserMeal[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/meals`,
+      { params: new HttpParams({ fromObject: day ? { day } : {} }) });
   }
 
   listPatientFoods(patientId: number): Observable<Food[]> {

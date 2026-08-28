@@ -1,0 +1,82 @@
+<app-nutritiouz-toolbar
+  [backButton]="true"
+  title="Histórico de refeições"></app-nutritiouz-toolbar>
+
+<div class="user-day-view">
+  @if (patientName()) {
+    <div class="patient-name">
+      <mat-icon>account_circle</mat-icon>
+      <span>{{ patientName() }}</span>
+    </div>
+  }
+
+  <app-datapicker-chip (dateChange)="onDateChange($event)" class="flex justify-center"></app-datapicker-chip>
+  @if (mealStore.loading()) {
+    <div class="loading-spinner">
+      <mat-spinner
+      strokeWidth="10"
+      diameter="120"
+      ></mat-spinner>
+    </div>
+  }
+  @else {
+    <div class="daily-summary">
+      <app-custom-spinner
+        [value]="mealStore.totalCalories()"
+        [max]="dailyBurned"
+        [size]="150"
+        [strokeWidth]="12"
+      ></app-custom-spinner>
+
+      <div class="macronutrients-card">
+        <app-nutrient-item type="protein" [value]="mealStore.totalProteins()"></app-nutrient-item>
+        <app-nutrient-item type="carbs" [value]="mealStore.totalCarbs()"></app-nutrient-item>
+        <app-nutrient-item type="fats" [value]="mealStore.totalFats()"></app-nutrient-item>
+      </div>
+    </div>
+
+    <div class="meals-container">
+      <div class="flex flex-wrap justify-center items-center gap-4 mb-3">
+        <div class="mat-title-large">Refeições do dia</div>
+      </div>
+
+      @if (mealStore.meals().length === 0) {
+        <p class="no-meals mat-body-medium">Nenhuma refeição registrada neste dia</p>
+      }
+
+      <mat-accordion multi>
+        @for (meal of mealStore.meals(); track meal.id) {
+          <mat-expansion-panel [class]="getMealClass(meal.type)">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <div class="meal-header">
+                  <mat-icon class="material-symbols-outlined mr-2">{{ getMealIcon(meal.type) }}</mat-icon>
+                  <div>
+                    <p>{{ meal.label }}</p>
+                    <span>{{ meal.calories }} kcal</span>
+                  </div>
+                </div>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+
+            <div class="meal-foods">
+              @if (meal.foods.length === 0) {
+                <p class="mat-body-medium">Nenhum alimento nesta refeição</p>
+              } @else {
+                @for (food of meal.foods; track food.id) {
+                  <app-food-card
+                    [food]="food"
+                    [mealId]="meal.id!"
+                    [mealType]="meal.type"
+                    [editable]="false"
+                    [date]="selectedDate()"
+                  ></app-food-card>
+                }
+              }
+            </div>
+          </mat-expansion-panel>
+        }
+      </mat-accordion>
+    </div>
+  }
+</div>

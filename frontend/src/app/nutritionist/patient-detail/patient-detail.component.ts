@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -18,6 +19,8 @@ import { User } from '../../user/user';
   templateUrl: './patient-detail.component.html',
   styleUrl: './patient-detail.component.scss',
   imports: [
+    RouterLink,
+    MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
     MatTabsModule,
