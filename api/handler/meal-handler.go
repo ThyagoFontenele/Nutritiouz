@@ -650,7 +650,98 @@ func listAccessibleFoods(userID uint) ([]schemas.FoodDTO, error) {
 		return strings.ToLower(foods[i].Name) < strings.ToLower(foods[j].Name)
 	})
 
+	if err := attachMealTypes(foods); err != nil {
+		return nil, err
+	}
+
+	if err := attachUsedMealTypes(userID, foods); err != nil {
+		return nil, err
+	}
+
 	return foods, nil
+}
+
+// attachUsedMealTypes preenche FoodDTO.UsedInMealTypes: as refeições em que o
+// próprio usuário já registrou cada alimento, derivadas do histórico
+// (MealFood → UserDayMeal.type). Uma única query, sem N+1. É a fonte da tag "do
+// paciente", mantida separada da tag do nutri (attachMealTypes).
+func attachUsedMealTypes(userID uint, foods []schemas.FoodDTO) error {
+	if len(foods) == 0 {
+		return nil
+	}
+
+	ids := make([]uint, len(foods))
+	for i, f := range foods {
+		ids[i] = f.ID
+	}
+
+	type usageRow struct {
+		FoodID uint
+		Type   schemas.MealType
+	}
+
+	var rows []usageRow
+	if err := db.Table(tables.MealFood+" mf").
+		Select("DISTINCT mf.food_id AS food_id, udm.type AS type").
+		Joins("JOIN "+tables.UserDayMeal+" udm ON udm.id = mf.meal_id").
+		Where("udm.user_id = ? AND mf.food_id IN ?", userID, ids).
+		Order("udm.type ASC").
+		Scan(&rows).Error; err != nil {
+		return err
+	}
+
+	byFood := make(map[uint][]schemas.MealType, len(foods))
+	for _, r := range rows {
+		byFood[r.FoodID] = append(byFood[r.FoodID], r.Type)
+	}
+
+	for i := range foods {
+		if mt, ok := byFood[foods[i].ID]; ok {
+			foods[i].UsedInMealTypes = mt
+		} else {
+			foods[i].UsedInMealTypes = make([]schemas.MealType, 0)
+		}
+	}
+
+	return nil
+}
+
+// attachMealTypes preenche FoodDTO.MealTypes para um conjunto de alimentos com uma
+// única query em FoodMealType (WHERE food_id IN (...)), evitando N+1. Alimentos
+// sem tag ficam com uma fatia vazia (não nil), para serializarem como [] e não
+// null.
+func attachMealTypes(foods []schemas.FoodDTO) error {
+	if len(foods) == 0 {
+		return nil
+	}
+
+	ids := make([]uint, len(foods))
+	for i, f := range foods {
+		ids[i] = f.ID
+	}
+
+	var rows []schemas.FoodMealType
+	if err := db.Table(tables.FoodMealType).
+		Where("food_id IN ?", ids).
+		Order("meal_type ASC").
+		Find(&rows).Error; err != nil {
+		return err
+	}
+
+	byFood := make(map[uint][]schemas.MealType, len(foods))
+	for _, r := range rows {
+		byFood[r.FoodID] = append(byFood[r.FoodID], r.MealType)
+	}
+
+	for i := range foods {
+		if mt, ok := byFood[foods[i].ID]; ok {
+			foods[i].MealTypes = mt
+		} else {
+			foods[i].MealTypes = make([]schemas.MealType, 0)
+		}
+	}
+
+	return nil
 }
 
 // saveMealFoodsBatch vincula vários alimentos do catálogo a uma refeição de uma

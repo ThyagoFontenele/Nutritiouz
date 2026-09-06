@@ -32,6 +32,15 @@ CREATE TABLE nutritiouz.UserFood (
     INDEX idx_created_by (created_by)
 );
 
+-- Tags de refeição de um alimento (café, almoço, lanche, jantar). O nutricionista
+-- as define ao prescrever; ordenam o registro em lote do paciente sem restringi-lo.
+CREATE TABLE nutritiouz.FoodMealType (
+    food_id   int     NOT NULL,
+    meal_type tinyint NOT NULL,
+    PRIMARY KEY (food_id, meal_type),
+    FOREIGN KEY (food_id) REFERENCES UserFood(id) ON DELETE CASCADE
+);
+
 CREATE TABLE nutritiouz.UserDayMeal (
     id          int           NOT NULL AUTO_INCREMENT,
     type        tinyint       NOT NULL,

@@ -12,4 +12,5 @@ const (
 	NutritionistPatientFood = "NutritionistPatientFood"
 	Consultation            = "Consultation"
 	AiHistoryFeedback       = "AiHistoryFeedback"
+	FoodMealType            = "FoodMealType"
 )

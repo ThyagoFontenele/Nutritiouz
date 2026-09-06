@@ -70,7 +70,53 @@ func ListPatientFoodsHandler(ctx *gin.Context) {
 		return
 	}
 
+	if err := attachMealTypes(foods); err != nil {
+		logger.Errorf("error loading meal types: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error listing foods")
+		return
+	}
+
 	sendSuccess(ctx, foods)
+}
+
+// sanitizeMealTypes valida (1..4) e deduplica as tags de refeição enviadas pelo
+// nutricionista. Retorna ok=false se algum valor estiver fora do intervalo. A
+// fatia devolvida nunca é nil (serializa como [] quando vazia).
+func sanitizeMealTypes(in []schemas.MealType) ([]schemas.MealType, bool) {
+	seen := make(map[schemas.MealType]bool, len(in))
+	out := make([]schemas.MealType, 0, len(in))
+	for _, mt := range in {
+		if mt < schemas.MealTypeBreakfast || mt > schemas.MealTypeDinner {
+			return nil, false
+		}
+		if seen[mt] {
+			continue
+		}
+		seen[mt] = true
+		out = append(out, mt)
+	}
+	return out, true
+}
+
+// replaceFoodMealTypes substitui o conjunto de tags de um alimento pelas fornecidas
+// (apaga as antigas e insere as novas). Usado tanto na criação quanto na edição.
+func replaceFoodMealTypes(foodID uint, mealTypes []schemas.MealType) error {
+	if err := db.Table(tables.FoodMealType).
+		Where("food_id = ?", foodID).
+		Delete(&schemas.FoodMealType{}).Error; err != nil {
+		return err
+	}
+
+	if len(mealTypes) == 0 {
+		return nil
+	}
+
+	rows := make([]schemas.FoodMealType, len(mealTypes))
+	for i, mt := range mealTypes {
+		rows[i] = schemas.FoodMealType{FoodID: foodID, MealType: mt}
+	}
+
+	return db.Table(tables.FoodMealType).Create(&rows).Error
 }
 
 func CreatePatientFoodHandler(ctx *gin.Context) {
@@ -106,6 +152,12 @@ func CreatePatientFoodHandler(ctx *gin.Context) {
 		return
 	}
 
+	mealTypes, ok := sanitizeMealTypes(request.MealTypes)
+	if !ok {
+		sendError(ctx, http.StatusBadRequest, "invalid meal type")
+		return
+	}
+
 	now := services.GetCurrentTime()
 
 	food := schemas.UserFood{
@@ -138,8 +190,15 @@ func CreatePatientFoodHandler(ctx *gin.Context) {
 		return
 	}
 
+	if err := replaceFoodMealTypes(food.ID, mealTypes); err != nil {
+		logger.Errorf("error saving food meal types: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error saving meal types")
+		return
+	}
+
 	result := food.ToResponse(1)
 	result.ByNutritionist = true
+	result.MealTypes = mealTypes
 	sendSuccess(ctx, result)
 }
 
@@ -182,6 +241,12 @@ func UpdatePatientFoodHandler(ctx *gin.Context) {
 		return
 	}
 
+	mealTypes, ok := sanitizeMealTypes(request.MealTypes)
+	if !ok {
+		sendError(ctx, http.StatusBadRequest, "invalid meal type")
+		return
+	}
+
 	var food schemas.UserFood
 	if err := db.Table(tables.UserFood).First(&food, foodID).Error; err != nil {
 		sendError(ctx, http.StatusNotFound, "food not found")
@@ -201,8 +266,15 @@ func UpdatePatientFoodHandler(ctx *gin.Context) {
 		return
 	}
 
+	if err := replaceFoodMealTypes(food.ID, mealTypes); err != nil {
+		logger.Errorf("error updating food meal types: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error updating meal types")
+		return
+	}
+
 	result := food.ToResponse(1)
 	result.ByNutritionist = true
+	result.MealTypes = mealTypes
 	sendSuccess(ctx, result)
 }
 
