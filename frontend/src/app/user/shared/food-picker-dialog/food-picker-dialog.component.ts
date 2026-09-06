@@ -80,9 +80,36 @@ export class FoodPickerDialogComponent {
   readonly filtered = computed(() => {
     const term = this.#normalize(this.search().trim());
     const foods = term ? this.#foods().filter(item => item.searchKey.includes(term)) : this.#foods();
+    const target = this.#data.mealType;
 
-    return [...foods].sort((a, b) => this.#collator.compare(a.food.name, b.food.name));
+    return [...foods].sort((a, b) => {
+      const rankA = this.#rankFor(a.food, target);
+      const rankB = this.#rankFor(b.food, target);
+
+      if (rankA !== rankB) {
+        return rankA - rankB;
+      }
+
+      return this.#collator.compare(a.food.name, b.food.name);
+    });
   });
+
+  /**
+   * Ordem do registro em lote, em 3 níveis para a refeição-alvo:
+   *   0 = marcado pelo nutricionista para esta refeição;
+   *   1 = o paciente já registrou o alimento nesta refeição;
+   *   2 = só tem relação com outras refeições.
+   * Nada é escondido — apenas ordenado.
+   */
+  #rankFor(food: Food, target: MealType): number {
+    if (food.mealTypes?.includes(target)) {
+      return 0;
+    }
+    if (food.usedInMealTypes?.includes(target)) {
+      return 1;
+    }
+    return 2;
+  }
 
   constructor() {
     this.load();

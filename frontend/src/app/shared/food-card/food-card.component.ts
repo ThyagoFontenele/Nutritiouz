@@ -1,16 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input } from '@angular/core';
+import { Component, effect, inject, input, output } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { UserMealFormComponent } from '../../user/shared/user-meal-form/user-meal-form.component';
 import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
 import { Food } from '../food';
-import { MealType } from '../meal-type';
+import { MealType, mealTypeLabel } from '../meal-type';
 import { MatDialog } from '@angular/material/dialog';
 import { UserMealService } from '../../user/user-meal.service';
 import { SnackbarService } from '../snackbar.service';
 import { UserMealStore } from '../user-meal.store';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatChipsModule } from '@angular/material/chips';
 import { NutrientItemComponent } from '../nutrient-item/nutrient-item.component';
 
 @Component({
@@ -22,6 +23,7 @@ import { NutrientItemComponent } from '../nutrient-item/nutrient-item.component'
     MatCardModule,
     MatIcon,
     MatMenuModule,
+    MatChipsModule,
     NutrientItemComponent,
   ],
 })
@@ -38,6 +40,22 @@ export class FoodCardComponent {
   editable = input(true);
   date = input<string>('');
 
+  /**
+   * Exibe as tags de refeição do alimento como chips read-only. Opt-in porque este
+   * card é compartilhado com o diário do paciente, e a tag não deve aparecer lá.
+   */
+  showMealTypes = input(false);
+
+  /**
+   * Sem `mealId` o alimento não pertence a uma refeição (catálogo do nutricionista), e as
+   * ações internas do card — que operam sobre o vínculo refeição/alimento — não se aplicam.
+   * Nesse caso o menu apenas emite, e quem usa o card decide como editar/excluir.
+   */
+  editFood = output<Food>();
+  deleteFood = output<Food>();
+
+  protected readonly labelFor = mealTypeLabel;
+
   constructor() {
     effect(() => {
       this.quantity = this.food().quantity || 1;
@@ -45,6 +63,11 @@ export class FoodCardComponent {
   }
 
   openFoodDialog(food?: Food): void {
+    if (this.mealId() === undefined) {
+      this.editFood.emit(food ?? this.food());
+      return;
+    }
+
     this.dialog.open(UserMealFormComponent, {
       data: { 
         day: this.date(),
@@ -56,6 +79,11 @@ export class FoodCardComponent {
   }
 
   confirmDeleteFood(): void {
+    if (this.mealId() === undefined) {
+      this.deleteFood.emit(this.food());
+      return;
+    }
+
     const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
       data: {
         title: 'Excluir alimento',
@@ -69,12 +97,12 @@ export class FoodCardComponent {
 
     dialogRef.afterClosed().subscribe(confirmed => {
       if (confirmed) {
-        this.deleteFood(this.mealId()!, this.food().id!);
+        this.removeFoodFromMeal(this.mealId()!, this.food().id!);
       }
     });
   }
 
-  private deleteFood(mealId: number, foodId: number): void {
+  private removeFoodFromMeal(mealId: number, foodId: number): void {
     this.#userMealService.removeFood(mealId, foodId).subscribe({
       next: () => {
         this.mealStore.removeFood(mealId, foodId);

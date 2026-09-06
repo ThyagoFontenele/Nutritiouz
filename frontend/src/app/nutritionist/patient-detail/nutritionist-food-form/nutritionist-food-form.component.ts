@@ -8,11 +8,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { MatChipsModule } from '@angular/material/chips';
 import { MAT_DIALOG_DATA, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
 import { Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs/operators';
 
 import { Food } from '../../../shared/food';
+import { MealType, MEAL_TYPE_OPTIONS } from '../../../shared/meal-type';
 import { NutritionistService } from '../../nutritionist.service';
 import { AiService } from '../../../shared/ai.service';
 import { SnackbarService } from '../../../shared/snackbar.service';
@@ -38,6 +40,7 @@ export interface NutritionistFoodFormData {
     MatDialogActions,
     MatDialogTitle,
     MatAutocompleteModule,
+    MatChipsModule,
   ],
 })
 export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
@@ -50,9 +53,12 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
 
   readonly isEditMode = !!this.#data.food;
 
+  readonly mealTypeOptions = MEAL_TYPE_OPTIONS;
+
   foodForm = this.#fb.group({
     name: new FormControl<string | null>(null, [Validators.required, Validators.minLength(3)]),
     weight: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
+    mealTypes: new FormControl<MealType[]>([], { nonNullable: true }),
     calories: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
     protein: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
     carbs: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
@@ -86,6 +92,7 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
       this.foodForm.patchValue({
         name: food.name,
         weight: food.weight,
+        mealTypes: food.mealTypes ?? [],
         calories: food.calories,
         protein: food.protein,
         carbs: food.carbs,
@@ -162,6 +169,7 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
     const foodData = {
       name: raw.name!,
       weight: raw.weight!,
+      mealTypes: raw.mealTypes,
       calories: raw.calories!,
       protein: raw.protein!,
       carbs: raw.carbs!,

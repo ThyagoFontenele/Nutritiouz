@@ -1,5 +1,5 @@
 <h2 mat-dialog-title>{{ isEditMode ? 'Editar Alimento' : 'Novo Alimento' }}</h2>
-<mat-dialog-content class="w-full sm:w-[400px]">
+<mat-dialog-content class="w-full">
   <form [formGroup]="foodForm" class="form mt-4">
     <mat-form-field appearance="outline">
       <mat-label>Nome do alimento</mat-label>
@@ -15,6 +15,15 @@
         }
       </mat-autocomplete>
     </mat-form-field>
+
+    <div class="meal-types mb-4">
+      <span class="mat-body-medium meal-types-label">Refeições</span>
+      <mat-chip-listbox multiple formControlName="mealTypes" aria-label="Refeições deste alimento">
+        @for (option of mealTypeOptions; track option.value) {
+          <mat-chip-option [value]="option.value">{{ option.label }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    </div>
 
     <mat-form-field appearance="outline">
       <mat-label>Peso da porção</mat-label>

@@ -5,6 +5,13 @@
         <span class="food-calories">{{ food().calories * quantity }}</span>
         </div>
         <div class="food-weight">{{ food().weight * quantity }}g</div>
+        @if (showMealTypes() && food().mealTypes?.length) {
+            <mat-chip-set class="meal-type-chips" aria-label="Refeições">
+                @for (type of (food().mealTypes ?? []); track type) {
+                    <mat-chip>{{ labelFor(type) }}</mat-chip>
+                }
+            </mat-chip-set>
+        }
         <mat-card-footer>
             <div class="nutrients">
                 <app-nutrient-item type="protein" [value]="food().protein * quantity"></app-nutrient-item>
