@@ -22,6 +22,11 @@ mat-stepper {
       margin-left: auto;
     }
   }
+
+  .access-hint {
+    margin: 0 0 20px;
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
 @media (max-width: 940px) {

@@ -37,6 +37,7 @@ func initializeRoutes(router *gin.Engine) {
 		r.POST("/nutritionist", handler.CreateNutritionistHandler)
 		r.POST("/auth/nutritionist/signIn", handler.NutritionistLoginHandler)
 		r.GET("/nutritionist/patients", middleware.RequireNutritionistAuth, handler.ListPatientsHandler)
+		r.POST("/nutritionist/patients", middleware.RequireNutritionistAuth, handler.CreatePatientHandler)
 		r.GET("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.GetPatientHandler)
 		r.GET("/nutritionist/patients/:id/ai-history", middleware.RequireNutritionistAuth, handler.ListPatientAiHistoryHandler)
 		r.DELETE("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.RemovePatientHandler)

@@ -8,6 +8,7 @@ import (
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/ThyagoFontenele/Nutritiouz/services"
+	"github.com/ThyagoFontenele/Nutritiouz/validators"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -73,6 +74,80 @@ func unlinkPatient(nutritionistID, patientID uint) error {
 			Where("nutritionist_id = ? AND user_id = ?", nutritionistID, patientID).
 			Delete(&schemas.NutritionistPatient{}).Error
 	})
+}
+
+// CreatePatientHandler cria a conta do paciente já vinculada a quem está
+// logado. É o caminho sem convite: quem cadastra a conta é, por definição, o
+// profissional que vai acompanhá-la, e o paciente recebe o login já pronto das
+// mãos dele. O vínculo continua reversível pelos dois lados —
+// RemovePatientHandler e UnlinkNutritionistHandler.
+func CreatePatientHandler(ctx *gin.Context) {
+	nutritionist := GetAuthedNutritionist(ctx)
+
+	request := validators.SaveUserRequest{}
+
+	if err := ctx.ShouldBindJSON(&request); err != nil {
+		sendError(ctx, http.StatusBadRequest, "invalid payload")
+		return
+	}
+
+	if err := request.Validate(); err != nil {
+		logger.Errorf("validation error: %v", err.Error())
+		sendError(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	if userEmailTaken(request.Email) {
+		sendError(ctx, http.StatusBadRequest, "this email already registered")
+		return
+	}
+
+	user, err := newUserFromRequest(request)
+	if err != nil {
+		if errors.Is(err, errInvalidBirthDate) {
+			sendError(ctx, http.StatusBadRequest, "error parsing birthDate")
+			return
+		}
+
+		logger.Errorf("error building patient: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "internal error")
+		return
+	}
+
+	// Conta e vínculo nascem juntos: uma conta órfã de nutricionista seria
+	// indistinguível de um auto-cadastro e ficaria fora da lista de pacientes,
+	// sem ninguém para reparar o vínculo.
+	err = db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Table(tables.User).Create(&user).Error; err != nil {
+			return err
+		}
+
+		link := schemas.NutritionistPatient{
+			NutritionistID: nutritionist.ID,
+			UserID:         user.ID,
+			CreatedAt:      services.GetCurrentTime(),
+		}
+
+		if err := tx.Table(tables.NutritionistPatient).Create(&link).Error; err != nil {
+			return err
+		}
+
+		// Um e-mail sem conta pode ter convites pendentes de antes (o usuário
+		// existia e foi excluído). Com o vínculo firmado nenhum deles poderia
+		// mais ser aceito — recusa automática para não deixá-los mortos na fila
+		// do paciente, mesmo caminho do RespondInviteHandler.
+		return tx.Table(tables.PatientInvite).
+			Where("user_email = ? AND status = ?", user.Email, schemas.InvitePending).
+			Update("status", schemas.InviteRejected).Error
+	})
+
+	if err != nil {
+		logger.Errorf("error creating patient: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error creating patient")
+		return
+	}
+
+	sendSuccess(ctx, user.ToResponse())
 }
 
 func ListPatientsHandler(ctx *gin.Context) {

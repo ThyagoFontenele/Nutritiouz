@@ -39,6 +39,15 @@ export const routes: Routes = [
     canActivate: [nutritionistGuard],
   },
   {
+    // Antes de `patients/:id`, senão `new` é lido como id de paciente.
+    // Reaproveita a tela de registro: `patientOfNutritionist` troca o endpoint
+    // de destino e os textos, o formulário é o mesmo.
+    path: 'nutritionist/patients/new',
+    component: RegisterComponent,
+    canActivate: [nutritionistGuard],
+    data: { patientOfNutritionist: true },
+  },
+  {
     path: 'nutritionist/patients/:id',
     component: PatientDetailComponent,
     canActivate: [nutritionistGuard],

@@ -215,6 +215,7 @@ escopa pelo uso real** — ver a nota sobre `created_by` em
 |---|---|---|
 | POST | `/nutritionist` | — |
 | GET | `/nutritionist/patients` | `RequireNutritionistAuth` |
+| POST | `/nutritionist/patients` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/patients/:id` | `RequireNutritionistAuth` |
 | DELETE | `/nutritionist/patients/:id` | `RequireNutritionistAuth` |
 | POST | `/nutritionist/invite` | `RequireNutritionistAuth` |

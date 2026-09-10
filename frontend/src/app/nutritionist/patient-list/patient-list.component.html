@@ -16,14 +16,22 @@
 <div class="patient-list-view">
   <div class="header">
     <div class="mat-title-large">Meus Pacientes</div>
-     <button
-        matButton
-        (click)="openInviteDialog()"
-        class="ml-auto"
-        color="primary">
-      <mat-icon>person_add</mat-icon>
-      Convidar paciente
-    </button>
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+      <button
+          matButton
+          (click)="openInviteDialog()"
+          color="primary">
+        <mat-icon>mail</mat-icon>
+        Convidar paciente
+      </button>
+      <button
+          matButton="filled"
+          (click)="goToPatientRegister()"
+          color="primary">
+        <mat-icon>person_add</mat-icon>
+        Registrar paciente
+      </button>
+    </div>
   </div>
 
   @if (loading()) {
@@ -34,7 +42,13 @@
     <div class="empty-state">
       <mat-icon class="empty-icon">group</mat-icon>
       <p class="mat-body-large">Nenhum paciente ainda</p>
-      <p class="mat-body-medium">Envie um convite para começar a acompanhar seus pacientes.</p>
+      <p class="mat-body-medium">
+        Registre a conta do paciente você mesmo, ou convide quem já usa o app.
+      </p>
+      <button matButton="filled" (click)="goToPatientRegister()" color="primary">
+        <mat-icon>person_add</mat-icon>
+        Registrar paciente
+      </button>
     </div>
   } @else {
     <mat-list>

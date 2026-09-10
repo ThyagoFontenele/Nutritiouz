@@ -41,6 +41,15 @@ export class NutritionistService {
     return this.#httpClient.get<User>(`${environment.apiBaseUrl}/nutritionist/patients/${id}`);
   }
 
+  /**
+   * Cria a conta do paciente já vinculada ao nutricionista logado. Mesmo payload
+   * de `UserService.register`, sem a etapa de convite: quem cadastra a conta é
+   * quem vai acompanhá-la.
+   */
+  createPatient(patient: User): Observable<User> {
+    return this.#httpClient.post<User>(`${environment.apiBaseUrl}/nutritionist/patients`, patient);
+  }
+
   removePatient(id: number): Observable<void> {
     return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/nutritionist/patients/${id}`);
   }

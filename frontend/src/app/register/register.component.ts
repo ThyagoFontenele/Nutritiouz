@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, signal, inject } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,9 +10,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatSelectModule } from '@angular/material/select';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Observable } from 'rxjs';
 
 import { AppContext } from '../app-context';
+import { NutritionistService } from '../nutritionist/nutritionist.service';
 import { User } from '../user/user';
 import { UserService } from '../user/user.service';
 import { UserLoginForm } from './user-login-form.model';
@@ -43,11 +46,21 @@ export class RegisterComponent {
 
   readonly #destroyRef = inject(DestroyRef);
   readonly #formBuilder = inject(FormBuilder);
+  readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
   readonly #snackbar = inject(MatSnackBar);
   readonly #userService = inject(UserService);
+  readonly #nutritionistService = inject(NutritionistService);
   readonly #app = inject(AppContext);
   readonly #userFormService = inject(UserFormService);
+
+  /**
+   * `true` quando a tela é aberta pelo nutricionista em
+   * `/nutritionist/patients/new`. O formulário é o mesmo do auto-cadastro; o
+   * que muda é o endpoint — que já cria o vínculo, sem convite a aceitar — e
+   * para onde se volta no fim.
+   */
+  readonly registeringPatient = this.#route.snapshot.data['patientOfNutritionist'] === true;
 
   hide = signal(true);
   maxDate: Date;
@@ -115,21 +128,41 @@ export class RegisterComponent {
       password: this.userLoginForm.value.password,
     };
 
-    this.#userService
-      .register(user)
-      .subscribe({
-        next: () => {
-          this.#snackbar.open('Registrado com sucesso');
-          this.#router.navigate(['../']);
-        },
-        error: () => {
-          this.#snackbar.open('Algo deu errado');
-        },
-      });
+    const request$: Observable<unknown> = this.registeringPatient
+      ? this.#nutritionistService.createPatient(user)
+      : this.#userService.register(user);
+
+    request$.subscribe({
+      next: () => {
+        if (this.registeringPatient) {
+          this.#snackbar.open(`${user.name} já está na sua lista de pacientes`);
+          this.#router.navigate(['/nutritionist/patients']);
+          return;
+        }
+
+        this.#snackbar.open('Registrado com sucesso');
+        this.#router.navigate(['../']);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.#snackbar.open(this.#registerErrorMessage(error));
+      },
+    });
   }
 
   toggleHide(event: MouseEvent) {
     this.hide.set(!this.hide());
     event.stopPropagation();
+  }
+
+  /**
+   * A API responde em inglês. Só a colisão de e-mail é acionável por quem está
+   * preenchendo o formulário — o resto vira mensagem genérica.
+   */
+  #registerErrorMessage(error: HttpErrorResponse): string {
+    if (error.error?.message === 'this email already registered') {
+      return 'Este e-mail já está cadastrado';
+    }
+
+    return 'Algo deu errado';
   }
 }
