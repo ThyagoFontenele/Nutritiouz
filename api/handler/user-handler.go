@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -11,6 +12,47 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )
+
+// errInvalidBirthDate separa a data mal formatada (culpa do payload, 400) do
+// erro de hash (culpa nossa, 500) na volta de newUserFromRequest.
+var errInvalidBirthDate = errors.New("error parsing birthDate")
+
+// newUserFromRequest monta o usuário já com a senha hasheada. Vive fora do
+// handler porque o cadastro feito pelo nutricionista usa o mesmo payload e
+// precisa gerar exatamente a mesma conta que o auto-cadastro geraria.
+func newUserFromRequest(request validators.SaveUserRequest) (schemas.User, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return schemas.User{}, err
+	}
+
+	birthDate, err := time.Parse(time.RFC3339, request.BirthDate)
+	if err != nil {
+		return schemas.User{}, errInvalidBirthDate
+	}
+
+	return schemas.User{
+		Name:           request.Name,
+		Email:          request.Email,
+		Password:       string(hash),
+		Height:         request.Height,
+		Weight:         request.Weight,
+		Gender:         request.Gender,
+		Goal:           request.Goal,
+		DietType:       request.DietType,
+		ActivityLevel:  request.ActivityLevel,
+		Allergies:      request.Allergies,
+		CaloriesBurned: request.CaloriesBurned,
+		BirthDate:      birthDate,
+		Country:        "Brasil",
+		CreatedAt:      services.GetCurrentTime(),
+	}, nil
+}
+
+func userEmailTaken(email string) bool {
+	var existingUser schemas.User
+	return db.Table(tables.User).Where("email = ?", email).First(&existingUser).Error == nil
+}
 
 func CreateUserHandler(ctx *gin.Context) {
 	request := validators.SaveUserRequest{}
@@ -26,42 +68,20 @@ func CreateUserHandler(ctx *gin.Context) {
 		return
 	}
 
-	var existingUser schemas.User
-
-	if err := db.Table(tables.User).Where("email = ?", request.Email).First(&existingUser).Error; err == nil {
+	if userEmailTaken(request.Email) {
 		sendError(ctx, http.StatusBadRequest, "this email already registered")
 		return
 	}
 
-	hash, cryptErr := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+	user, err := newUserFromRequest(request)
+	if err != nil {
+		if errors.Is(err, errInvalidBirthDate) {
+			sendError(ctx, http.StatusBadRequest, "error parsing birthDate")
+			return
+		}
 
-	if cryptErr != nil {
-		logger.Errorf("error hashing password: %v", cryptErr.Error())
+		logger.Errorf("error building user: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "internal error")
-		return
-	}
-
-	user := schemas.User{
-		Name:           request.Name,
-		Email:          request.Email,
-		Password:       string(hash),
-		Height:         request.Height,
-		Weight:         request.Weight,
-		Gender:         request.Gender,
-		Goal:           request.Goal,
-		DietType:       request.DietType,
-		ActivityLevel:  request.ActivityLevel,
-		Allergies:      request.Allergies,
-		CaloriesBurned: request.CaloriesBurned,
-		Country:        "Brasil",
-		CreatedAt:      services.GetCurrentTime(),
-	}
-
-	if date, err := time.Parse(time.RFC3339, request.BirthDate); err == nil {
-		user.BirthDate = date
-	} else {
-		logger.Errorf("error parsing birthDate: %v", err.Error())
-		sendError(ctx, http.StatusBadRequest, "error parsing birthDate")
 		return
 	}
 
