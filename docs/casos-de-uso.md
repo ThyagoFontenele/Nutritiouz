@@ -658,13 +658,15 @@
 1. No histórico de consultas do paciente, o nutricionista aciona a criação.
 2. Preenche título (obrigatório), anotações, observações importantes, próximos passos, peso, medidas corporais e data — esta última assumindo a data corrente por padrão.
 3. O sistema verifica o vínculo, valida o título e persiste a consulta com status "em andamento".
-4. A aplicação substitui a rota pela do registro recém-criado, evitando duplicação em caso de retorno na navegação.
+4. A aplicação fecha o formulário e volta para o histórico de consultas do paciente, substituindo a rota: voltar na navegação não retorna ao formulário já enviado.
 
 **Fluxos alternativos**
 
 - **A1 — Título ausente:** o formulário bloqueia o envio; na API, retorno `400`.
 - **A2 — Paciente não vinculado:** retorno `404`.
-- **A3 — Falha ao persistir:** notificação "Erro ao criar a consulta".
+- **A3 — Falha ao persistir:** notificação "Erro ao criar a consulta"; o formulário continua aberto com os dados preenchidos.
+- **A4 — Acionamento repetido:** enquanto a criação está em andamento o botão fica bloqueado e novos acionamentos são ignorados; depois de criada, a tela passa a editar a consulta recém-criada. Em nenhum caso um segundo acionamento gera uma segunda consulta.
+- **A5 — Saída com dados não salvos:** ao sair da tela (voltar, link ou botão do navegador) com o formulário preenchido e não salvo, o sistema pede confirmação e só descarta o rascunho se ela for dada; recarregar ou fechar a aba dispara o aviso nativo do navegador.
 
 ---
 
@@ -689,6 +691,7 @@
 - **A1 — Consulta já finalizada:** retorno `409`; a consulta é imutável.
 - **A2 — Consulta inexistente ou de outro paciente:** retorno `404`.
 - **A3 — Identificadores inválidos:** retorno `400`.
+- **A4 — Saída com alterações não salvas:** mesma proteção do CDU-18 (A5) — confirmação antes de descartar o que foi digitado.
 
 ---
 
