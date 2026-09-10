@@ -61,6 +61,9 @@ O domínio tem dois atores principais (`User` e `Nutritionist`) e gira em torno 
                               └──────────────────┘
 ```
 
+`UserFood` tem ainda uma bridge N:N com o enum de refeições, `FoodMealType`
+(ver 3.11): as tags que o nutricionista atribui a cada alimento.
+
 ---
 
 ## 3. Tabelas
@@ -245,6 +248,22 @@ Esta é a **única tabela do schema com `updated_at`**. O desvio é deliberado: 
 do paciente mostra a data do feedback, e depois de uma edição `created_at` estaria
 mentindo.
 
+### 3.11 `FoodMealType`
+Tags de refeição de um alimento — em quais refeições (café, almoço, lanche, jantar)
+o alimento se encaixa. O nutricionista as define ao prescrever; ordenam o registro
+em lote do paciente (alimentos com a tag da refeição-alvo vêm primeiro), mas não o
+restringem. A tag **não** é exibida ao paciente.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `food_id` | INT, FK → `UserFood.id` | ON DELETE CASCADE, PK composta |
+| `meal_type` | TINYINT | enum `MealType` (1..4), PK composta |
+
+Junção N:N entre `UserFood` e o enum `MealType`. A PK composta `(food_id, meal_type)`
+impede tags duplicadas por alimento. Populada em `attachMealTypes`
+(`api/handler/meal-handler.go`) com uma única query; gravada por
+`replaceFoodMealTypes` (`api/handler/nutritionist-food-handler.go`).
+
 ---
 
 ## 4. Convenções de Nomenclatura
@@ -274,6 +293,7 @@ mentindo.
 | `NutritionistPatient` | `schemas.NutritionistPatient` | `api/schemas/nutritionist-patient.go` |
 | `PatientInvite` | `schemas.PatientInvite` | `api/schemas/patient-invite.go` |
 | `NutritionistPatientFood` | `schemas.NutritionistPatientFood` | `api/schemas/nutritionist-patient-food.go` |
+| `FoodMealType` | `schemas.FoodMealType` | `api/schemas/food-meal-type.go` |
 
 Os nomes das tabelas estão centralizados como constantes em `api/db/tables.go`. **Use sempre essas constantes** — nunca strings literais.
 

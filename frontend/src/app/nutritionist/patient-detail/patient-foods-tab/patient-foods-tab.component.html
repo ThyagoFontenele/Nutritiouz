@@ -23,6 +23,9 @@
         <app-food-card
           [food]="food"
           [editable]="true"
+          [showMealTypes]="true"
+          (editFood)="openEditDialog($event)"
+          (deleteFood)="confirmDelete($event)"
         ></app-food-card>
       }
     </div>
