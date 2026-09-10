@@ -312,7 +312,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RNF-25** | A interface deve estar integralmente em português brasileiro, com formatação de datas e componentes localizados em `pt-BR`. | `app.config.ts` |
 | **RNF-26** | Toda operação assíncrona deve produzir retorno visual — indicador de carregamento, mensagem de sucesso ou mensagem de erro. | `SnackbarService`, `CustomSpinnerComponent` |
 | **RNF-27** | Operações falhas de leitura devem oferecer ação de nova tentativa na própria notificação. | `user-day.component.ts`, `user-dashboard.component.ts` |
-| **RNF-28** | Operações destrutivas devem exigir confirmação explícita em diálogo. | `ConfirmationDialogComponent` |
+| **RNF-28** | Operações destrutivas devem exigir confirmação explícita em diálogo, incluindo o abandono de uma tela cujo formulário tenha alterações não salvas. | `ConfirmationDialogComponent`, `unsavedChangesGuard` |
 | **RNF-29** | Chamadas de IA de longa duração devem exibir notificação persistente enquanto processam. | `snackbar.open(..., { duration: 0 })` |
 | **RNF-30** | O sistema deve oferecer alternância entre tema claro e escuro. | `ThemeService`, `ThemeToggleComponent` |
 | **RNF-31** | O layout deve ser responsivo e priorizar o uso em dispositivos móveis para o perfil de paciente. | Tailwind CSS 4, Angular Material |

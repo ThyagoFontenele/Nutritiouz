@@ -29,7 +29,7 @@ frontend/src/app/
 ├── app.routes.ts              # Definição de rotas
 ├── default-interceptor.ts     # HTTP interceptor (withCredentials)
 ├── session-info.service.ts    # Carrega sessão no startup
-├── guards/                    # auth.guard, login.guard, nutritionist.guard
+├── guards/                    # auth.guard, login.guard, nutritionist.guard, unsaved-changes.guard
 ├── login/ | register/         # Auth de usuário comum
 ├── nutritionist-register/     # Auth de nutricionista
 ├── user/                      # Rotas e serviços do usuário final
@@ -122,15 +122,25 @@ Caso contrário, use signals locais no próprio componente.
 
 ## 6. Roteamento e Guards
 
-Rotas declaradas em `app/app.routes.ts`. Três guards disponíveis:
+Rotas declaradas em `app/app.routes.ts`. Quatro guards disponíveis:
 
-| Guard | Responsabilidade |
-|---|---|
-| `authGuard` | Exige sessão de usuário. Nutricionistas são redirecionados para `/nutritionist/patients`. |
-| `loginGuard` | Bloqueia acesso a páginas de auth quando o usuário já está logado. |
-| `nutritionistGuard` | Exige sessão com role `nutritionist`. |
+| Guard | Tipo | Responsabilidade |
+|---|---|---|
+| `authGuard` | `canActivate` | Exige sessão de usuário. Nutricionistas são redirecionados para `/nutritionist/patients`. |
+| `loginGuard` | `canActivate` | Bloqueia acesso a páginas de auth quando o usuário já está logado. |
+| `nutritionistGuard` | `canActivate` | Exige sessão com role `nutritionist`. |
+| `unsavedChangesGuard` | `canDeactivate` | Pede confirmação antes de sair de uma tela com formulário não salvo. |
 
 **Regra:** toda rota nova precisa decidir qual guard usar. Rotas públicas (raríssimas) devem ser explicitamente documentadas.
+
+### 6.1 Telas com formulário longo
+
+Telas preenchidas ao longo de um atendimento (ex.: `consultation-detail`) devem proteger o rascunho em duas frentes:
+
+1. `canDeactivate: [unsavedChangesGuard]` na rota — cobre voltar, links e o botão de voltar do navegador. O componente só precisa implementar `UnsavedChangesAware` (`hasUnsavedChanges(): boolean`); a confirmação é do guard, para o aviso ser o mesmo em toda a aplicação.
+2. `host: { '(window:beforeunload)': 'onBeforeUnload($event)' }` no componente — recarregar ou fechar a aba não passa pelo router.
+
+Depois de salvar com sucesso, chame `form.markAsPristine()`: sem isso o próprio guard barra a navegação pós-salvamento.
 
 ---
 

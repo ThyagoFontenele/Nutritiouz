@@ -13,12 +13,16 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { NutritionistService } from '../../nutritionist.service';
 import { SnackbarService } from '../../../shared/snackbar.service';
 import { NutritiouzToolbarComponent } from '../../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
+import { UnsavedChangesAware } from '../../../guards/unsaved-changes.guard';
 import { Consultation, ConsultationStatus, ConsultationUpsertPayload } from '../consultation.model';
 
 @Component({
   selector: 'app-consultation-detail',
   templateUrl: './consultation-detail.component.html',
   styleUrl: './consultation-detail.component.scss',
+  host: {
+    '(window:beforeunload)': 'onBeforeUnload($event)',
+  },
   imports: [
     DatePipe,
     ReactiveFormsModule,
@@ -32,7 +36,7 @@ import { Consultation, ConsultationStatus, ConsultationUpsertPayload } from '../
     NutritiouzToolbarComponent,
   ],
 })
-export class ConsultationDetailComponent implements OnInit {
+export class ConsultationDetailComponent implements OnInit, UnsavedChangesAware {
   readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
   readonly #nutritionistService = inject(NutritionistService);
@@ -83,6 +87,9 @@ export class ConsultationDetailComponent implements OnInit {
   }
 
   save(): void {
+    // Trava de reentrância: o botão já fica desabilitado durante a requisição,
+    // mas sem isso um duplo clique rápido dispara dois POSTs.
+    if (this.saving() || this.finalizing()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -94,8 +101,17 @@ export class ConsultationDetailComponent implements OnInit {
       this.#nutritionistService.createConsultation(this.patientId(), payload).subscribe({
         next: created => {
           this.saving.set(false);
+          // A tela deixa de ser "nova" assim que a consulta existe: se a saída
+          // demorar ou for cancelada, o próximo salvar edita esta consulta em
+          // vez de criar outra.
+          this.isNew.set(false);
+          this.consultation.set(created);
+          // Sem isso o `unsavedChangesGuard` barra a própria saída pós-criação.
+          this.form.markAsPristine();
           this.#snackbar.open('Consulta criada');
-          this.#router.navigate(['/nutritionist/patients', this.patientId(), 'consultations', created.id], {
+          // Volta para o histórico. `replaceUrl` tira o `/new` da pilha: voltar
+          // no navegador não retorna para o formulário já enviado.
+          this.#router.navigate(['/nutritionist/patients', this.patientId(), 'consultations'], {
             replaceUrl: true,
           });
         },
@@ -111,6 +127,7 @@ export class ConsultationDetailComponent implements OnInit {
       next: updated => {
         this.consultation.set(updated);
         this.saving.set(false);
+        this.form.markAsPristine();
         this.#snackbar.open('Consulta salva');
       },
       error: () => {
@@ -121,6 +138,7 @@ export class ConsultationDetailComponent implements OnInit {
   }
 
   finalize(): void {
+    if (this.saving() || this.finalizing()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -133,6 +151,7 @@ export class ConsultationDetailComponent implements OnInit {
       next: finalized => {
         this.consultation.set(finalized);
         this.finalizing.set(false);
+        this.form.markAsPristine();
         if (finalized.aiSummary) {
           this.#snackbar.open('Consulta finalizada');
         } else {
@@ -144,6 +163,25 @@ export class ConsultationDetailComponent implements OnInit {
         this.#snackbar.open('Erro ao finalizar a consulta');
       },
     });
+  }
+
+  /**
+   * Contrato do `unsavedChangesGuard`. Consulta finalizada é somente leitura,
+   * então o rascunho só existe enquanto o formulário está editável.
+   */
+  hasUnsavedChanges(): boolean {
+    return !this.isFinished() && this.form.dirty;
+  }
+
+  /**
+   * Recarregar a página ou fechar a aba não passa pelo router — só o
+   * `beforeunload` nativo segura. O texto do aviso é escolhido pelo navegador.
+   */
+  onBeforeUnload(event: Event): void {
+    if (!this.hasUnsavedChanges()) return;
+    event.preventDefault();
+    // Navegadores antigos ignoram o `preventDefault` e só olham o returnValue.
+    event.returnValue = true;
   }
 
   #patchForm(consultation: Consultation): void {

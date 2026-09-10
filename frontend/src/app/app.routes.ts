@@ -8,6 +8,7 @@ import { UserProfileEditComponent } from './user/user-profile/user-profile-edit/
 import { loginGuard } from './guards/login.guard';
 import { authGuard } from './guards/auth.guard';
 import { nutritionistGuard } from './guards/nutritionist.guard';
+import { unsavedChangesGuard } from './guards/unsaved-changes.guard';
 import { UserMealFormComponent } from './user/shared/user-meal-form/user-meal-form.component';
 import { NutritionistRegisterComponent } from './nutritionist-register/nutritionist-register.component';
 import { PatientListComponent } from './nutritionist/patient-list/patient-list.component';
@@ -66,6 +67,8 @@ export const routes: Routes = [
     path: 'nutritionist/patients/:id/consultations/:consultationId',
     component: ConsultationDetailComponent,
     canActivate: [nutritionistGuard],
+    // Consulta é digitada durante o atendimento: sair sem salvar exige confirmação.
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: 'profile',
