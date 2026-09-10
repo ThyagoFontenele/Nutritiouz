@@ -1,4 +1,4 @@
-<app-nutritiouz-toolbar [backButton]="true"></app-nutritiouz-toolbar>
+<app-nutritiouz-toolbar [backButton]="true" [title]="registeringPatient ? 'Novo paciente' : 'Nutritiouz'"></app-nutritiouz-toolbar>
 <div class="register-view">
   <mat-stepper orientation="horizontal" linear #stepper>
     <mat-step [stepControl]="userInfoForm" label="Dados pessoais">
@@ -83,6 +83,12 @@
 
     <mat-step [stepControl]="userLoginForm" label="Dados de acesso">
       <form [formGroup]="userLoginForm">
+        @if (registeringPatient) {
+          <p class="access-hint mat-body-medium">
+            Entregue estes dados ao paciente: é com eles que ele entra no app.
+            O vínculo com você é criado junto com a conta — não há convite a aceitar.
+          </p>
+        }
         <mat-form-field>
           <mat-label>Email</mat-label>
           <input matInput formControlName="email">
@@ -107,7 +113,7 @@
         <div class="step-actions">
           <button mat-button matStepperPrevious>Voltar</button>
           <button mat-button class="next-btn" [disabled]="!userInfoForm.valid || !userPreferencesForm.valid || !userLoginForm.valid"
-          (click)="register()">Concluir</button>
+          (click)="register()">{{ registeringPatient ? 'Cadastrar paciente' : 'Concluir' }}</button>
         </div>
       </form>
     </mat-step>

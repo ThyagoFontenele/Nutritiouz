@@ -80,6 +80,14 @@ export class PatientListComponent implements OnInit {
     });
   }
 
+  /**
+   * Abre a tela de registro no modo "paciente do nutricionista": a conta nasce
+   * já vinculada, sem convite para o paciente aceitar.
+   */
+  goToPatientRegister(): void {
+    this.#router.navigate(['/nutritionist/patients/new']);
+  }
+
   goToPatient(patient: User): void {
     this.#router.navigate(['/nutritionist/patients', patient.id]);
   }
