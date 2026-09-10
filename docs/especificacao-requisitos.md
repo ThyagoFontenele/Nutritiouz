@@ -28,7 +28,8 @@ artigo científico que acompanha o Trabalho de Conclusão de Curso.
 O Nutritiouz permite que um usuário registre sua alimentação diária, obtenha estimativas
 nutricionais e sugestões de substituição alimentar geradas por modelo de linguagem, e
 acompanhe a evolução do seu balanço calórico. Paralelamente, permite que um nutricionista
-vincule pacientes mediante consentimento, prescreva alimentos, registre consultas com resumo
+vincule pacientes — por convite aceito ou cadastrando ele mesmo a conta de quem ainda não usa o
+app —, prescreva alimentos, registre consultas com resumo
 automático e audite as recomendações que a IA forneceu ao paciente.
 
 O diferencial em relação a aplicativos consolidados de contagem calórica é duplo:
@@ -187,6 +188,8 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-36** | O sistema deve apresentar ao usuário, na inicialização da aplicação, os convites pendentes que lhe foram dirigidos, um a um. | E | `InviteNotificationService`, `GetPendingInvitesHandler` |
 | **RF-37** | O sistema deve permitir ao usuário aceitar ou recusar cada convite, criando o vínculo apenas no caso de aceite. | E | `RespondInviteHandler` |
 | **RF-38** | O sistema deve tornar os alimentos prescritos pelo nutricionista disponíveis na busca de alimentos do paciente vinculado. | I | `SearchUserFoodHandler` |
+| **RF-60** | O sistema deve permitir ao nutricionista cadastrar a conta de um paciente novo, com os mesmos dados do auto-cadastro, criando conta e vínculo em uma única operação e dispensando o convite. | E | `CreatePatientHandler`, `RegisterComponent` (rota `/nutritionist/patients/new`) |
+| **RF-61** | O sistema deve permitir o desfazimento do vínculo a qualquer momento pelos dois lados: pelo paciente, no seu perfil, e pelo nutricionista, na lista de pacientes. | E | `UnlinkNutritionistHandler`, `RemovePatientHandler` |
 
 ### 3.6 Gestão de pacientes (nutricionista)
 
@@ -240,7 +243,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RN-10** | O diário só é editável para a data corrente e a imediatamente anterior; datas mais antigas são somente-leitura. | `UserDayComponent.isEditableDate` |
 | **RN-11** | O convite só pode ser dirigido a um e-mail correspondente a uma conta de usuário existente. | `SendInviteHandler` |
 | **RN-12** | Não pode haver mais de um convite pendente do mesmo nutricionista para o mesmo e-mail, nem convite para quem já é seu paciente. | `SendInviteHandler` |
-| **RN-13** | O vínculo nutricionista–paciente só é criado mediante **aceite explícito** do usuário convidado. | `RespondInviteHandler` |
+| **RN-13** | Pela via do convite, o vínculo nutricionista–paciente só é criado mediante **aceite explícito** do usuário convidado. A exceção é a conta criada pelo próprio nutricionista (RN-29). | `RespondInviteHandler` |
 | **RN-14** | Um nutricionista só acessa dados de pacientes a ele vinculados; a verificação precede toda leitura ou escrita e responde "não encontrado" em caso de violação. | `verifyPatientOwnership` e verificações equivalentes |
 | **RN-15** | Uma consulta finalizada é imutável: novas edições ou nova finalização retornam conflito. | `UpdateConsultationHandler`, `FinalizeConsultationHandler` |
 | **RN-16** | O resumo de uma consulta é gerado uma única vez, no ato da finalização, e encadeia o resumo da consulta finalizada imediatamente anterior. | `generateConsultationSummary` |
@@ -256,6 +259,8 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RN-26** | Somente interações efetivamente registradas podem receber feedback; consultas de IA sem resposta válida não são persistidas e, portanto, não são avaliáveis. | `saveAIHistory` |
 | **RN-27** | O registro em lote é tudo-ou-nada: se qualquer alimento do lote não pertencer ao catálogo acessível ao usuário, nada é gravado e a refeição não é criada. | `saveMealFoodsBatch` |
 | **RN-28** | O catálogo de alimentos acessíveis ao usuário é definido pelo **uso** — alimentos presentes em alguma refeição sua — somado aos prescritos por seu nutricionista, e não por `UserFood.created_by`, que é um id polimórfico sem chave estrangeira. | `listAccessibleFoods` |
+| **RN-29** | A conta cadastrada pelo nutricionista nasce vinculada a ele, sem convite: quem cria a conta é, por definição, o profissional que vai acompanhá-la, e as credenciais chegam ao paciente pelas mãos dele. A contrapartida é RF-61 — o paciente desfaz o vínculo quando quiser, e a conta permanece sua. | `CreatePatientHandler`, `UnlinkNutritionistHandler` |
+| **RN-30** | Conta e vínculo são gravados na mesma transação: uma conta criada sem o vínculo seria indistinguível de um auto-cadastro e ficaria fora da lista do nutricionista, sem ninguém para repará-la. | `CreatePatientHandler` |
 
 ---
 
@@ -387,9 +392,10 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/ai/food/swap` | POST | Usuário | RF-23, RF-26 |
 | `/api/user/invites` | GET | Usuário | RF-36 |
 | `/api/user/invites/:id` | PUT | Usuário | RF-37 |
+| `/api/user/nutritionist` | GET / DELETE | Usuário | RF-61 |
 | `/api/nutritionist/invite` | POST | Nutricionista | RF-35 |
-| `/api/nutritionist/patients` | GET | Nutricionista | RF-39 |
-| `/api/nutritionist/patients/:id` | GET | Nutricionista | RF-40 |
+| `/api/nutritionist/patients` | GET / POST | Nutricionista | RF-39, RF-60 |
+| `/api/nutritionist/patients/:id` | GET / DELETE | Nutricionista | RF-40, RF-61 |
 | `/api/nutritionist/patients/:id/foods` | GET / POST | Nutricionista | RF-41 |
 | `/api/nutritionist/patients/:id/foods/:foodId` | PUT / DELETE | Nutricionista | RF-41 |
 | `/api/nutritionist/foods/search` | GET | Nutricionista | RF-42 |
@@ -407,14 +413,14 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 
 | Entidade | Requisitos que a utilizam |
 |---|---|
-| `User` | RF-01, RF-02, RF-08, RF-09, RF-24, RF-40 |
+| `User` | RF-01, RF-02, RF-08, RF-09, RF-24, RF-40, RF-60 |
 | `Nutritionist` | RF-03, RF-04, RF-39 |
 | `UserFood` | RF-11, RF-14, RF-15, RF-16, RF-41, RF-42, RF-58, RF-59 |
 | `UserDayMeal` | RF-11, RF-12, RF-13, RF-17, RF-29, RF-58, RF-59 |
 | `MealFood` | RF-11, RF-16, RF-18, RF-30, RF-58, RF-59 |
 | `UserAiHistory` | RF-26, RF-43, RF-52, RF-56 |
 | `PatientInvite` | RF-35, RF-36, RF-37 |
-| `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40 |
+| `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40, RF-60, RF-61 |
 | `NutritionistPatientFood` | RF-38, RF-41, RF-42 |
 | `Consultation` | RF-44 a RF-51 |
 | `AiHistoryFeedback` | RF-52 a RF-57 |

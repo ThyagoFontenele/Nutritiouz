@@ -17,8 +17,8 @@
 
 | Ator | Descrição | Casos de uso |
 |---|---|---|
-| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" após aceitar vínculo com um nutricionista, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23 |
-| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-14 a CDU-22 |
+| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" ao ficar vinculada a um nutricionista — por aceitar o convite dele (CDU-13) ou por ter a conta cadastrada por ele (CDU-25) —, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23 |
+| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-14 a CDU-22, CDU-25 |
 | **Visitante** | Pessoa não autenticada. Especialização abstrata: existe apenas até concluir o cadastro ou a autenticação. | CDU-01, CDU-02, CDU-03 |
 
 ### 1.2 Ator secundário (sistema externo)
@@ -69,6 +69,7 @@
 | CDU-22 | Avaliar e comentar as interações de IA do paciente | Nutricionista | RF-52, RF-53, RF-54 |
 | CDU-23 | Ler o feedback do nutricionista | Usuário / Paciente | RF-55, RF-56, RF-57 |
 | CDU-24 | Registrar vários alimentos já cadastrados de uma vez | Usuário | RF-58, RF-59 |
+| CDU-25 | Cadastrar paciente já vinculado | Nutricionista | RF-60, RF-61 |
 
 **Relacionamentos entre casos de uso**
 
@@ -76,7 +77,8 @@
 - CDU-09, CDU-10 e CDU-11 `«extend»` CDU-05 — o resultado aceito abre o registro pré-preenchido.
 - CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20, CDU-21 e CDU-22.
 - CDU-20 `«include»` a geração de resumo pela IA, com fluxo alternativo de degradação.
-- CDU-13 é pré-condição de CDU-15, CDU-16, CDU-17 e CDU-18 do lado do nutricionista.
+- CDU-13 é pré-condição de CDU-15, CDU-16, CDU-17 e CDU-18 do lado do nutricionista. CDU-25 é a outra origem possível do mesmo vínculo, para quem ainda não tem conta.
+- CDU-25 é alternativa a CDU-14 seguido de CDU-13: reaproveita a tela de CDU-01 e dispensa convite e aceite.
 - CDU-22 `«extend»` CDU-17 — o histórico de IA, antes somente leitura, passa a aceitar avaliação e comentário.
 - CDU-22 é pré-condição de CDU-23: sem feedback registrado, a tela do paciente fica vazia.
 
@@ -511,9 +513,42 @@
 **Fluxos alternativos**
 
 - **A1 — E-mail em branco ou carga inválida:** retorno `400`.
-- **A2 — Nenhum usuário com aquele e-mail:** retorno `404`; a mensagem da API é exibida ao nutricionista.
+- **A2 — Nenhum usuário com aquele e-mail:** retorno `404`; a mensagem da API é exibida ao nutricionista. Para quem ainda não tem conta, o caminho é CDU-25.
 - **A3 — Usuário já vinculado:** retorno `400`.
 - **A4 — Convite pendente já existente:** retorno `400`.
+
+---
+
+### CDU-25 — Cadastrar paciente já vinculado
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Trazer para o sistema um paciente que ainda não tem conta, deixando-o acompanhado desde o primeiro acesso. |
+| **Pré-condições** | Sessão de nutricionista ativa; o e-mail do paciente não pertence a nenhuma conta de usuário. |
+| **Pós-condições** | Conta de usuário criada e linha em `NutritionistPatient` ligando-a ao nutricionista autenticado, ambas na mesma transação. |
+| **Requisitos** | RF-60, RF-61 · RN-13, RN-29, RN-30 |
+| **Relação** | Reaproveita a tela de CDU-01; alternativa a CDU-14 seguido de CDU-13, para quem ainda não é usuário do app. |
+
+**Fluxo principal**
+
+1. O nutricionista aciona *Registrar paciente* na lista de pacientes — no cabeçalho ou no estado vazio.
+2. O sistema abre a **mesma tela de cadastro do auto-cadastro**, em três passos: dados pessoais, preferências e metas, dados de acesso. Muda apenas o título, o rótulo do botão final e um aviso de que as credenciais devem ser entregues ao paciente.
+3. O nutricionista preenche os dados pessoais; a meta calórica diária é calculada automaticamente (RN-20) e permanece somente leitura.
+4. O nutricionista define e-mail e senha inicial do paciente, com confirmação de senha.
+5. O sistema valida a carga com as mesmas regras do auto-cadastro e verifica que o e-mail ainda não pertence a nenhuma conta de usuário.
+6. Em uma única transação, cria a conta com a senha hasheada, cria o vínculo e recusa eventuais convites pendentes para aquele e-mail.
+7. O sistema retorna à lista de pacientes, já com o novo paciente, e confirma a operação.
+8. O paciente entra com as credenciais recebidas e usa o app como qualquer outro usuário, com o nutricionista visível no seu perfil.
+
+**Fluxos alternativos**
+
+- **A1 — Carga inválida ou campo obrigatório ausente:** retorno `400`; a tela mantém o preenchimento e o passo em que o nutricionista estava.
+- **A2 — E-mail já cadastrado:** retorno `400`; a mensagem indica a colisão e nada é gravado. Para quem já tem conta o caminho é CDU-14.
+- **A3 — Data de nascimento fora do formato esperado:** retorno `400`, sem criar conta.
+- **A4 — Falha ao gravar conta ou vínculo:** a transação inteira é desfeita (RN-30); retorno `500` e nenhuma conta órfã permanece.
+- **A5 — Convite pendente para aquele e-mail:** é automaticamente recusado no mesmo passo, pois com o vínculo firmado ele não poderia mais ser aceito.
+- **A6 — O paciente desiste do acompanhamento:** ele desfaz o vínculo pelo próprio perfil (RF-61) e continua dono da conta, dos dados e do histórico.
 
 ---
 
@@ -808,6 +843,7 @@
 | RF-52, RF-53, RF-54 | CDU-22 |
 | RF-55, RF-56, RF-57 | CDU-23 |
 | RF-58, RF-59 | CDU-24 |
+| RF-60, RF-61 | CDU-25 |
 
 ---
 
@@ -856,6 +892,10 @@ artigo e para a construção de uma suíte de testes.
 | T-36 | Confirmação repetida do mesmo lote, sem alterar quantidades | CDU-24 | Nenhum erro e nenhuma linha duplicada em `MealFood` |
 | T-37 | Lote com um identificador de alimento de outro usuário | CDU-24 | `404`; nada gravado e refeição não criada |
 | T-38 | Alimento prescrito, desprescrito e ainda presente em refeição | CDU-24 | Continua listado no catálogo, sem a marca de nutricionista |
+| T-39 | Cadastro de paciente com e-mail inédito | CDU-25 | Conta criada, vínculo criado e paciente na lista, sem convite |
+| T-40 | Cadastro de paciente com e-mail já usado por outra conta | CDU-25 | `400`; nenhuma conta criada e nenhum vínculo novo |
+| T-41 | Cadastro para e-mail com convite pendente de outro nutricionista | CDU-25 | Convite recusado automaticamente; um único vínculo, o de quem cadastrou |
+| T-42 | Paciente cadastrado pelo nutricionista desfaz o vínculo | CDU-25 | Conta preservada e sem nutricionista; prescrições fora do diário |
 
 ---
 
