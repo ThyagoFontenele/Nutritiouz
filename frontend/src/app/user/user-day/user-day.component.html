@@ -153,19 +153,37 @@
 </div>
 
 @if (isEditableDate()) {
-  <!-- accept="image/*" sem capture: no celular o próprio sistema oferece
-       câmera ou galeria; no desktop abre o seletor de arquivos. -->
+  <!-- Dois inputs porque o Android recente não oferece a câmera num input só
+       com accept="image/*" (abre direto o seletor de fotos). capture abre a
+       câmera traseira; no desktop ele é ignorado e cai no seletor de arquivos. -->
   <input
-    #photoInput
+    #cameraInput
+    type="file"
+    accept="image/*"
+    capture="environment"
+    hidden
+    (change)="onPhotoSelected($event)">
+  <input
+    #galleryInput
     type="file"
     accept="image/*"
     hidden
     (change)="onPhotoSelected($event)">
+  <mat-menu #photoMenu="matMenu" xPosition="before" yPosition="above">
+    <button mat-menu-item type="button" (click)="cameraInput.click()">
+      <mat-icon class="material-symbols-outlined">photo_camera</mat-icon>
+      <span>Tirar foto</span>
+    </button>
+    <button mat-menu-item type="button" (click)="galleryInput.click()">
+      <mat-icon class="material-symbols-outlined">photo_library</mat-icon>
+      <span>Escolher da galeria</span>
+    </button>
+  </mat-menu>
   <button
     matFab
     type="button"
     class="photo-fab"
-    (click)="photoInput.click()"
+    [matMenuTriggerFor]="photoMenu"
     [disabled]="isAnalyzingPhoto()"
     aria-label="Registrar alimento por foto"
     title="Registrar alimento por foto">
