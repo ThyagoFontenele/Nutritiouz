@@ -138,7 +138,7 @@ de uma resposta válida do modelo — consultas que falharam não deixam registr
 |---|---|---|
 | `id` | INT, PK, AI | |
 | `user_id` | INT, FK → `User.id` | ON DELETE CASCADE |
-| `type` | TINYINT | 1=sugestão 2=substituição 3=equivalência calórica |
+| `type` | TINYINT | 1=sugestão 2=substituição 3=equivalência calórica 4=registro por foto (`input` = `{"source":"photo"}`; a imagem não é guardada) |
 | `input` | TEXT | JSON do corpo da requisição, com o formato próprio de cada tipo |
 | `user_context` | TEXT, NULL | JSON do perfil enviado ao modelo (`buildUserProfile`) |
 | `output` | TEXT | JSON da resposta da IA, no formato que `ai/prompt.go` exige |

@@ -64,7 +64,9 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
 
   readonly mealStore = inject(UserMealStore);
 
-  readonly isEditMode = !!this.#data?.food;
+  // Só é edição quando o alimento já existe no banco. Os fluxos de IA (foto,
+  // sugestão, substituição) passam um food com id 0 apenas para pré-preencher.
+  readonly isEditMode = !!this.#data?.food?.id;
 
   mealForm = this.#fb.group<UserMealForm>({
     mealType: new FormControl(null, [Validators.required]),

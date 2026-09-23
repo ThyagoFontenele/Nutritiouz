@@ -25,6 +25,15 @@
 
 .user-day-view {
   padding-top: 1rem;
+  // Espaço para o FAB de foto não cobrir o último card.
+  padding-bottom: 96px;
+}
+
+.photo-fab {
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 10;
 }
 
 @media (max-width: 600px) {

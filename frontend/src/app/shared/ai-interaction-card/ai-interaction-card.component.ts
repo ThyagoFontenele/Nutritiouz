@@ -51,6 +51,7 @@ export class AiInteractionCardComponent {
     [AiHistoryType.FoodSuggestion]: { label: 'Sugestão de alimento', icon: 'lightbulb' },
     [AiHistoryType.FoodReplace]: { label: 'Substituição de alimento', icon: 'swap_horiz' },
     [AiHistoryType.FoodCalorieEquiv]: { label: 'Equivalência calórica', icon: 'sync_alt' },
+    [AiHistoryType.FoodPhoto]: { label: 'Registro por foto', icon: 'photo_camera' },
   };
 
   typeMeta(type: AiHistoryType): AiTypeMeta {

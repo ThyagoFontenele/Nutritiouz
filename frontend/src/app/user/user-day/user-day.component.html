@@ -151,3 +151,28 @@
     </div>
   }
 </div>
+
+@if (isEditableDate()) {
+  <!-- accept="image/*" sem capture: no celular o próprio sistema oferece
+       câmera ou galeria; no desktop abre o seletor de arquivos. -->
+  <input
+    #photoInput
+    type="file"
+    accept="image/*"
+    hidden
+    (change)="onPhotoSelected($event)">
+  <button
+    matFab
+    type="button"
+    class="photo-fab"
+    (click)="photoInput.click()"
+    [disabled]="isAnalyzingPhoto()"
+    aria-label="Registrar alimento por foto"
+    title="Registrar alimento por foto">
+    @if (isAnalyzingPhoto()) {
+      <mat-spinner diameter="24" strokeWidth="3"></mat-spinner>
+    } @else {
+      <mat-icon class="material-symbols-outlined">photo_camera</mat-icon>
+    }
+  </button>
+}
