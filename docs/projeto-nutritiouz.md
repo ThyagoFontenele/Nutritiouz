@@ -9,7 +9,8 @@
 > [`TCC - App Nutricional - Notes.md`](TCC%20-%20App%20Nutricional%20-%20Notes.md).
 > Documentação técnica: [`backend-architecture.md`](backend-architecture.md),
 > [`guidelines-frontend.md`](guidelines-frontend.md),
-> [`guidelines-database.md`](guidelines-database.md).
+> [`guidelines-database.md`](guidelines-database.md),
+> [`arquitetura-alvo.md`](arquitetura-alvo.md) (análise do MVP e arquitetura alvo Web + mobile).
 
 ---
 
@@ -190,6 +191,10 @@ distintos (`user` / `nutritionist`) com middlewares e árvores de rotas separada
 envia o cookie automaticamente (`withCredentials`), sem header `Authorization`. Guards no
 Angular separam as áreas de usuário e de nutricionista.
 
+**Arquitetura alvo (proposta):** a evolução para Web (nutricionista) + aplicativo iOS/Android
+(paciente, Angular + Capacitor) sobre AWS, com os requisitos que ela introduz e as alternativas
+descartadas, está em [`arquitetura-alvo.md`](arquitetura-alvo.md). Nada dali está implementado.
+
 ---
 
 ## 8. Modelo de dados (entidades principais)
@@ -221,7 +226,7 @@ Resumo das entidades GORM / tabelas MySQL. Esquema completo: [`guidelines-databa
 | **Resumo / Abstract** | Síntese de seções 1–2 (problema, objetivo, diferencial) + principais resultados do MVP |
 | **Introdução** | Seções 1 e 2 (visão geral, problema, justificativa, objetivo, diferencial) + `Objetivo.md` |
 | **Referencial teórico / Trabalhos relacionados** | Seção 3 (DietBox, WebDiet, Nutrio, MyFitnessPal) + conceitos de adesão a dietas, IA/PLN (seção 6) + `Pesquisa de mercado...md` |
-| **Materiais e métodos** | Seção 7 (arquitetura do MVP) + docs técnicos (`backend-architecture.md`, `guidelines-frontend.md`, `guidelines-database.md`); descrever que se trata de um protótipo funcional (MVP) |
+| **Materiais e métodos** | Seção 7 (arquitetura do MVP) + docs técnicos (`backend-architecture.md`, `guidelines-frontend.md`, `guidelines-database.md`); arquitetura alvo, stack e decisões (`arquitetura-alvo.md`); descrever que se trata de um protótipo funcional (MVP) |
 | **Resultados e discussão** | Seções 5, 6, 8 — funcionalidades implementadas no MVP, fluxo de IA e modelo de dados; capturas de tela do app como evidência |
 | **Considerações finais / Trabalhos futuros** | Seção 10 |
 
