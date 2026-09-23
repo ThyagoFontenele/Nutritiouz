@@ -19,25 +19,56 @@ const maxErrorBody = 2 << 10 // 2 KiB
 
 type Client struct {
 	apiKey  string
+	baseURL string
 	client  *http.Client
 	model   string
 	timeout time.Duration
 }
 
 func NewClient(model string) *Client {
+	return NewClientWithTimeout(model, 15*time.Second)
+}
+
+// NewClientWithTimeout permite um timeout maior para chamadas mais lentas,
+// como as de visão (imagem), que costumam passar dos 15s padrão.
+func NewClientWithTimeout(model string, timeout time.Duration) *Client {
 	return &Client{
 		apiKey:  os.Getenv("OPENAI_KEY"),
+		baseURL: openAIURL,
 		model:   model,
-		timeout: 15 * time.Second,
+		timeout: timeout,
 		client: &http.Client{
-			Timeout: 15 * time.Second,
+			Timeout: timeout,
 		},
 	}
 }
 
+// Message é uma mensagem do chat. Content é uma string nas mensagens de texto
+// ou um []ContentPart nas multimodais (texto + imagem).
 type Message struct {
 	Role    string `json:"role"`
-	Content string `json:"content"`
+	Content any    `json:"content"`
+}
+
+// ContentPart é um trecho de uma mensagem multimodal: "text" ou "image_url".
+type ContentPart struct {
+	Type     string    `json:"type"`
+	Text     string    `json:"text,omitempty"`
+	ImageURL *ImageURL `json:"image_url,omitempty"`
+}
+
+// ImageURL aceita uma URL pública ou um data URL (data:image/jpeg;base64,...).
+type ImageURL struct {
+	URL    string `json:"url"`
+	Detail string `json:"detail,omitempty"`
+}
+
+func TextPart(text string) ContentPart {
+	return ContentPart{Type: "text", Text: text}
+}
+
+func ImagePart(url string) ContentPart {
+	return ContentPart{Type: "image_url", ImageURL: &ImageURL{URL: url}}
 }
 
 type ResponseFormat struct {
@@ -54,7 +85,10 @@ type ChatRequest struct {
 
 type ChatResponse struct {
 	Choices []struct {
-		Message Message `json:"message"`
+		Message struct {
+			Role    string `json:"role"`
+			Content string `json:"content"`
+		} `json:"message"`
 	} `json:"choices"`
 }
 
@@ -90,7 +124,7 @@ func (c *Client) CallWithMaxTokens(ctx context.Context, messages []Message, maxT
 
 	body, _ := json.Marshal(reqBody)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, openAIURL, bytes.NewBuffer(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL, bytes.NewBuffer(body))
 	if err != nil {
 		return "", err
 	}

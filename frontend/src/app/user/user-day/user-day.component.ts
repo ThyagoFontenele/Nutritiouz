@@ -26,8 +26,11 @@ import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
 import { FoodCandidatesDialogComponent } from '../../shared/food-candidates-dialog/food-candidates-dialog.component';
 import { FoodAiResultDialogComponent } from '../../shared/food-ai-result-dialog/food-ai-result-dialog.component';
-import { AiService, FoodCalorieEquivResponse, FoodReplaceResponse, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
+import { AiService, FoodCalorieEquivResponse, FoodPhotoResponse, FoodReplaceResponse, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
+import { FoodPhotoResultDialogComponent, FoodPhotoResultDialogData } from '../shared/food-photo-result-dialog/food-photo-result-dialog.component';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
+import { HttpErrorResponse } from '@angular/common/http';
+import { resizeImage } from '../../shared/image-resize';
 import { Food } from '../../shared/food';
 import { BottomSheetAiFunctionsComponent, AiBottomSheetAction } from '../shared/bottom-sheet-ai-functions/bottom-sheet-ai-functions.component';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
@@ -72,6 +75,7 @@ export class UserDayComponent implements OnInit {
 
   dailyBurned = this.#app.user!.caloriesBurned ?? 0;
   readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
+  readonly isAnalyzingPhoto = signal(false);
 
   readonly isEditableDate = computed(() => {
     const today = this.#app.today.toISOString().split('T')[0];
@@ -307,6 +311,71 @@ export class UserDayComponent implements OnInit {
         },
       });
     });
+  }
+
+  /**
+   * Envia a foto do prato para a IA e abre a revisão com cada alimento
+   * separado. A refeição fica sem seleção de propósito: quem escolhe é o
+   * usuário, na própria revisão.
+   */
+  async onPhotoSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Sem zerar, escolher o mesmo arquivo de novo não dispara o change.
+    input.value = '';
+    if (!file) return;
+
+    this.isAnalyzingPhoto.set(true);
+
+    let image: Blob;
+    try {
+      image = await resizeImage(file);
+    } catch {
+      this.isAnalyzingPhoto.set(false);
+      this.#snackbar.open('Formato de imagem não suportado. Tente outra foto.');
+      return;
+    }
+
+    const snackRef: MatSnackBarRef<TextOnlySnackBar> = this.#snackbar.open('Analisando foto com IA...', undefined, { duration: 0 });
+
+    this.#aiService.analyzeFoodPhoto(image).subscribe({
+      next: response => {
+        snackRef.dismiss();
+        this.isAnalyzingPhoto.set(false);
+        this.#openPhotoResultDialog(image, response);
+      },
+      error: (e: HttpErrorResponse) => {
+        snackRef.dismiss();
+        this.isAnalyzingPhoto.set(false);
+        // Esses status trazem uma mensagem para o usuário: foto sem alimento,
+        // formato ou tamanho inválido.
+        const message = [400, 413, 422].includes(e.status) && e.error?.message
+          ? e.error.message
+          : 'Erro ao analisar a foto. Tente novamente mais tarde.';
+        this.#snackbar.open(message);
+      },
+    });
+  }
+
+  #openPhotoResultDialog(image: Blob, response: FoodPhotoResponse): void {
+    // A foto reduzida (sempre JPEG) e não o arquivo original: HEIC, por
+    // exemplo, nem sempre é exibível num <img>.
+    const imageUrl = URL.createObjectURL(image);
+
+    const data: FoodPhotoResultDialogData = {
+      imageUrl,
+      explanation: response.explanation,
+      day: this.selectedDate(),
+      foods: response.foods.map(food => ({ id: 0, ...food, quantity: 1 })),
+    };
+
+    this.dialog.open(FoodPhotoResultDialogComponent, {
+      data,
+      width: '560px',
+      maxWidth: '95vw',
+      // Fechar por clique fora ou Esc perderia as edições; só os botões fecham.
+      disableClose: true,
+    }).afterClosed().subscribe(() => URL.revokeObjectURL(imageUrl));
   }
 
   private openSuggestResultDialog(response: FoodSuggestResponse): void {

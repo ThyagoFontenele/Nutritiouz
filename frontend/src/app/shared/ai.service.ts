@@ -69,6 +69,22 @@ export interface FoodCalorieEquivResponse {
   explanation: string;
 }
 
+/** Um alimento identificado na foto, no mesmo formato de um alimento. */
+export interface FoodPhotoFood {
+  name: string;
+  weight: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+}
+
+/** Cada alimento do prato separado, mais o resumo do que a IA identificou. */
+export interface FoodPhotoResponse {
+  foods: FoodPhotoFood[];
+  explanation: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -93,5 +109,11 @@ export class AiService {
 
   calorieEquiv(req: FoodCalorieEquivRequest): Observable<FoodCalorieEquivResponse> {
     return this.#httpClient.post<FoodCalorieEquivResponse>(`${environment.apiBaseUrl}/ai/food/swap`, req);
+  }
+
+  analyzeFoodPhoto(image: Blob): Observable<FoodPhotoResponse> {
+    const body = new FormData();
+    body.append('image', image, 'foto.jpg');
+    return this.#httpClient.post<FoodPhotoResponse>(`${environment.apiBaseUrl}/ai/food/photo`, body);
   }
 }

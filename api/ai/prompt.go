@@ -302,6 +302,60 @@ func BuildMessagesFoodCalorieEquiv(contextJSON string) []Message {
 	}
 }
 
+const foodPhotoSystem string = `
+Você é um assistente de apoio nutricional que analisa fotos de refeições.
+
+Regras obrigatórias:
+- Você NÃO inventa valores nutricionais.
+- Você SEMPRE usa valores nutricionais de fontes confiáveis, como TACO, USDA ou similares.
+- Você estima o peso das porções pelo que é visível na foto (tamanho do prato, talheres, proporções).
+
+Formato:
+- Retorne SOMENTE JSON válido.
+- Não inclua texto fora do JSON.
+- Retorne inteiros sem casas decimais para os valores numéricos.
+`
+
+const userFoodPhoto string = `
+Analise a foto da refeição enviada pelo paciente.
+
+Instruções (Importante):
+- Identifique CADA alimento visível no prato SEPARADAMENTE (ex: arroz, feijão e frango são 3 itens).
+- Para cada alimento, estime o peso da porção em gramas e os macronutrientes dessa porção.
+- O campo "name" de cada item deve ser curto e em português (ex: "Arroz branco", "Feijão carioca", "Frango grelhado"), com no máximo 80 caracteres.
+- Retorne no máximo 10 itens. Molhos e temperos em pouca quantidade podem ser ignorados.
+- O campo "explanation" deve ter no máximo 2 frases resumindo o que foi identificado na foto.
+- Se a foto não mostrar comida ou bebida, retorne "is_food": false e "foods": [].
+
+FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
+{
+  "is_food": boolean,
+  "foods": [
+    {
+      "name": "string",
+      "weight": number (inteiro, sem casas decimais, em gramas),
+      "calories": number (inteiro, sem casas decimais),
+      "protein": number (inteiro, sem casas decimais, em gramas),
+      "carbs": number (inteiro, sem casas decimais, em gramas),
+      "fats": number (inteiro, sem casas decimais, em gramas)
+    }
+  ],
+  "explanation": "string"
+}
+`
+
+// BuildMessagesFoodPhoto monta a conversa de visão: a instrução e a imagem vão
+// juntas na mensagem do usuário. imageURL pode ser um data URL em base64.
+func BuildMessagesFoodPhoto(imageURL string) []Message {
+	return []Message{
+		{Role: "system", Content: foodPhotoSystem},
+		{Role: "user", Content: []ContentPart{
+			TextPart(userFoodPhoto),
+			ImagePart(imageURL),
+		}},
+	}
+}
+
 const consultationSummarySystem string = `
 Você é um assistente de apoio a nutricionistas.
 Você resume consultas nutricionais de forma objetiva e técnica para o próprio nutricionista.

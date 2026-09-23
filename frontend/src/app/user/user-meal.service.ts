@@ -7,7 +7,7 @@ import { UserMeal } from './user-meal';
 import { MealType } from '../shared/meal-type';
 import { Food } from '../shared/food';
 import { UserMealFood } from '../shared/user-meal-food';
-import { MealFoodsBatchRequest, MealFoodsBatchResponse } from '../shared/meal-foods-batch';
+import { MealFoodsBatchRequest, MealFoodsBatchResponse, NewMealFoodsBatchRequest } from '../shared/meal-foods-batch';
 import { DayTotals } from './user-dashboard/day-totals';
 
 @Injectable({
@@ -41,6 +41,11 @@ export class UserMealService {
 
   saveFoodsBatch(payload: MealFoodsBatchRequest): Observable<MealFoodsBatchResponse> {
     return this.#httpClient.post<MealFoodsBatchResponse>(`${environment.apiBaseUrl}/meal/food/batch`, payload);
+  }
+
+  /** Registra alimentos que ainda não estão no catálogo, todos de uma vez. */
+  saveNewFoodsBatch(payload: NewMealFoodsBatchRequest): Observable<MealFoodsBatchResponse> {
+    return this.#httpClient.post<MealFoodsBatchResponse>(`${environment.apiBaseUrl}/meal/food/batch/new`, payload);
   }
 
   searchFood(query: string): Observable<Food[]> {

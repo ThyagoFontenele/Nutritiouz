@@ -1,0 +1,51 @@
+.content {
+  width: 100%;
+  max-width: 520px;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-top: 4px;
+}
+
+.explanation {
+  margin: 12px 0 0;
+  opacity: 0.8;
+}
+
+.meal-select {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+
+  .total {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.empty {
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+  margin: 24px 0;
+}
+
+.ai-disclaimer {
+  margin-top: 16px;
+  opacity: 0.6;
+  font-style: italic;
+}
+
+@media (min-width: 600px) {
+  .content {
+    width: 480px;
+  }
+}

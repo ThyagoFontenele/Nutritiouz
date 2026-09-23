@@ -145,8 +145,8 @@ Funções auxiliares cross-cutting. Hoje contém apenas `GetCurrentTime()` — a
 
 ### 4.6 `ai/`
 Wrapper isolado para integração com OpenAI:
-- `client.go` — cliente HTTP configurado com a `OPENAI_API_KEY` do `.env`.
-- `prompt.go` — templates dos prompts (cálculo de macros, substituição, sugestão, troca calórica).
+- `client.go` — cliente HTTP configurado com a `OPENAI_API_KEY` do `.env`. `Message.Content` aceita string (texto) ou `[]ContentPart` (texto + imagem, para visão). `NewClientWithTimeout` existe para chamadas lentas: a análise de foto usa 45s em vez dos 15s padrão.
+- `prompt.go` — templates dos prompts (cálculo de macros, substituição, sugestão, troca calórica, análise de foto do prato).
 - `retry.go` — retry exponencial para falhas transitórias.
 
 Handlers `ai-handler.go` consomem este pacote; nada fora de `ai/` deve falar diretamente com a OpenAI.
@@ -193,6 +193,7 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | GET | `/meal/range` | `RequireAuth` |
 | POST | `/meal/food` | `RequireAuth` |
 | POST | `/meal/food/batch` | `RequireAuth` |
+| POST | `/meal/food/batch/new` | `RequireAuth` — alimentos novos (nome + macros) em lote, tudo-ou-nada; reaproveita alimento idêntico já registrado pelo usuário e soma a quantidade |
 | DELETE | `/meal/food` | `RequireAuth` |
 
 **`GET /food` vs `GET /food/search`.** O primeiro devolve o catálogo inteiro
@@ -209,6 +210,7 @@ escopa pelo uso real** — ver a nota sobre `created_by` em
 | POST | `/ai/food/replace` | `RequireAuth` |
 | POST | `/ai/food/suggestion` | `RequireAuth` |
 | POST | `/ai/food/swap` | `RequireAuth` |
+| POST | `/ai/food/photo` | `RequireAuth` — multipart, campo `image` (JPEG/PNG/WebP, até 5 MB). Devolve cada alimento do prato separado; nada é persistido (nem imagem nem histórico de IA) |
 
 ### Nutritionist
 | Método | Rota | Middleware |
