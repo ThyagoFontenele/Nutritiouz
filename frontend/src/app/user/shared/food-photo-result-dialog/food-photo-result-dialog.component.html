@@ -1,0 +1,51 @@
+<h2 mat-dialog-title>Alimentos da foto</h2>
+<mat-dialog-content class="content">
+  <img class="photo" [src]="data.imageUrl" alt="Foto do prato enviada">
+
+  @if (data.explanation) {
+    <p class="explanation mat-body-medium">{{ data.explanation }}</p>
+  }
+
+  <mat-form-field appearance="outline" class="meal-select">
+    <mat-label>Refeição</mat-label>
+    <mat-select [formControl]="mealType">
+      @for (option of mealTypeOptions; track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+    @if (mealType.hasError('required')) {
+      <mat-error>Escolha a refeição</mat-error>
+    }
+  </mat-form-field>
+
+  <div class="list-header">
+    <span class="mat-title-small">{{ foods().length }} alimento(s)</span>
+    <span class="mat-title-small total">{{ totalCalories() }} kcal</span>
+  </div>
+
+  @for (food of foods(); track $index) {
+    <!-- Sem mealId o card só emite editar/excluir: nada vai ao backend aqui. -->
+    <app-food-card
+      [food]="food"
+      [editable]="!saving()"
+      (editFood)="edit($index)"
+      (deleteFood)="remove($index)"
+    ></app-food-card>
+  } @empty {
+    <p class="empty mat-body-medium">Nenhum alimento na lista. Descarte e tente outra foto.</p>
+  }
+
+  <p class="ai-disclaimer mat-body-small">
+    Os valores são estimativas da IA a partir da foto e podem conter enganos. Revise antes de salvar.
+  </p>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button mat-stroked-button type="button" (click)="discard()" [disabled]="saving()">Descartar</button>
+  <button mat-flat-button type="button" (click)="save()" [disabled]="!canSave()">
+    @if (saving()) {
+      <mat-spinner diameter="18" strokeWidth="2"></mat-spinner>
+    } @else {
+      Salvar
+    }
+  </button>
+</mat-dialog-actions>

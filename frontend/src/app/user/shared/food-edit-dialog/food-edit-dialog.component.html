@@ -1,0 +1,70 @@
+<h2 mat-dialog-title>Editar alimento</h2>
+<mat-dialog-content class="w-full sm:w-[400px]">
+  <form [formGroup]="form" class="mt-4" (ngSubmit)="confirm()">
+    <mat-form-field appearance="outline">
+      <mat-label>Nome do alimento</mat-label>
+      <input matInput formControlName="name">
+      @if (form.controls.name.hasError('required') || form.controls.name.hasError('minlength')) {
+        <mat-error>Informe um nome com pelo menos 3 letras</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Peso da porção</mat-label>
+      <input matInput type="number" formControlName="weight" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>g</span>
+      @if (form.controls.weight.invalid) {
+        <mat-error>Peso deve ser maior que 0</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Calorias</mat-label>
+      <input matInput type="number" formControlName="calories" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>kcal</span>
+      @if (form.controls.calories.invalid) {
+        <mat-error>Valor deve ser maior ou igual a 0</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Proteínas</mat-label>
+      <input matInput type="number" formControlName="protein" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>g</span>
+      @if (form.controls.protein.invalid) {
+        <mat-error>Valor deve ser maior ou igual a 0</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Carboidratos</mat-label>
+      <input matInput type="number" formControlName="carbs" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>g</span>
+      @if (form.controls.carbs.invalid) {
+        <mat-error>Valor deve ser maior ou igual a 0</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Gorduras</mat-label>
+      <input matInput type="number" formControlName="fats" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>g</span>
+      @if (form.controls.fats.invalid) {
+        <mat-error>Valor deve ser maior ou igual a 0</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Quantidade</mat-label>
+      <input matInput type="number" formControlName="quantity" (keydown)="preventDecimal($event)">
+      <span matTextSuffix>porções</span>
+      @if (form.controls.quantity.invalid) {
+        <mat-error>Quantidade entre 1 e 999</mat-error>
+      }
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button mat-stroked-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button type="button" (click)="confirm()" [disabled]="form.invalid">Aplicar</button>
+</mat-dialog-actions>

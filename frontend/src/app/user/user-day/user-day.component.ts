@@ -27,6 +27,7 @@ import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.
 import { FoodCandidatesDialogComponent } from '../../shared/food-candidates-dialog/food-candidates-dialog.component';
 import { FoodAiResultDialogComponent } from '../../shared/food-ai-result-dialog/food-ai-result-dialog.component';
 import { AiService, FoodCalorieEquivResponse, FoodPhotoResponse, FoodReplaceResponse, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
+import { FoodPhotoResultDialogComponent, FoodPhotoResultDialogData } from '../shared/food-photo-result-dialog/food-photo-result-dialog.component';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { resizeImage } from '../../shared/image-resize';
@@ -313,9 +314,9 @@ export class UserDayComponent implements OnInit {
   }
 
   /**
-   * Envia a foto do prato para a IA e abre o registro já preenchido com a
-   * estimativa. A refeição fica sem seleção de propósito: quem escolhe é o
-   * usuário, no formulário.
+   * Envia a foto do prato para a IA e abre a revisão com cada alimento
+   * separado. A refeição fica sem seleção de propósito: quem escolhe é o
+   * usuário, na própria revisão.
    */
   async onPhotoSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -341,7 +342,7 @@ export class UserDayComponent implements OnInit {
       next: response => {
         snackRef.dismiss();
         this.isAnalyzingPhoto.set(false);
-        this.openFoodDialog(this.#photoResultToFood(response));
+        this.#openPhotoResultDialog(image, response);
       },
       error: (e: HttpErrorResponse) => {
         snackRef.dismiss();
@@ -356,17 +357,25 @@ export class UserDayComponent implements OnInit {
     });
   }
 
-  #photoResultToFood(response: FoodPhotoResponse): Food {
-    return {
-      id: 0,
-      name: response.name,
-      weight: response.weight,
-      calories: response.calories,
-      protein: response.protein,
-      carbs: response.carbs,
-      fats: response.fats,
-      quantity: 1,
+  #openPhotoResultDialog(image: Blob, response: FoodPhotoResponse): void {
+    // A foto reduzida (sempre JPEG) e não o arquivo original: HEIC, por
+    // exemplo, nem sempre é exibível num <img>.
+    const imageUrl = URL.createObjectURL(image);
+
+    const data: FoodPhotoResultDialogData = {
+      imageUrl,
+      explanation: response.explanation,
+      day: this.selectedDate(),
+      foods: response.foods.map(food => ({ id: 0, ...food, quantity: 1 })),
     };
+
+    this.dialog.open(FoodPhotoResultDialogComponent, {
+      data,
+      width: '560px',
+      maxWidth: '95vw',
+      // Fechar por clique fora ou Esc perderia as edições; só os botões fecham.
+      disableClose: true,
+    }).afterClosed().subscribe(() => URL.revokeObjectURL(imageUrl));
   }
 
   private openSuggestResultDialog(response: FoodSuggestResponse): void {

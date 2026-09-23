@@ -193,6 +193,7 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | GET | `/meal/range` | `RequireAuth` |
 | POST | `/meal/food` | `RequireAuth` |
 | POST | `/meal/food/batch` | `RequireAuth` |
+| POST | `/meal/food/batch/new` | `RequireAuth` — alimentos novos (nome + macros) em lote, tudo-ou-nada; reaproveita alimento idêntico já registrado pelo usuário e soma a quantidade |
 | DELETE | `/meal/food` | `RequireAuth` |
 
 **`GET /food` vs `GET /food/search`.** O primeiro devolve o catálogo inteiro
@@ -209,7 +210,7 @@ escopa pelo uso real** — ver a nota sobre `created_by` em
 | POST | `/ai/food/replace` | `RequireAuth` |
 | POST | `/ai/food/suggestion` | `RequireAuth` |
 | POST | `/ai/food/swap` | `RequireAuth` |
-| POST | `/ai/food/photo` | `RequireAuth` — multipart, campo `image` (JPEG/PNG/WebP, até 5 MB). A imagem não é persistida |
+| POST | `/ai/food/photo` | `RequireAuth` — multipart, campo `image` (JPEG/PNG/WebP, até 5 MB). Devolve cada alimento do prato separado; nada é persistido (nem imagem nem histórico de IA) |
 
 ### Nutritionist
 | Método | Rota | Middleware |

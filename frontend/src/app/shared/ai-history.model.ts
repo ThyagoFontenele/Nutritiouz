@@ -2,7 +2,6 @@ export enum AiHistoryType {
   FoodSuggestion = 1,
   FoodReplace = 2,
   FoodCalorieEquiv = 3,
-  FoodPhoto = 4,
 }
 
 export interface AiHistoryFoodItem {
@@ -41,12 +40,7 @@ export interface CalorieEquivRequest {
   target_food: string;
 }
 
-/** A foto não é guardada; o request só marca a origem. */
-export interface FoodPhotoRequest {
-  source: 'photo';
-}
-
-export type AiHistoryRequest = SuggestionRequest | ReplaceRequest | CalorieEquivRequest | FoodPhotoRequest;
+export type AiHistoryRequest = SuggestionRequest | ReplaceRequest | CalorieEquivRequest;
 
 export enum AiFeedbackRating {
   Like = 1,

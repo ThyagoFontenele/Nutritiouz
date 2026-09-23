@@ -69,14 +69,19 @@ export interface FoodCalorieEquivResponse {
   explanation: string;
 }
 
-/** Estimativa agregada do prato da foto, no mesmo formato de um alimento. */
-export interface FoodPhotoResponse {
+/** Um alimento identificado na foto, no mesmo formato de um alimento. */
+export interface FoodPhotoFood {
   name: string;
   weight: number;
   calories: number;
   protein: number;
   carbs: number;
   fats: number;
+}
+
+/** Cada alimento do prato separado, mais o resumo do que a IA identificou. */
+export interface FoodPhotoResponse {
+  foods: FoodPhotoFood[];
   explanation: string;
 }
 

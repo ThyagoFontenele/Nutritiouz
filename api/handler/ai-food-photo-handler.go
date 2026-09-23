@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/ThyagoFontenele/Nutritiouz/ai"
-	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/gin-gonic/gin"
 )
 
@@ -23,6 +22,8 @@ const (
 	foodPhotoTimeout = 45 * time.Second
 	// Mesmo limite da coluna Food.name (nvarchar(256)).
 	foodPhotoMaxNameLength = 256
+	// O prompt pede no máximo 10; o corte aqui não depende de a IA obedecer.
+	foodPhotoMaxItems = 10
 )
 
 // Formatos aceitos pela OpenAI que o navegador consegue gerar.
@@ -32,32 +33,43 @@ var foodPhotoMimeTypes = map[string]bool{
 	"image/webp": true,
 }
 
+// foodPhotoAIItem é um alimento identificado na foto.
+type foodPhotoAIItem struct {
+	Name     string `json:"name"`
+	Weight   int    `json:"weight"`
+	Calories int    `json:"calories"`
+	Protein  int    `json:"protein"`
+	Carbs    int    `json:"carbs"`
+	Fats     int    `json:"fats"`
+}
+
 // foodPhotoAIOutput é o JSON que o prompt de foto pede à IA.
 type foodPhotoAIOutput struct {
-	IsFood      bool   `json:"is_food"`
-	Name        string `json:"name"`
-	Weight      int    `json:"weight"`
-	Calories    int    `json:"calories"`
-	Protein     int    `json:"protein"`
-	Carbs       int    `json:"carbs"`
-	Fats        int    `json:"fats"`
-	Explanation string `json:"explanation"`
+	IsFood      bool              `json:"is_food"`
+	Foods       []foodPhotoAIItem `json:"foods"`
+	Explanation string            `json:"explanation"`
 }
 
-// FoodPhotoResponse segue o formato de UserFood, mais a explicação da IA.
+// FoodPhotoFood segue o formato de UserFood.
+type FoodPhotoFood struct {
+	Name     string `json:"name"`
+	Weight   int    `json:"weight"`
+	Calories int    `json:"calories"`
+	Protein  int    `json:"protein"`
+	Carbs    int    `json:"carbs"`
+	Fats     int    `json:"fats"`
+}
+
+// FoodPhotoResponse traz cada alimento do prato separado, mais a explicação.
 type FoodPhotoResponse struct {
-	Name        string `json:"name"`
-	Weight      int    `json:"weight"`
-	Calories    int    `json:"calories"`
-	Protein     int    `json:"protein"`
-	Carbs       int    `json:"carbs"`
-	Fats        int    `json:"fats"`
-	Explanation string `json:"explanation"`
+	Foods       []FoodPhotoFood `json:"foods"`
+	Explanation string          `json:"explanation"`
 }
 
-// FoodPhotoHandler recebe a foto de um prato (multipart, campo "image"), pede à
-// IA uma estimativa agregada do prato e devolve no formato de um alimento. A
-// imagem não é persistida: só o resultado vai para o histórico de IA.
+// FoodPhotoHandler recebe a foto de um prato (multipart, campo "image") e
+// devolve a estimativa da IA para cada alimento identificado. Nada é
+// persistido: nem a imagem nem o histórico de IA. O registro na refeição é
+// feito depois, pelo usuário, via POST /meal/food/batch/new.
 func FoodPhotoHandler(ctx *gin.Context) {
 	imageURL, status, msg := readFoodPhoto(ctx)
 	if status != 0 {
@@ -69,7 +81,7 @@ func FoodPhotoHandler(ctx *gin.Context) {
 	messages := ai.BuildMessagesFoodPhoto(imageURL)
 
 	result, err := ai.Retry(ctx, 2, func() (string, error) {
-		return client.CallWithMaxTokens(ctx, messages, 400)
+		return client.CallWithMaxTokens(ctx, messages, 800)
 	})
 	if err != nil {
 		logger.Errorf("ai food photo: %v", err)
@@ -88,9 +100,6 @@ func FoodPhotoHandler(ctx *gin.Context) {
 		sendError(ctx, http.StatusUnprocessableEntity, "Não identificamos um alimento na foto. Tente outra foto.")
 		return
 	}
-
-	user := GetAuthedUser(ctx)
-	saveAIHistory(user.ID, schemas.AIHistoryFoodPhoto, map[string]any{"source": "photo"}, buildUserProfile(user), response)
 
 	sendSuccess(ctx, response)
 }
@@ -129,26 +138,41 @@ func readFoodPhoto(ctx *gin.Context) (string, int, string) {
 	return "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data), 0, ""
 }
 
-// normalizeFoodPhotoOutput valida a resposta da IA e a ajusta às regras do
-// formulário de alimento (nome obrigatório, peso > 0, macros >= 0). Devolve
-// false quando a foto não tem um alimento reconhecível.
+// normalizeFoodPhotoOutput valida a resposta da IA e ajusta cada item às
+// regras do registro de alimento (nome obrigatório, peso > 0, macros >= 0).
+// Itens inválidos são descartados; devolve false quando não sobra nenhum.
 func normalizeFoodPhotoOutput(out foodPhotoAIOutput) (FoodPhotoResponse, bool) {
-	name := strings.TrimSpace(out.Name)
-	if !out.IsFood || name == "" || out.Weight <= 0 {
+	if !out.IsFood {
 		return FoodPhotoResponse{}, false
 	}
 
-	if utf8.RuneCountInString(name) > foodPhotoMaxNameLength {
-		name = string([]rune(name)[:foodPhotoMaxNameLength])
+	foods := make([]FoodPhotoFood, 0, len(out.Foods))
+	for _, item := range out.Foods {
+		if len(foods) == foodPhotoMaxItems {
+			break
+		}
+
+		name := strings.TrimSpace(item.Name)
+		if name == "" || item.Weight <= 0 {
+			continue
+		}
+		if utf8.RuneCountInString(name) > foodPhotoMaxNameLength {
+			name = string([]rune(name)[:foodPhotoMaxNameLength])
+		}
+
+		foods = append(foods, FoodPhotoFood{
+			Name:     name,
+			Weight:   item.Weight,
+			Calories: max(item.Calories, 0),
+			Protein:  max(item.Protein, 0),
+			Carbs:    max(item.Carbs, 0),
+			Fats:     max(item.Fats, 0),
+		})
 	}
 
-	return FoodPhotoResponse{
-		Name:        name,
-		Weight:      out.Weight,
-		Calories:    max(out.Calories, 0),
-		Protein:     max(out.Protein, 0),
-		Carbs:       max(out.Carbs, 0),
-		Fats:        max(out.Fats, 0),
-		Explanation: strings.TrimSpace(out.Explanation),
-	}, true
+	if len(foods) == 0 {
+		return FoodPhotoResponse{}, false
+	}
+
+	return FoodPhotoResponse{Foods: foods, Explanation: strings.TrimSpace(out.Explanation)}, true
 }

@@ -61,12 +61,6 @@ type aiCalorieEquivOutput struct {
 	Explanation string            `json:"explanation"`
 }
 
-// A foto guarda o próprio alimento no topo do JSON (FoodPhotoResponse).
-type aiFoodPhotoOutput struct {
-	AiHistoryFoodItem
-	Explanation string `json:"explanation"`
-}
-
 func ListPatientAiHistoryHandler(ctx *gin.Context) {
 	nutritionist := GetAuthedNutritionist(ctx)
 
@@ -171,15 +165,6 @@ func mapAiHistoryRow(row schemas.UserAiHistory) (AiHistoryEntry, bool) {
 		}
 		entry.Explanation = out.Explanation
 		entry.Items = []AiHistoryFoodItem{out.Result}
-
-	case schemas.AIHistoryFoodPhoto:
-		var out aiFoodPhotoOutput
-		if err := json.Unmarshal([]byte(row.Output), &out); err != nil {
-			logger.Errorf("ai history: parse output (id=%d type=food-photo): %v", row.ID, err)
-			return AiHistoryEntry{}, false
-		}
-		entry.Explanation = out.Explanation
-		entry.Items = []AiHistoryFoodItem{out.AiHistoryFoodItem}
 
 	default:
 		logger.Errorf("ai history: unknown type (id=%d type=%d)", row.ID, row.Type)

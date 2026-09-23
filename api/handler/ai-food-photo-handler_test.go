@@ -63,23 +63,43 @@ func TestFoodPhotoHandlerRejectsOversizedBody(t *testing.T) {
 }
 
 func TestNormalizeFoodPhotoOutput(t *testing.T) {
-	if _, ok := normalizeFoodPhotoOutput(foodPhotoAIOutput{IsFood: false, Name: "Mesa", Weight: 100}); ok {
+	if _, ok := normalizeFoodPhotoOutput(foodPhotoAIOutput{IsFood: false, Foods: []foodPhotoAIItem{{Name: "Mesa", Weight: 100}}}); ok {
 		t.Fatal("is_food=false deveria ser rejeitado")
 	}
-	if _, ok := normalizeFoodPhotoOutput(foodPhotoAIOutput{IsFood: true, Name: "  ", Weight: 100}); ok {
-		t.Fatal("nome vazio deveria ser rejeitado")
+	if _, ok := normalizeFoodPhotoOutput(foodPhotoAIOutput{IsFood: true}); ok {
+		t.Fatal("lista vazia deveria ser rejeitada")
 	}
-	if _, ok := normalizeFoodPhotoOutput(foodPhotoAIOutput{IsFood: true, Name: "Arroz", Weight: 0}); ok {
-		t.Fatal("peso zero deveria ser rejeitado")
+	if _, ok := normalizeFoodPhotoOutput(foodPhotoAIOutput{IsFood: true, Foods: []foodPhotoAIItem{{Name: "  ", Weight: 100}, {Name: "Arroz", Weight: 0}}}); ok {
+		t.Fatal("só itens inválidos deveria ser rejeitado")
 	}
 
 	got, ok := normalizeFoodPhotoOutput(foodPhotoAIOutput{
-		IsFood: true, Name: " Arroz e feijão ", Weight: 250, Calories: 320, Protein: 12, Carbs: -3, Fats: 4,
+		IsFood: true,
+		Foods: []foodPhotoAIItem{
+			{Name: " Arroz branco ", Weight: 150, Calories: 190, Protein: 4, Carbs: -3, Fats: 0},
+			{Name: "", Weight: 50},
+			{Name: "Feijão carioca", Weight: 100, Calories: 76, Protein: 5, Carbs: 14, Fats: 1},
+		},
+		Explanation: " Arroz e feijão. ",
 	})
 	if !ok {
 		t.Fatal("resposta válida foi rejeitada")
 	}
-	if got.Name != "Arroz e feijão" || got.Carbs != 0 || got.Weight != 250 {
+	if len(got.Foods) != 2 || got.Foods[0].Name != "Arroz branco" || got.Foods[0].Carbs != 0 || got.Foods[1].Name != "Feijão carioca" {
 		t.Fatalf("normalização inesperada: %+v", got)
+	}
+	if got.Explanation != "Arroz e feijão." {
+		t.Fatalf("explanation = %q", got.Explanation)
+	}
+}
+
+func TestNormalizeFoodPhotoOutputCapsItems(t *testing.T) {
+	items := make([]foodPhotoAIItem, foodPhotoMaxItems+5)
+	for i := range items {
+		items[i] = foodPhotoAIItem{Name: "Item", Weight: 10}
+	}
+	got, ok := normalizeFoodPhotoOutput(foodPhotoAIOutput{IsFood: true, Foods: items})
+	if !ok || len(got.Foods) != foodPhotoMaxItems {
+		t.Fatalf("esperava %d itens, veio %d", foodPhotoMaxItems, len(got.Foods))
 	}
 }

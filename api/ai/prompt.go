@@ -320,21 +320,26 @@ const userFoodPhoto string = `
 Analise a foto da refeição enviada pelo paciente.
 
 Instruções (Importante):
-- Identifique os alimentos visíveis e estime o peso, em gramas, de cada um.
-- Some TODOS os alimentos em UM ÚNICO item: o peso é a soma dos pesos e os macros são a soma dos macros.
-- O campo "name" deve listar os componentes de forma curta, em português (ex: "Arroz, feijão e frango grelhado"), com no máximo 120 caracteres.
-- O campo "explanation" deve ter no máximo 2 frases com a composição estimada (ex: "Arroz ~150g, feijão ~100g e frango grelhado ~120g.").
-- Se a foto não mostrar comida ou bebida, retorne "is_food": false e os demais campos vazios ou zerados.
+- Identifique CADA alimento visível no prato SEPARADAMENTE (ex: arroz, feijão e frango são 3 itens).
+- Para cada alimento, estime o peso da porção em gramas e os macronutrientes dessa porção.
+- O campo "name" de cada item deve ser curto e em português (ex: "Arroz branco", "Feijão carioca", "Frango grelhado"), com no máximo 80 caracteres.
+- Retorne no máximo 10 itens. Molhos e temperos em pouca quantidade podem ser ignorados.
+- O campo "explanation" deve ter no máximo 2 frases resumindo o que foi identificado na foto.
+- Se a foto não mostrar comida ou bebida, retorne "is_food": false e "foods": [].
 
 FORMATO DE SAÍDA OBRIGATÓRIO (JSON):
 {
   "is_food": boolean,
-  "name": "string",
-  "weight": number (inteiro, sem casas decimais, em gramas),
-  "calories": number (inteiro, sem casas decimais),
-  "protein": number (inteiro, sem casas decimais, em gramas),
-  "carbs": number (inteiro, sem casas decimais, em gramas),
-  "fats": number (inteiro, sem casas decimais, em gramas),
+  "foods": [
+    {
+      "name": "string",
+      "weight": number (inteiro, sem casas decimais, em gramas),
+      "calories": number (inteiro, sem casas decimais),
+      "protein": number (inteiro, sem casas decimais, em gramas),
+      "carbs": number (inteiro, sem casas decimais, em gramas),
+      "fats": number (inteiro, sem casas decimais, em gramas)
+    }
+  ],
   "explanation": "string"
 }
 `

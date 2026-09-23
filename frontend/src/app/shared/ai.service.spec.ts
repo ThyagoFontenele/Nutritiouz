@@ -24,13 +24,11 @@ describe('AiService', () => {
   it('analyzeFoodPhoto envia a imagem como multipart no campo "image"', () => {
     const image = new Blob(['fake'], { type: 'image/jpeg' });
     const response: FoodPhotoResponse = {
-      name: 'Arroz, feijão e frango',
-      weight: 370,
-      calories: 520,
-      protein: 38,
-      carbs: 60,
-      fats: 12,
-      explanation: 'Arroz ~150g, feijão ~100g e frango ~120g.',
+      foods: [
+        { name: 'Arroz branco', weight: 150, calories: 190, protein: 4, carbs: 42, fats: 0 },
+        { name: 'Feijão carioca', weight: 100, calories: 76, protein: 5, carbs: 14, fats: 1 },
+      ],
+      explanation: 'Arroz e feijão.',
     };
 
     let result: FoodPhotoResponse | undefined;
