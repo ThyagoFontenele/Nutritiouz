@@ -1,0 +1,49 @@
+<h2 mat-dialog-title>Registrar por voz</h2>
+<mat-dialog-content class="content">
+  <p class="mat-body-medium hint">Toque no microfone e diga o que você comeu, com as quantidades. Por exemplo:</p>
+  <blockquote class="example mat-body-medium">
+    "Hoje almocei arroz branco 100g, feijão 200g e frango desfiado 100g."
+  </blockquote>
+
+  <div class="recorder">
+    <button
+      matFab
+      type="button"
+      class="mic-button"
+      [class.recording]="state() === 'recording'"
+      [disabled]="state() === 'starting' || state() === 'processing'"
+      (click)="toggleRecording()"
+      [attr.aria-label]="state() === 'recording' ? 'Parar gravação' : 'Começar a gravar'">
+      @if (state() === 'processing' || state() === 'starting') {
+        <mat-spinner diameter="28" strokeWidth="3"></mat-spinner>
+      } @else if (state() === 'recording') {
+        <mat-icon class="material-symbols-outlined">stop</mat-icon>
+      } @else {
+        <mat-icon class="material-symbols-outlined">mic</mat-icon>
+      }
+    </button>
+
+    <p class="status mat-body-medium" aria-live="polite">
+      @switch (state()) {
+        @case ('starting') { Abrindo o microfone... }
+        @case ('recording') { Gravando... toque para parar }
+        @case ('processing') { Analisando com IA... }
+        @default { Toque para gravar }
+      }
+    </p>
+
+    @if (state() === 'recording') {
+      <div class="timer">
+        <mat-progress-bar mode="determinate" [value]="progress()"></mat-progress-bar>
+        <span class="mat-body-small">{{ elapsedLabel() }} / {{ maxLabel }}</span>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="error mat-body-medium" role="alert">{{ error() }}</p>
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button mat-button type="button" (click)="cancel()">Cancelar</button>
+</mat-dialog-actions>

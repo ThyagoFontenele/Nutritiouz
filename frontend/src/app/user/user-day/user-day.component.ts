@@ -26,8 +26,10 @@ import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
 import { FoodCandidatesDialogComponent } from '../../shared/food-candidates-dialog/food-candidates-dialog.component';
 import { FoodAiResultDialogComponent } from '../../shared/food-ai-result-dialog/food-ai-result-dialog.component';
-import { AiService, FoodCalorieEquivResponse, FoodPhotoResponse, FoodReplaceResponse, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
-import { FoodPhotoResultDialogComponent, FoodPhotoResultDialogData } from '../shared/food-photo-result-dialog/food-photo-result-dialog.component';
+import { AiService, FoodCalorieEquivResponse, FoodPhotoResponse, FoodReplaceResponse, FoodSuggestResponse, FoodSuggestion, FoodVoiceResponse } from '../../shared/ai.service';
+import { FoodBatchResultDialogComponent, FoodBatchResultDialogData, FoodBatchSource } from '../shared/food-batch-result-dialog/food-batch-result-dialog.component';
+import { FoodVoiceDialogComponent } from '../shared/food-voice-dialog/food-voice-dialog.component';
+import { Observable } from 'rxjs';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { resizeImage } from '../../shared/image-resize';
@@ -362,20 +364,41 @@ export class UserDayComponent implements OnInit {
     // exemplo, nem sempre é exibível num <img>.
     const imageUrl = URL.createObjectURL(image);
 
-    const data: FoodPhotoResultDialogData = {
-      imageUrl,
+    this.#openBatchResultDialog({ kind: 'photo', imageUrl }, response)
+      .subscribe(() => URL.revokeObjectURL(imageUrl));
+  }
+
+  /**
+   * Registro por voz: a dialog grava e já manda o áudio para a IA; aqui só
+   * abrimos a mesma revisão da foto, com a transcrição no topo.
+   */
+  openVoiceDialog(): void {
+    this.dialog.open(FoodVoiceDialogComponent, {
+      width: '440px',
+      maxWidth: '95vw',
+      // Fechar por clique fora no meio da gravação perderia o áudio.
+      disableClose: true,
+    }).afterClosed().subscribe((response?: FoodVoiceResponse) => {
+      if (!response) return;
+      this.#openBatchResultDialog({ kind: 'voice', transcription: response.transcription }, response);
+    });
+  }
+
+  #openBatchResultDialog(source: FoodBatchSource, response: FoodPhotoResponse): Observable<boolean | undefined> {
+    const data: FoodBatchResultDialogData = {
+      source,
       explanation: response.explanation,
       day: this.selectedDate(),
       foods: response.foods.map(food => ({ id: 0, ...food, quantity: 1 })),
     };
 
-    this.dialog.open(FoodPhotoResultDialogComponent, {
+    return this.dialog.open(FoodBatchResultDialogComponent, {
       data,
       width: '560px',
       maxWidth: '95vw',
       // Fechar por clique fora ou Esc perderia as edições; só os botões fecham.
       disableClose: true,
-    }).afterClosed().subscribe(() => URL.revokeObjectURL(imageUrl));
+    }).afterClosed();
   }
 
   private openSuggestResultDialog(response: FoodSuggestResponse): void {

@@ -145,8 +145,8 @@ Funções auxiliares cross-cutting. Hoje contém apenas `GetCurrentTime()` — a
 
 ### 4.6 `ai/`
 Wrapper isolado para integração com OpenAI:
-- `client.go` — cliente HTTP configurado com a `OPENAI_API_KEY` do `.env`. `Message.Content` aceita string (texto) ou `[]ContentPart` (texto + imagem, para visão). `NewClientWithTimeout` existe para chamadas lentas: a análise de foto usa 45s em vez dos 15s padrão.
-- `prompt.go` — templates dos prompts (cálculo de macros, substituição, sugestão, troca calórica, análise de foto do prato).
+- `client.go` — cliente HTTP configurado com a `OPENAI_API_KEY` do `.env`. `Message.Content` aceita string (texto) ou `[]ContentPart` (texto + imagem, para visão). `NewClientWithTimeout` existe para chamadas lentas: a análise de foto usa 45s em vez dos 15s padrão. `Transcribe` manda um áudio para `/v1/audio/transcriptions` (multipart) e devolve o texto; usa o mesmo `APIError`, então o `Retry` vale para ela também.
+- `prompt.go` — templates dos prompts (cálculo de macros, substituição, sugestão, troca calórica, análise de foto do prato, extração dos alimentos falados no registro por voz).
 - `retry.go` — retry exponencial para falhas transitórias.
 
 Handlers `ai-handler.go` consomem este pacote; nada fora de `ai/` deve falar diretamente com a OpenAI.
@@ -211,6 +211,7 @@ escopa pelo uso real** — ver a nota sobre `created_by` em
 | POST | `/ai/food/suggestion` | `RequireAuth` |
 | POST | `/ai/food/swap` | `RequireAuth` |
 | POST | `/ai/food/photo` | `RequireAuth` — multipart, campo `image` (JPEG/PNG/WebP, até 5 MB). Devolve cada alimento do prato separado; nada é persistido (nem imagem nem histórico de IA) |
+| POST | `/ai/food/voice` | `RequireAuth` — multipart, campo `audio` (WebM, Ogg, MP4, MP3 ou WAV, até 5 MB). Transcreve com `gpt-4o-mini-transcribe` e extrai os alimentos falados com `gpt-4.1-mini`; devolve `transcription` + os alimentos no mesmo formato da foto. Nada é persistido |
 
 ### Nutritionist
 | Método | Rota | Middleware |

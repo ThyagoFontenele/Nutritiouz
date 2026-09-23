@@ -179,18 +179,28 @@
       <span>Escolher da galeria</span>
     </button>
   </mat-menu>
-  <button
-    matFab
-    type="button"
-    class="photo-fab"
-    [matMenuTriggerFor]="photoMenu"
-    [disabled]="isAnalyzingPhoto()"
-    aria-label="Registrar alimento por foto"
-    title="Registrar alimento por foto">
-    @if (isAnalyzingPhoto()) {
-      <mat-spinner diameter="24" strokeWidth="3"></mat-spinner>
-    } @else {
-      <mat-icon class="material-symbols-outlined">photo_camera</mat-icon>
-    }
-  </button>
+  <div class="fab-stack">
+    <button
+      matFab
+      type="button"
+      (click)="openVoiceDialog()"
+      [disabled]="isAnalyzingPhoto()"
+      aria-label="Registrar alimento por voz"
+      title="Registrar alimento por voz">
+      <mat-icon class="material-symbols-outlined">mic</mat-icon>
+    </button>
+    <button
+      matFab
+      type="button"
+      [matMenuTriggerFor]="photoMenu"
+      [disabled]="isAnalyzingPhoto()"
+      aria-label="Registrar alimento por foto"
+      title="Registrar alimento por foto">
+      @if (isAnalyzingPhoto()) {
+        <mat-spinner diameter="24" strokeWidth="3"></mat-spinner>
+      } @else {
+        <mat-icon class="material-symbols-outlined">photo_camera</mat-icon>
+      }
+    </button>
+  </div>
 }
