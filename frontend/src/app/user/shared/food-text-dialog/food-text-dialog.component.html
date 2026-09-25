@@ -1,0 +1,78 @@
+<h2 mat-dialog-title>Registrar por texto</h2>
+<mat-dialog-content class="content">
+  <p class="mat-body-medium hint">
+    Escreva o que você comeu, com as quantidades, ou toque no microfone para ditar. Por exemplo:
+  </p>
+  <blockquote class="example mat-body-medium">
+    "Hoje almocei arroz branco 100g, feijão 200g e frango desfiado 100g."
+  </blockquote>
+
+  <mat-form-field appearance="outline" class="text-field">
+    <mat-label>O que você comeu?</mat-label>
+    <textarea
+      matInput
+      rows="4"
+      [formControl]="text"
+      [readonly]="busy()"
+      [attr.maxlength]="maxLength"></textarea>
+    <button
+      mat-icon-button
+      matSuffix
+      type="button"
+      class="mic-button"
+      [class.recording]="state() === 'recording'"
+      [disabled]="state() === 'starting' || state() === 'transcribing' || state() === 'analyzing'"
+      (click)="toggleRecording()"
+      [attr.aria-label]="state() === 'recording' ? 'Parar gravação' : 'Ditar com o microfone'"
+      [title]="state() === 'recording' ? 'Parar gravação' : 'Ditar com o microfone'">
+      @if (state() === 'starting' || state() === 'transcribing') {
+        <mat-spinner diameter="20" strokeWidth="2"></mat-spinner>
+      } @else if (state() === 'recording') {
+        <mat-icon class="material-symbols-outlined">stop_circle</mat-icon>
+      } @else {
+        <mat-icon class="material-symbols-outlined">mic</mat-icon>
+      }
+    </button>
+    <mat-hint align="end">{{ textLength() }}/{{ maxLength }}</mat-hint>
+    @if (text.hasError('maxlength')) {
+      <mat-error>A descrição passou de {{ maxLength }} caracteres.</mat-error>
+    } @else if (text.hasError('required')) {
+      <mat-error>Descreva o que você comeu.</mat-error>
+    }
+  </mat-form-field>
+
+  <div class="status" aria-live="polite">
+    @switch (state()) {
+      @case ('starting') {
+        <p class="mat-body-medium">Abrindo o microfone...</p>
+      }
+      @case ('recording') {
+        <p class="mat-body-medium recording-label">Gravando... toque no microfone para parar</p>
+        <div class="timer">
+          <mat-progress-bar mode="determinate" [value]="progress()"></mat-progress-bar>
+          <span class="mat-body-small">{{ elapsedLabel() }} / {{ maxLabel }}</span>
+        </div>
+      }
+      @case ('transcribing') {
+        <p class="mat-body-medium">Transcrevendo o áudio...</p>
+      }
+      @case ('analyzing') {
+        <p class="mat-body-medium">Analisando com IA...</p>
+      }
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error mat-body-medium" role="alert">{{ error() }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button mat-stroked-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button type="button" (click)="analyze()" [disabled]="!canAnalyze()">
+    @if (state() === 'analyzing') {
+      <mat-spinner diameter="18" strokeWidth="2"></mat-spinner>
+    } @else {
+      Analisar
+    }
+  </button>
+</mat-dialog-actions>

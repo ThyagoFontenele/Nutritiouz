@@ -1,6 +1,6 @@
 .content {
   width: 100%;
-  max-width: 400px;
+  max-width: 440px;
 }
 
 .hint {
@@ -8,7 +8,7 @@
 }
 
 .example {
-  margin: 12px 0 0;
+  margin: 12px 0 16px;
   padding: 12px 16px;
   border-left: 3px solid var(--mat-sys-primary);
   border-radius: 8px;
@@ -16,28 +16,21 @@
   font-style: italic;
 }
 
-.recorder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin-top: 24px;
+.text-field {
+  width: 100%;
+
+  textarea {
+    resize: vertical;
+  }
 }
 
+// O ícone do microfone fica no canto de cima do campo, e não centralizado na
+// altura do textarea.
 .mic-button {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-
-  mat-icon {
-    font-size: 36px;
-    width: 36px;
-    height: 36px;
-  }
+  align-self: flex-start;
 
   &.recording {
-    --mat-fab-container-color: var(--mat-sys-error);
-    --mat-fab-foreground-color: var(--mat-sys-on-error);
+    color: var(--mat-sys-error);
     animation: pulse 1.4s ease-out infinite;
   }
 }
@@ -47,7 +40,7 @@
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--mat-sys-error) 45%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 18px transparent;
+    box-shadow: 0 0 0 10px transparent;
   }
 }
 
@@ -58,15 +51,21 @@
 }
 
 .status {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
+  p {
+    margin: 4px 0 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .recording-label {
+    color: var(--mat-sys-error);
+  }
 }
 
 .timer {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
+  margin-top: 8px;
 
   span {
     white-space: nowrap;
@@ -75,13 +74,12 @@
 }
 
 .error {
-  margin: 0;
-  text-align: center;
+  margin: 8px 0 0;
   color: var(--mat-sys-error);
 }
 
 @media (min-width: 600px) {
   .content {
-    width: 400px;
+    width: 440px;
   }
 }

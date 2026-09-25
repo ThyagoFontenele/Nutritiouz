@@ -26,9 +26,9 @@ import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutrientItemComponent } from '../../shared/nutrient-item/nutrient-item.component';
 import { FoodCandidatesDialogComponent } from '../../shared/food-candidates-dialog/food-candidates-dialog.component';
 import { FoodAiResultDialogComponent } from '../../shared/food-ai-result-dialog/food-ai-result-dialog.component';
-import { AiService, FoodCalorieEquivResponse, FoodPhotoResponse, FoodReplaceResponse, FoodSuggestResponse, FoodSuggestion, FoodVoiceResponse } from '../../shared/ai.service';
+import { AiService, FoodCalorieEquivResponse, FoodPhotoResponse, FoodReplaceResponse, FoodSuggestResponse, FoodSuggestion } from '../../shared/ai.service';
 import { FoodBatchResultDialogComponent, FoodBatchResultDialogData, FoodBatchSource } from '../shared/food-batch-result-dialog/food-batch-result-dialog.component';
-import { FoodVoiceDialogComponent } from '../shared/food-voice-dialog/food-voice-dialog.component';
+import { FoodTextDialogComponent, FoodTextDialogResult } from '../shared/food-text-dialog/food-text-dialog.component';
 import { Observable } from 'rxjs';
 import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -369,18 +369,18 @@ export class UserDayComponent implements OnInit {
   }
 
   /**
-   * Registro por voz: a dialog grava e já manda o áudio para a IA; aqui só
-   * abrimos a mesma revisão da foto, com a transcrição no topo.
+   * Registro por texto (digitado ou ditado): a dialog já manda a descrição
+   * para a IA; aqui só abrimos a mesma revisão da foto, com o texto no topo.
    */
-  openVoiceDialog(): void {
-    this.dialog.open(FoodVoiceDialogComponent, {
-      width: '440px',
+  openTextDialog(): void {
+    this.dialog.open(FoodTextDialogComponent, {
+      width: '480px',
       maxWidth: '95vw',
-      // Fechar por clique fora no meio da gravação perderia o áudio.
+      // Fechar por clique fora perderia o texto ou a gravação em andamento.
       disableClose: true,
-    }).afterClosed().subscribe((response?: FoodVoiceResponse) => {
-      if (!response) return;
-      this.#openBatchResultDialog({ kind: 'voice', transcription: response.transcription }, response);
+    }).afterClosed().subscribe((result?: FoodTextDialogResult) => {
+      if (!result) return;
+      this.#openBatchResultDialog({ kind: 'text', text: result.text }, result.response);
     });
   }
 

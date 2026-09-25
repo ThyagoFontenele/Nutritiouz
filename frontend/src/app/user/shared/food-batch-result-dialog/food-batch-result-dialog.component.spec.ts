@@ -123,14 +123,14 @@ describe('FoodBatchResultDialogComponent', () => {
     });
   });
 
-  describe('por voz', () => {
-    beforeEach(() => setup({ ...photoData, source: { kind: 'voice', transcription: 'Almocei arroz e feijão' } }));
+  describe('por texto', () => {
+    beforeEach(() => setup({ ...photoData, source: { kind: 'text', text: 'Almocei arroz e feijão' } }));
 
-    it('mostra a transcrição no lugar da foto', () => {
+    it('mostra a descrição no lugar da foto', () => {
       const el: HTMLElement = fixture.nativeElement;
       expect(el.querySelector('img')).toBeNull();
       expect(el.querySelector('blockquote')?.textContent).toContain('Almocei arroz e feijão');
-      expect(el.querySelector('h2')?.textContent).toContain('Alimentos do áudio');
+      expect(el.querySelector('h2')?.textContent).toContain('Alimentos da descrição');
       expect(el.querySelectorAll('app-food-card').length).toBe(2);
     });
   });

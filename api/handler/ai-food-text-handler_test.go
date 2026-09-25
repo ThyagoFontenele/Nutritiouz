@@ -5,6 +5,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -16,7 +17,7 @@ import (
 // Início de um arquivo WebM (cabeçalho EBML), como o que o Chrome grava.
 var webmHeader = []byte("\x1A\x45\xDF\xA3\x9f\x42\x86\x81\x01")
 
-func newFoodVoiceRequest(t *testing.T, field string, content []byte) *http.Request {
+func newFoodAudioRequest(t *testing.T, field string, content []byte) *http.Request {
 	t.Helper()
 
 	var buf bytes.Buffer
@@ -28,44 +29,44 @@ func newFoodVoiceRequest(t *testing.T, field string, content []byte) *http.Reque
 	_, _ = part.Write(content)
 	_ = w.Close()
 
-	req := httptest.NewRequest(http.MethodPost, "/api/ai/food/voice", &buf)
+	req := httptest.NewRequest(http.MethodPost, "/api/ai/food/transcribe", &buf)
 	req.Header.Set("Content-Type", w.FormDataContentType())
 	return req
 }
 
-func runFoodVoice(req *http.Request) *httptest.ResponseRecorder {
+func runFoodTranscribe(req *http.Request) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(rec)
 	ctx.Request = req
-	FoodVoiceHandler(ctx)
+	FoodTranscribeHandler(ctx)
 	return rec
 }
 
-func TestFoodVoiceHandlerRejectsMissingAudio(t *testing.T) {
-	rec := runFoodVoice(newFoodVoiceRequest(t, "file", webmHeader))
+func TestFoodTranscribeHandlerRejectsMissingAudio(t *testing.T) {
+	rec := runFoodTranscribe(newFoodAudioRequest(t, "file", webmHeader))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, esperava 400: %s", rec.Code, rec.Body)
 	}
 }
 
-func TestFoodVoiceHandlerRejectsNonAudio(t *testing.T) {
-	rec := runFoodVoice(newFoodVoiceRequest(t, "audio", []byte("isto não é um áudio")))
+func TestFoodTranscribeHandlerRejectsNonAudio(t *testing.T) {
+	rec := runFoodTranscribe(newFoodAudioRequest(t, "audio", []byte("isto não é um áudio")))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, esperava 400: %s", rec.Code, rec.Body)
 	}
 }
 
-func TestFoodVoiceHandlerRejectsOversizedBody(t *testing.T) {
-	big := make([]byte, foodVoiceMaxBytes+1024)
+func TestFoodTranscribeHandlerRejectsOversizedBody(t *testing.T) {
+	big := make([]byte, foodAudioMaxBytes+1024)
 	copy(big, webmHeader)
-	rec := runFoodVoice(newFoodVoiceRequest(t, "audio", big))
+	rec := runFoodTranscribe(newFoodAudioRequest(t, "audio", big))
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("status = %d, esperava 413: %s", rec.Code, rec.Body)
 	}
 }
 
-func TestDetectFoodVoiceExtension(t *testing.T) {
+func TestDetectFoodAudioExtension(t *testing.T) {
 	cases := []struct {
 		name string
 		data []byte
@@ -83,9 +84,33 @@ func TestDetectFoodVoiceExtension(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		ext, ok := detectFoodVoiceExtension(c.data)
+		ext, ok := detectFoodAudioExtension(c.data)
 		if ext != c.ext || ok != c.ok {
 			t.Errorf("%s: got (%q, %v), esperava (%q, %v)", c.name, ext, ok, c.ext, c.ok)
+		}
+	}
+}
+
+func runFoodText(t *testing.T, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	rec := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(rec)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/ai/food/text", strings.NewReader(body))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	FoodTextHandler(ctx)
+	return rec
+}
+
+func TestFoodTextHandlerRejectsInvalidText(t *testing.T) {
+	cases := map[string]string{
+		"payload inválido": `{"text":`,
+		"texto vazio":      `{"text":"   "}`,
+		"texto longo":      `{"text":"` + strings.Repeat("a", foodTextMaxLength+1) + `"}`,
+	}
+	for name, body := range cases {
+		if rec := runFoodText(t, body); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, esperava 400: %s", name, rec.Code, rec.Body)
 		}
 	}
 }

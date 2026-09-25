@@ -85,11 +85,9 @@ export interface FoodPhotoResponse {
   explanation: string;
 }
 
-/** O que a IA entendeu do áudio e cada alimento falado. */
-export interface FoodVoiceResponse {
-  transcription: string;
-  foods: FoodPhotoFood[];
-  explanation: string;
+/** Texto transcrito de um áudio. */
+export interface FoodTranscribeResponse {
+  text: string;
 }
 
 @Injectable({
@@ -124,10 +122,15 @@ export class AiService {
     return this.#httpClient.post<FoodPhotoResponse>(`${environment.apiBaseUrl}/ai/food/photo`, body);
   }
 
+  /** Cada alimento citado na descrição, no mesmo formato da foto. */
+  analyzeFoodText(text: string): Observable<FoodPhotoResponse> {
+    return this.#httpClient.post<FoodPhotoResponse>(`${environment.apiBaseUrl}/ai/food/text`, { text });
+  }
+
   /** filename precisa da extensão do formato gravado (.webm, .mp4...). */
-  analyzeFoodVoice(audio: Blob, filename: string): Observable<FoodVoiceResponse> {
+  transcribeAudio(audio: Blob, filename: string): Observable<FoodTranscribeResponse> {
     const body = new FormData();
     body.append('audio', audio, filename);
-    return this.#httpClient.post<FoodVoiceResponse>(`${environment.apiBaseUrl}/ai/food/voice`, body);
+    return this.#httpClient.post<FoodTranscribeResponse>(`${environment.apiBaseUrl}/ai/food/transcribe`, body);
   }
 }

@@ -1,14 +1,14 @@
-<h2 mat-dialog-title>{{ isVoice ? 'Alimentos do áudio' : 'Alimentos da foto' }}</h2>
+<h2 mat-dialog-title>{{ isText ? 'Alimentos da descrição' : 'Alimentos da foto' }}</h2>
 <mat-dialog-content class="content">
   @if (source.kind === 'photo') {
     <img class="photo" [src]="source.imageUrl" alt="Foto do prato enviada">
   } @else {
-    <figure class="transcription">
+    <figure class="description">
       <figcaption class="mat-label-medium">
-        <mat-icon class="material-symbols-outlined" aria-hidden="true">mic</mat-icon>
-        Você disse
+        <mat-icon class="material-symbols-outlined" aria-hidden="true">edit_note</mat-icon>
+        Sua descrição
       </figcaption>
-      <blockquote class="mat-body-medium">"{{ source.transcription }}"</blockquote>
+      <blockquote class="mat-body-medium">"{{ source.text }}"</blockquote>
     </figure>
   }
 
@@ -42,11 +42,11 @@
       (deleteFood)="remove($index)"
     ></app-food-card>
   } @empty {
-    <p class="empty mat-body-medium">Nenhum alimento na lista. Descarte e tente {{ isVoice ? 'gravar de novo' : 'outra foto' }}.</p>
+    <p class="empty mat-body-medium">Nenhum alimento na lista. Descarte e tente {{ isText ? 'descrever de novo' : 'outra foto' }}.</p>
   }
 
   <p class="ai-disclaimer mat-body-small">
-    Os valores são estimativas da IA a partir {{ isVoice ? 'do que você falou' : 'da foto' }} e podem conter enganos. Revise antes de salvar.
+    Os valores são estimativas da IA a partir {{ isText ? 'da sua descrição' : 'da foto' }} e podem conter enganos. Revise antes de salvar.
   </p>
 </mat-dialog-content>
 <mat-dialog-actions>

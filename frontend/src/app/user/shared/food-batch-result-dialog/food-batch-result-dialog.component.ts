@@ -24,11 +24,12 @@ import { UserMealStore } from '../../../shared/user-meal.store';
 import { UserMealService } from '../../user-meal.service';
 import { FoodEditDialogComponent, FoodEditDialogData } from '../food-edit-dialog/food-edit-dialog.component';
 
-/** De onde vieram os alimentos: o topo da revisão mostra a foto ou a transcrição. */
+/** De onde vieram os alimentos: o topo da revisão mostra a foto ou a descrição. */
 export type FoodBatchSource =
   /** imageUrl é o object URL da foto já reduzida; quem abre a dialog o revoga ao fechar. */
   | { kind: 'photo'; imageUrl: string }
-  | { kind: 'voice'; transcription: string };
+  /** text é a descrição que o usuário escreveu ou ditou. */
+  | { kind: 'text'; text: string };
 
 export interface FoodBatchResultDialogData {
   source: FoodBatchSource;
@@ -38,8 +39,8 @@ export interface FoodBatchResultDialogData {
 }
 
 /**
- * Revisão do registro por foto ou por voz: mostra a origem (foto ou
- * transcrição) e cada alimento que a IA separou. O usuário escolhe a refeição,
+ * Revisão do registro por foto ou por texto: mostra a origem (foto ou
+ * descrição) e cada alimento que a IA separou. O usuário escolhe a refeição,
  * ajusta ou remove itens e salva tudo de uma vez. Nada é gravado antes do
  * "Salvar"; "Descartar" só fecha.
  */
@@ -70,7 +71,7 @@ export class FoodBatchResultDialogComponent {
 
   readonly mealTypeOptions = MEAL_TYPE_OPTIONS;
   readonly source = this.data.source;
-  readonly isVoice = this.source.kind === 'voice';
+  readonly isText = this.source.kind === 'text';
 
   readonly foods = signal<Food[]>(this.data.foods.map(food => ({ ...food, quantity: food.quantity ?? 1 })));
   readonly saving = signal(false);
