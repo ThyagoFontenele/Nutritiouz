@@ -226,20 +226,24 @@ mat-expansion-panel-header {
   border-radius: 0.75rem !important;
 }
 
-// O indicador de feedback não lido fica embaixo do ícone, e não num dos cantos
-// como o matBadge faz, então é posicionado à mão.
+// O indicador de feedback não lido é só um ponto no canto superior direito do
+// ícone, sem número (o matBadge desenharia um círculo maior, com contagem).
 .nutri-feedback-button {
   position: relative;
   overflow: visible;
 
   .unread-dot {
     position: absolute;
-    bottom: 4px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 7px;
-    height: 7px;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background-color: var(--mat-sys-error);
+    // Vermelho fixo: o --mat-sys-error do tema escuro é um rosa claro, que não
+    // chama atenção como notificação.
+    background-color: #e53935;
+    // O anel da cor da toolbar separa o ponto do traço do ícone.
+    box-shadow: 0 0 0 2px var(--mat-toolbar-container-background-color, var(--mat-sys-surface));
+    pointer-events: none;
   }
 }
