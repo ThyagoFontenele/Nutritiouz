@@ -4,7 +4,6 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { UserMeal } from './user-meal';
-import { MealType } from '../shared/meal-type';
 import { Food } from '../shared/food';
 import { UserMealFood } from '../shared/user-meal-food';
 import { MealFoodsBatchRequest, MealFoodsBatchResponse, NewMealFoodsBatchRequest } from '../shared/meal-foods-batch';
@@ -27,7 +26,7 @@ export class UserMealService {
   }
 
   saveFood(mealFood: UserMealFood): Observable<UserMealFood> {
-    return this.#httpClient.post<{mealType: MealType, food: Food}>(`${environment.apiBaseUrl}/meal/food`, mealFood);
+    return this.#httpClient.post<UserMealFood>(`${environment.apiBaseUrl}/meal/food`, mealFood);
   }
 
   removeFood(mealId: number, foodId: number): Observable<void> {

@@ -199,9 +199,26 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 **`GET /food` vs `GET /food/search`.** O primeiro devolve o catálogo inteiro
 (ordenado por nome, teto de 500) para a seleção em lote; o segundo é o
 autocompletar, exige três caracteres e devolve no máximo cinco. Os dois combinam
-alimentos do usuário com os prescritos pelo nutricionista, mas **só `GET /food`
-escopa pelo uso real** — ver a nota sobre `created_by` em
+alimentos que o usuário já comeu com os prescritos pelo nutricionista, e os dois
+**escopam pelo uso real**, não por `created_by` — ver a nota em
 [`guidelines-database.md`](guidelines-database.md) §3.2.
+
+A busca (`food-search.go`) ainda **agrupa as porções do mesmo alimento**: o
+registro manual, por foto e por texto cria uma linha por porção ("Arroz branco"
+150g, 140g...), e sem agrupar elas ocupariam as cinco vagas. Fica uma sugestão por
+nome (sem diferenciar maiúsculas e espaços): a prescrita, senão a mais usada,
+senão a usada mais recentemente. Nomes que começam com o termo vêm antes dos que
+só o contêm.
+
+**`POST /meal/food` e as porções.** Como a busca mostra uma porção por nome, o
+usuário escolhe "Arroz branco 150g" e ajusta o peso (o front recalcula os macros
+proporcionalmente, em `shared/portion-scaler.ts`). O backend (`saveMealFood`) só
+altera um alimento existente no lugar quando o único uso dele é na própria
+refeição sendo editada; senão, alterá-lo reescreveria refeições de outros dias ou
+a prescrição do nutricionista, e o que foi salvo vira uma nova porção. Uma porção
+com o mesmo nome e peso de outra que o usuário já pode usar é reaproveitada, em vez
+de duplicada ou recusada. Se a nova porção substitui um item da refeição, a
+resposta traz `replacedFoodId`.
 
 ### AI
 | Método | Rota | Middleware |

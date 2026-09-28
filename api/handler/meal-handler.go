@@ -12,6 +12,7 @@ import (
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
@@ -20,6 +21,9 @@ type AddFoodToMealRequest struct {
 	MealId   uint             `json:"mealId"` // opcional, usado para atualizar uma meal existente
 	Day      string           `json:"day"`    // formato: 2024-01-15
 	Food     schemas.FoodDTO  `json:"food"`
+	// Só na resposta: o alimento que saiu da refeição porque a edição virou uma
+	// nova porção (ver saveMealFood). O front o remove da tela.
+	ReplacedFoodID uint `json:"replacedFoodId,omitempty"`
 }
 
 type ListMealsRequest struct {
@@ -354,6 +358,8 @@ func findOrCreateUserDayMeal(userID uint, day time.Time, mealType schemas.MealTy
 	return userMeal, nil
 }
 
+var errMealFoodNotFound = errors.New("food not found")
+
 func SaveMealFoodHandler(ctx *gin.Context) {
 	request := AddFoodToMealRequest{}
 
@@ -380,49 +386,75 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 		return
 	}
 
-	userMeal, err := findOrCreateUserDayMeal(authedUser.ID, mealDay, request.MealType)
+	response, err := saveMealFood(authedUser.ID, mealDay, request)
 	if err != nil {
-		logger.Errorf("error creating user meal: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error creating meal")
+		if errors.Is(err, errMealFoodNotFound) {
+			sendError(ctx, http.StatusNotFound, "food not found")
+			return
+		}
+		logger.Errorf("error saving meal food: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error saving food")
 		return
+	}
+
+	sendSuccess(ctx, response)
+}
+
+// saveMealFood registra um alimento numa refeição, pelo formulário "Registrar".
+//
+// Com id, o alimento vem do autocomplete ou da edição de um item da refeição.
+// Se o usuário mudou nome, peso ou macros, a linha existente só é alterada no
+// lugar quando o único uso dela é nesta mesma refeição (a edição de um item).
+// Em qualquer outro caso, alterá-la reescreveria refeições de outros dias ou a
+// prescrição do nutricionista: o que o usuário salvou vira uma nova porção.
+// Esse é o caminho de escolher "Arroz branco 150g" no autocomplete e mudar o
+// peso para 100g.
+//
+// Se o alimento original estava nesta refeição, a nova porção toma o lugar
+// dele, e a resposta diz qual saiu em ReplacedFoodID.
+func saveMealFood(userID uint, mealDay time.Time, request AddFoodToMealRequest) (AddFoodToMealRequest, error) {
+	request.ReplacedFoodID = 0
+
+	userMeal, err := findOrCreateUserDayMeal(userID, mealDay, request.MealType)
+	if err != nil {
+		return request, err
+	}
+
+	if request.Food.ID == 0 {
+		return addPortionToMeal(userID, userMeal, request)
+	}
+
+	accessible, err := isAccessibleFood(userID, request.Food.ID)
+	if err != nil {
+		return request, err
+	}
+	if !accessible {
+		return request, errMealFoodNotFound
 	}
 
 	var food schemas.UserFood
-	// Se FoodID não foi fornecido, criar nova food
-	if request.Food.ID == 0 {
-		createNewFood(ctx, userMeal, request, authedUser.ID)
-		return
-	}
-
-	// Verificar se o food existe
 	if err := db.Table(tables.UserFood).First(&food, request.Food.ID).Error; err != nil {
-		sendError(ctx, http.StatusNotFound, "food not found")
-		return
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return request, errMealFoodNotFound
+		}
+		return request, err
 	}
 
-	foodChanged := food.Name != request.Food.Name ||
-		food.Weight != request.Food.Weight ||
-		food.Calories != request.Food.Calories ||
-		food.Protein != request.Food.Protein ||
-		food.Carbs != request.Food.Carbs ||
-		food.Fats != request.Food.Fats
+	if !foodChanged(food, request.Food) {
+		return linkFoodToMeal(userMeal, food, request)
+	}
 
-	if foodChanged {
-		// Contar quantas vezes este food está sendo usado em meal_food
-		var usageCount int64
-		if err := db.Table(tables.MealFood).Where("food_id = ?", request.Food.ID).Count(&usageCount).Error; err != nil {
-			logger.Errorf("error counting food usage: %v", err.Error())
-			sendError(ctx, http.StatusInternalServerError, "error counting food usage")
-			return
-		}
+	var usageCount int64
+	if err := db.Table(tables.MealFood).Where("food_id = ?", food.ID).Count(&usageCount).Error; err != nil {
+		return request, err
+	}
+	inThisMeal, err := isFoodInMeal(userMeal.ID, food.ID)
+	if err != nil {
+		return request, err
+	}
 
-		if usageCount > 1 {
-			createNewFood(ctx, userMeal, request, authedUser.ID)
-			return
-		}
-
-		// Está em apenas um meal_food, atualizar o UserFood existente
-		food.Name = request.Food.Name
+	if usageCount == 1 && inThisMeal {
+		food.Name = strings.TrimSpace(request.Food.Name)
 		food.Weight = request.Food.Weight
 		food.Calories = request.Food.Calories
 		food.Protein = request.Food.Protein
@@ -430,158 +462,140 @@ func SaveMealFoodHandler(ctx *gin.Context) {
 		food.Fats = request.Food.Fats
 
 		if err := db.Table(tables.UserFood).Save(&food).Error; err != nil {
-			logger.Errorf("error updating food: %v", err.Error())
-			sendError(ctx, http.StatusInternalServerError, "error updating food")
-			return
+			return request, err
 		}
+		return linkFoodToMeal(userMeal, food, request)
+	}
+
+	originalID := food.ID
+	request.Food.ID = 0
+	response, err := addPortionToMeal(userID, userMeal, request)
+	if err != nil {
+		return response, err
+	}
+
+	if inThisMeal && response.Food.ID != originalID {
+		if err := db.Table(tables.MealFood).
+			Where("meal_id = ? AND food_id = ?", userMeal.ID, originalID).
+			Delete(&schemas.MealFood{}).Error; err != nil {
+			return response, err
+		}
+		response.ReplacedFoodID = originalID
+	}
+	return response, nil
+}
+
+func foodChanged(food schemas.UserFood, dto schemas.FoodDTO) bool {
+	return food.Name != dto.Name ||
+		food.Weight != dto.Weight ||
+		food.Calories != dto.Calories ||
+		food.Protein != dto.Protein ||
+		food.Carbs != dto.Carbs ||
+		food.Fats != dto.Fats
+}
+
+// addPortionToMeal registra uma porção sem id. Um alimento acessível com o
+// mesmo nome e peso é reaproveitado em vez de duplicado: a busca mostra uma
+// porção por nome, então o usuário pode digitar o peso de uma porção que já
+// tem sem enxergá-la. Os macros salvos são os dessa porção, e a resposta os
+// traz para a tela mostrar o que ficou gravado.
+func addPortionToMeal(userID uint, userMeal schemas.UserDayMeal, request AddFoodToMealRequest) (AddFoodToMealRequest, error) {
+	food, found, err := findAccessibleFoodByPortion(userID, request.Food.Name, request.Food.Weight)
+	if err != nil {
+		return request, err
+	}
+
+	if !found {
+		food = schemas.UserFood{
+			Name:      strings.TrimSpace(request.Food.Name),
+			Weight:    request.Food.Weight,
+			Calories:  request.Food.Calories,
+			Protein:   request.Food.Protein,
+			Carbs:     request.Food.Carbs,
+			Fats:      request.Food.Fats,
+			CreatedBy: userID,
+			CreatedAt: services.GetCurrentTime(),
+		}
+		if err := db.Table(tables.UserFood).Create(&food).Error; err != nil {
+			return request, err
+		}
+	}
+
+	return linkFoodToMeal(userMeal, food, request)
+}
+
+// linkFoodToMeal põe o alimento na refeição com a quantidade pedida; se ele já
+// estiver lá, a quantidade é substituída.
+func linkFoodToMeal(userMeal schemas.UserDayMeal, food schemas.UserFood, request AddFoodToMealRequest) (AddFoodToMealRequest, error) {
+	link := schemas.MealFood{MealID: userMeal.ID, FoodID: food.ID, Quantity: request.Food.Quantity}
+
+	inMeal, err := isFoodInMeal(userMeal.ID, food.ID)
+	if err != nil {
+		return request, err
+	}
+
+	if inMeal {
+		// Update explícito: MealFood não tem campo de PK, então Save() cairia no
+		// ramo de upsert do GORM (ver o comentário em saveMealFoodsBatch).
+		err = db.Table(tables.MealFood).
+			Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).
+			Update("quantity", link.Quantity).Error
 	} else {
-		// Verifica se o food já existe na meal
-		var mealFood schemas.MealFood
-		err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).First(&mealFood).Error
-		if err == nil {
-			// Já existe na refeição, atualiza a quantidade
-			mealFood.Quantity = request.Food.Quantity
-			if err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", userMeal.ID, food.ID).Save(&mealFood).Error; err != nil {
-				logger.Errorf("error updating meal food quantity: %v", err.Error())
-				sendError(ctx, http.StatusInternalServerError, "error updating meal food quantity")
-				return
-			}
-			request.Food = food.ToResponse(mealFood.Quantity)
-			request.MealId = mealFood.MealID
-			sendSuccess(ctx, request)
-			return
-		} else {
-			// Não existe, adiciona novo mealFood
-			mealFood = schemas.MealFood{
-				MealID:   userMeal.ID,
-				FoodID:   food.ID,
-				Quantity: request.Food.Quantity,
-			}
-			if err := db.Table(tables.MealFood).Create(&mealFood).Error; err != nil {
-				logger.Errorf("error adding food to meal: %v", err.Error())
-				sendError(ctx, http.StatusInternalServerError, "error adding food to meal")
-				return
-			}
-			request.Food = food.ToResponse(mealFood.Quantity)
-			request.MealId = mealFood.MealID
-			sendSuccess(ctx, request)
-			return
-		}
+		err = db.Table(tables.MealFood).Create(&link).Error
+	}
+	if err != nil {
+		return request, err
 	}
 
-	// fallback (não deveria chegar aqui)
-	request.Food = food.ToResponse(request.Food.Quantity)
-	sendSuccess(ctx, request)
+	request.MealId = userMeal.ID
+	request.Food = food.ToResponse(link.Quantity)
+	return request, nil
 }
 
-func SearchUserFoodHandler(ctx *gin.Context) {
-	query := ctx.Query("q")
-	if len(query) < 3 {
-		sendError(ctx, http.StatusBadRequest, "query must be at least 3 characters")
-		return
-	}
-
-	authedUser := GetAuthedUser(ctx)
-
-	// Own foods: deduplicated by name (most recent entry per name)
-	var ownFoods []schemas.UserFood
-	db.Table(tables.UserFood).
-		Where("created_by = ? AND name LIKE ?", authedUser.ID, "%"+query+"%").
-		Limit(5).
-		Find(&ownFoods)
-
-	// Nutritionist foods linked to this patient via bridge table
-	var nutriFoods []schemas.UserFood
-	db.Table(tables.UserFood+" uf").
-		Select("uf.*").
-		Joins("INNER JOIN "+tables.NutritionistPatientFood+" npf ON npf.food_id = uf.id").
-		Where("npf.patient_id = ? AND uf.name LIKE ?", authedUser.ID, "%"+query+"%").
-		Order("uf.created_at DESC").
-		Limit(5).
-		Find(&nutriFoods)
-
-	nutriFoodIDSet := make(map[uint]bool)
-	for _, f := range nutriFoods {
-		nutriFoodIDSet[f.ID] = true
-	}
-
-	// Merge: own foods first, then nutri foods not already included, capped at 5
-	merged := make([]schemas.FoodDTO, 0, 5)
-	seen := make(map[uint]bool)
-
-	for _, f := range ownFoods {
-		if len(merged) >= 5 {
-			break
-		}
-		dto := f.ToResponse(1)
-		dto.ByNutritionist = nutriFoodIDSet[f.ID]
-		merged = append(merged, dto)
-		seen[f.ID] = true
-	}
-
-	for _, f := range nutriFoods {
-		if len(merged) >= 5 {
-			break
-		}
-		if seen[f.ID] {
-			continue
-		}
-		dto := f.ToResponse(1)
-		dto.ByNutritionist = true
-		merged = append(merged, dto)
-	}
-
-	sendSuccess(ctx, merged)
+func isFoodInMeal(mealID, foodID uint) (bool, error) {
+	var n int64
+	err := db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", mealID, foodID).Count(&n).Error
+	return n > 0, err
 }
 
-func createNewFood(ctx *gin.Context, userMeal schemas.UserDayMeal, request AddFoodToMealRequest, userId uint) {
-	var duplicateFoodCount int64
+// accessibleFoodIDs são os alimentos que o usuário pode usar: os que ele já
+// comeu e os que o nutricionista prescreveu. Mesmo escopo de
+// listAccessibleFoods, sem depender do created_by polimórfico.
+func accessibleFoodIDs(userID uint) *gorm.DB {
+	used := db.Table(tables.MealFood+" mf").
+		Select("mf.food_id").
+		Joins("JOIN "+tables.UserDayMeal+" udm ON udm.id = mf.meal_id").
+		Where("udm.user_id = ?", userID)
+	prescribed := db.Table(tables.NutritionistPatientFood).
+		Select("food_id").
+		Where("patient_id = ?", userID)
+	return db.Table(tables.UserFood).
+		Select("id").
+		Where("id IN (?) OR id IN (?)", used, prescribed)
+}
 
-	if err := db.Table(tables.UserFood).
-		Where("created_by = ? AND LOWER(name) = LOWER(?) AND weight = ?", userId, request.Food.Name, request.Food.Weight).
-		Count(&duplicateFoodCount).Error; err != nil {
-		logger.Errorf("error checking food usage: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error checking food usage")
-		return
+func isAccessibleFood(userID, foodID uint) (bool, error) {
+	var n int64
+	err := db.Table(tables.UserFood).
+		Where("id = ? AND id IN (?)", foodID, accessibleFoodIDs(userID)).
+		Count(&n).Error
+	return n > 0, err
+}
+
+func findAccessibleFoodByPortion(userID uint, name string, weight int) (schemas.UserFood, bool, error) {
+	var food schemas.UserFood
+	err := db.Table(tables.UserFood).
+		Where("id IN (?)", accessibleFoodIDs(userID)).
+		Where("LOWER(TRIM(name)) = LOWER(TRIM(?)) AND weight = ?", name, weight).
+		Order("id").
+		First(&food).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return schemas.UserFood{}, false, nil
 	}
-
-	if duplicateFoodCount > 0 {
-		sendError(ctx, http.StatusConflict, "Você já tem um alimento com este nome e peso")
-		return
+	if err != nil {
+		return schemas.UserFood{}, false, err
 	}
-
-	newFood := schemas.UserFood{
-		Name:      request.Food.Name,
-		Weight:    request.Food.Weight,
-		Calories:  request.Food.Calories,
-		Protein:   request.Food.Protein,
-		Carbs:     request.Food.Carbs,
-		Fats:      request.Food.Fats,
-		CreatedBy: userId,
-		CreatedAt: services.GetCurrentTime(),
-	}
-
-	if err := db.Table(tables.UserFood).Create(&newFood).Error; err != nil {
-		logger.Errorf("error creating new food: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error creating new food")
-		return
-	}
-
-	userMealFood := schemas.MealFood{
-		MealID:   userMeal.ID,
-		FoodID:   newFood.ID,
-		Quantity: request.Food.Quantity,
-	}
-
-	if err := db.Table(tables.MealFood).Create(&userMealFood).Error; err != nil {
-		logger.Errorf("error adding food to meal: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error adding food to meal")
-		return
-	}
-
-	request.MealId = userMealFood.MealID
-	request.Food = newFood.ToResponse(request.Food.Quantity)
-	sendSuccess(ctx, request)
+	return food, true, nil
 }
 
 // listAccessibleFoods devolve o catálogo de alimentos que o usuário pode usar

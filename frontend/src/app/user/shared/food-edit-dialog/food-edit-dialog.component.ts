@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -12,6 +12,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 import { Food } from '../../../shared/food';
+import { PortionScaler } from '../../../shared/portion-scaler';
 
 export interface FoodEditDialogData {
   food: Food;
@@ -49,6 +50,14 @@ export class FoodEditDialogComponent {
     fats: new FormControl(this.#data.food.fats, { nonNullable: true, validators: [Validators.required, Validators.min(0)] }),
     quantity: new FormControl(this.#data.food.quantity ?? 1, { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(999)] }),
   });
+
+  // Ajustar o peso estimado pela IA recalcula os macros do item. Público: o
+  // template mostra a dica.
+  readonly portion = new PortionScaler(this.form.controls, inject(DestroyRef));
+
+  constructor() {
+    this.portion.setBase(this.#data.food);
+  }
 
   preventDecimal(event: KeyboardEvent): void {
     if (['.', ',', 'e', 'E', '+', '-'].includes(event.key)) {

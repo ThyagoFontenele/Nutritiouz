@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, computed, signal, OnDestroy } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, computed, signal, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -25,6 +25,7 @@ import { AiService } from '../../../shared/ai.service';
 import { UserMealFood } from '../../../shared/user-meal-food';
 import { MealType } from '../../../shared/meal-type';
 import { FoodForm } from '../../../shared/food-form';
+import { PortionScaler } from '../../../shared/portion-scaler';
 
 interface UserMealFormDialogData {
   food?: Food;
@@ -82,6 +83,16 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
     })
   });
 
+  // Mudar o peso recalcula os macros da porção escolhida (autocomplete, IA ou
+  // o próprio item em edição). Público: o template mostra a dica.
+  readonly portion = new PortionScaler({
+    weight: this.mealForm.controls.food.controls.weight,
+    calories: this.mealForm.controls.food.controls.calories,
+    protein: this.mealForm.controls.food.controls.protein!,
+    carbs: this.mealForm.controls.food.controls.carbs!,
+    fats: this.mealForm.controls.food.controls.fats!,
+  }, inject(DestroyRef));
+
   readonly foodName = toSignal(this.mealForm.controls.food.controls.name.valueChanges, {
     initialValue: this.mealForm.controls.food.controls.name.value
   });
@@ -114,7 +125,7 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
     if (this.#data?.food) {
       const { food, mealType } = this.#data;
 
-      this.mealForm.patchValue({
+      this.portion.patch(() => this.mealForm.patchValue({
         mealType: mealType,
         food: {
           id: food.id,
@@ -126,7 +137,8 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
           fats: food.fats,
           quantity: food.quantity || 1
         }
-      });
+      }));
+      this.portion.setBase(food);
 
       // Habilitar campos de nutrientes já preenchidos
       const foodGroup = this.mealForm.get('food');
@@ -187,7 +199,8 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
   selectFood(event: MatAutocompleteSelectedEvent): void {
     const food: Food = event.option.value;
     this.selectedFoodId = food.id ?? null;
-    this.mealForm.controls.food.patchValue(food);
+    this.portion.patch(() => this.mealForm.controls.food.patchValue(food));
+    this.portion.setBase(food);
     this.fetchedNutrients.set(true);
   }
 
@@ -224,6 +237,11 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
     this.#userMealService.saveFood(userMealFood).subscribe({
       next: res => {
         this.#snackbar.open('Salvo com sucesso');
+
+        // A porção nova tomou o lugar do item nesta refeição (ver saveMealFood).
+        if (res.replacedFoodId && res.mealId) {
+          this.mealStore.removeFood(res.mealId, res.replacedFoodId);
+        }
 
         if (this.isEditMode && this.#data?.mealType && userMealFood.food.id == res.food.id) {
           this.mealStore.updateFood(this.#data!.mealType!, res.food);
@@ -269,10 +287,13 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
     const carbsControl = foodGroup?.get('carbs');
     const fatsControl = foodGroup?.get('fats');
 
-    caloriesControl?.setValue(0);
-    proteinControl?.setValue(0);
-    carbsControl?.setValue(0);
-    fatsControl?.setValue(0);
+    this.portion.setBase(null);
+    this.portion.patch(() => {
+      caloriesControl?.setValue(0);
+      proteinControl?.setValue(0);
+      carbsControl?.setValue(0);
+      fatsControl?.setValue(0);
+    });
 
     caloriesControl?.disable();
     proteinControl?.disable();
@@ -284,7 +305,8 @@ export class UserMealFormComponent implements OnInit, OnDestroy {
 
     this.#aiService.fetchNutrients(this.foodName()!, this.foodWeight()!).subscribe({
       next: (nutrients) => {
-        this.mealForm.patchValue({ food: nutrients });
+        this.portion.patch(() => this.mealForm.patchValue({ food: nutrients }));
+        this.portion.setBase(nutrients);
         caloriesControl?.enable();
         proteinControl?.enable();
         carbsControl?.enable();
