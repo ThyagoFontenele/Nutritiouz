@@ -242,8 +242,8 @@ mat-expansion-panel-header {
     // Vermelho fixo: o --mat-sys-error do tema escuro é um rosa claro, que não
     // chama atenção como notificação.
     background-color: #e53935;
-    // O anel da cor da toolbar separa o ponto do traço do ícone.
-    box-shadow: 0 0 0 2px var(--mat-toolbar-container-background-color, var(--mat-sys-surface));
+    // Acima do ícone, que o botão do Material também posiciona.
+    z-index: 1;
     pointer-events: none;
   }
 }
