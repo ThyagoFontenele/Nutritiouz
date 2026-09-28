@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"time"
@@ -14,15 +15,18 @@ import (
 
 const openAIURL = "https://api.openai.com/v1/chat/completions"
 
+const openAITranscriptionURL = "https://api.openai.com/v1/audio/transcriptions"
+
 // maxErrorBody limita quanto do corpo de erro da OpenAI é lido/logado.
 const maxErrorBody = 2 << 10 // 2 KiB
 
 type Client struct {
-	apiKey  string
-	baseURL string
-	client  *http.Client
-	model   string
-	timeout time.Duration
+	apiKey           string
+	baseURL          string
+	transcriptionURL string
+	client           *http.Client
+	model            string
+	timeout          time.Duration
 }
 
 func NewClient(model string) *Client {
@@ -33,10 +37,11 @@ func NewClient(model string) *Client {
 // como as de visão (imagem), que costumam passar dos 15s padrão.
 func NewClientWithTimeout(model string, timeout time.Duration) *Client {
 	return &Client{
-		apiKey:  os.Getenv("OPENAI_KEY"),
-		baseURL: openAIURL,
-		model:   model,
-		timeout: timeout,
+		apiKey:           os.Getenv("OPENAI_KEY"),
+		baseURL:          openAIURL,
+		transcriptionURL: openAITranscriptionURL,
+		model:            model,
+		timeout:          timeout,
 		client: &http.Client{
 			Timeout: timeout,
 		},
@@ -153,4 +158,67 @@ func (c *Client) CallWithMaxTokens(ctx context.Context, messages []Message, maxT
 	}
 
 	return response.Choices[0].Message.Content, nil
+}
+
+type transcriptionResponse struct {
+	Text string `json:"text"`
+}
+
+// Transcribe envia um áudio para a transcrição da OpenAI e devolve o texto.
+// filename precisa ter a extensão do formato (.webm, .mp4...): é por ela que a
+// API reconhece o áudio. prompt é opcional e orienta o vocabulário esperado.
+func (c *Client) Transcribe(ctx context.Context, audio []byte, filename, prompt string) (string, error) {
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+
+	part, err := w.CreateFormFile("file", filename)
+	if err != nil {
+		return "", err
+	}
+	if _, err := part.Write(audio); err != nil {
+		return "", err
+	}
+
+	fields := map[string]string{
+		"model":           c.model,
+		"language":        "pt",
+		"response_format": "json",
+	}
+	if prompt != "" {
+		fields["prompt"] = prompt
+	}
+	for name, value := range fields {
+		if err := w.WriteField(name, value); err != nil {
+			return "", err
+		}
+	}
+	if err := w.Close(); err != nil {
+		return "", err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.transcriptionURL, &body)
+	if err != nil {
+		return "", err
+	}
+
+	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	req.Header.Set("Content-Type", w.FormDataContentType())
+
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 400 {
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))
+		return "", &APIError{StatusCode: resp.StatusCode, Body: string(errBody)}
+	}
+
+	var response transcriptionResponse
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return "", err
+	}
+
+	return response.Text, nil
 }

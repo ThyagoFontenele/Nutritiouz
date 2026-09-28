@@ -24,21 +24,28 @@ import { UserMealStore } from '../../../shared/user-meal.store';
 import { UserMealService } from '../../user-meal.service';
 import { FoodEditDialogComponent, FoodEditDialogData } from '../food-edit-dialog/food-edit-dialog.component';
 
-export interface FoodPhotoResultDialogData {
-  /** Object URL da foto já reduzida; quem abre a dialog o revoga ao fechar. */
-  imageUrl: string;
+/** De onde vieram os alimentos: o topo da revisão mostra a foto ou a descrição. */
+export type FoodBatchSource =
+  /** imageUrl é o object URL da foto já reduzida; quem abre a dialog o revoga ao fechar. */
+  | { kind: 'photo'; imageUrl: string }
+  /** text é a descrição que o usuário escreveu ou ditou. */
+  | { kind: 'text'; text: string };
+
+export interface FoodBatchResultDialogData {
+  source: FoodBatchSource;
   foods: Food[];
   explanation: string;
   day: string;
 }
 
 /**
- * Revisão do registro por foto: mostra a foto e cada alimento que a IA
- * separou. O usuário escolhe a refeição, ajusta ou remove itens e salva tudo
- * de uma vez. Nada é gravado antes do "Salvar"; "Descartar" só fecha.
+ * Revisão do registro por foto ou por texto: mostra a origem (foto ou
+ * descrição) e cada alimento que a IA separou. O usuário escolhe a refeição,
+ * ajusta ou remove itens e salva tudo de uma vez. Nada é gravado antes do
+ * "Salvar"; "Descartar" só fecha.
  */
 @Component({
-  selector: 'app-food-photo-result-dialog',
+  selector: 'app-food-batch-result-dialog',
   imports: [
     ReactiveFormsModule,
     MatDialogTitle,
@@ -51,18 +58,20 @@ export interface FoodPhotoResultDialogData {
     MatProgressSpinnerModule,
     FoodCardComponent,
   ],
-  templateUrl: './food-photo-result-dialog.component.html',
-  styleUrl: './food-photo-result-dialog.component.scss',
+  templateUrl: './food-batch-result-dialog.component.html',
+  styleUrl: './food-batch-result-dialog.component.scss',
 })
-export class FoodPhotoResultDialogComponent {
-  readonly data = inject<FoodPhotoResultDialogData>(MAT_DIALOG_DATA);
-  readonly #dialogRef = inject(MatDialogRef<FoodPhotoResultDialogComponent, boolean>);
+export class FoodBatchResultDialogComponent {
+  readonly data = inject<FoodBatchResultDialogData>(MAT_DIALOG_DATA);
+  readonly #dialogRef = inject(MatDialogRef<FoodBatchResultDialogComponent, boolean>);
   readonly #dialog = inject(MatDialog);
   readonly #userMealService = inject(UserMealService);
   readonly #mealStore = inject(UserMealStore);
   readonly #snackbar = inject(SnackbarService);
 
   readonly mealTypeOptions = MEAL_TYPE_OPTIONS;
+  readonly source = this.data.source;
+  readonly isText = this.source.kind === 'text';
 
   readonly foods = signal<Food[]>(this.data.foods.map(food => ({ ...food, quantity: food.quantity ?? 1 })));
   readonly saving = signal(false);

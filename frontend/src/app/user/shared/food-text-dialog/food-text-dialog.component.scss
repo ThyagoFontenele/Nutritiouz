@@ -1,0 +1,85 @@
+.content {
+  width: 100%;
+  max-width: 440px;
+}
+
+.hint {
+  margin: 0;
+}
+
+.example {
+  margin: 12px 0 16px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--mat-sys-primary);
+  border-radius: 8px;
+  background-color: var(--mat-sys-surface-container-high);
+  font-style: italic;
+}
+
+.text-field {
+  width: 100%;
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+// O ícone do microfone fica no canto de cima do campo, e não centralizado na
+// altura do textarea.
+.mic-button {
+  align-self: flex-start;
+
+  &.recording {
+    color: var(--mat-sys-error);
+    animation: pulse 1.4s ease-out infinite;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mat-sys-error) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-button.recording {
+    animation: none;
+  }
+}
+
+.status {
+  p {
+    margin: 4px 0 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .recording-label {
+    color: var(--mat-sys-error);
+  }
+}
+
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+
+  span {
+    white-space: nowrap;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--mat-sys-error);
+}
+
+@media (min-width: 600px) {
+  .content {
+    width: 440px;
+  }
+}
