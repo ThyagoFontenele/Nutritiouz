@@ -25,18 +25,73 @@
 
 .user-day-view {
   padding-top: 1rem;
-  // Espaço para os FABs de texto e foto não cobrirem o último card.
-  padding-bottom: 168px;
+  // Espaço para o FAB de IA não cobrir o último card.
+  padding-bottom: 104px;
 }
 
-.fab-stack {
+.fab-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background-color: color-mix(in srgb, var(--mat-sys-scrim) 32%, transparent);
+}
+
+.fab-menu {
   position: fixed;
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 10;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 16px;
+  // O container ocupa a coluna inteira dos itens, mesmo com eles escondidos, e
+  // engoliria os cliques na tela por baixo. Só os botões recebem clique.
+  pointer-events: none;
+}
+
+.fab-main {
+  pointer-events: auto;
+}
+
+.fab-menu-items {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+
+  button {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(16px) scale(0.9);
+    transform-origin: right center;
+    // visibility só troca depois do fade, senão o item some antes de animar.
+    transition: opacity 150ms ease, transform 150ms ease, visibility 0s linear 150ms;
+  }
+}
+
+.fab-menu.open .fab-menu-items button {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 0s;
+}
+
+.fab-main mat-icon {
+  transition: transform 150ms ease;
+}
+
+.fab-menu.open .fab-main mat-icon {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab-menu-items button,
+  .fab-menu.open .fab-menu-items button,
+  .fab-main mat-icon {
+    transition: none;
+  }
 }
 
 @media (max-width: 600px) {
@@ -169,13 +224,6 @@ mat-expansion-panel-header {
 
 .add-button {
   border-radius: 0.75rem !important;
-}
-
-#ai-button {
-  padding: 0 1.25rem !important;
-  height: 2rem;
-  margin-right: 1rem;
-  border-radius: .8rem;
 }
 
 // O indicador de feedback não lido fica embaixo do ícone, e não num dos cantos
