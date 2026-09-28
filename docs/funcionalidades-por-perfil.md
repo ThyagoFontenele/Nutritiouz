@@ -81,8 +81,9 @@ proteínas, carboidratos e gorduras.
 ### 2.3 Recursos de Inteligência Artificial
 
 Os quatro recursos de IA disponíveis ao usuário são acionados de dois pontos: o botão
-"buscar nutrientes" dentro do formulário de alimento (U-16) e a folha inferior de ações
-(`BottomSheetAiFunctionsComponent`), que oferece as três operações restantes.
+"buscar nutrientes" dentro do formulário de alimento (U-16) e o botão flutuante de IA da
+tela do dia (`user-day`), que se expande em botões para as três operações restantes — além
+do registro por foto e por texto/voz, quando a data é editável.
 
 | # | Funcionalidade | Entrada | Saída | Endpoint |
 |---|---|---|---|---|

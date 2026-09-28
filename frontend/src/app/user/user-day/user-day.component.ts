@@ -34,8 +34,6 @@ import { MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { resizeImage } from '../../shared/image-resize';
 import { Food } from '../../shared/food';
-import { BottomSheetAiFunctionsComponent, AiBottomSheetAction } from '../shared/bottom-sheet-ai-functions/bottom-sheet-ai-functions.component';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { FoodReplaceDialogComponent, FoodReplaceDialogResult } from '../../shared/food-replace-dialog/food-replace-dialog.component';
 import { FoodCalorieSwapDialogComponent, FoodCalorieSwapDialogResult } from '../../shared/food-calorie-swap-dialog/food-calorie-swap-dialog.component';
 import { AiFeedbackNotificationService } from '../../shared/ai-feedback-notification.service';
@@ -61,10 +59,12 @@ import { AiFeedbackNotificationService } from '../../shared/ai-feedback-notifica
   ],
   templateUrl: './user-day.component.html',
   styleUrl: './user-day.component.scss',
+  host: {
+    '(document:keydown.escape)': 'closeAiMenu()',
+  },
 })
 export class UserDayComponent implements OnInit {
   readonly #snackbar = inject(SnackbarService);
-  readonly #bottomSheet = inject(MatBottomSheet);
   readonly mealStore = inject(UserMealStore);
   readonly #app = inject(AppContext);
   readonly dialog = inject(MatDialog);
@@ -78,6 +78,7 @@ export class UserDayComponent implements OnInit {
   dailyBurned = this.#app.user!.caloriesBurned ?? 0;
   readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
   readonly isAnalyzingPhoto = signal(false);
+  readonly isAiMenuOpen = signal(false);
 
   readonly isEditableDate = computed(() => {
     const today = this.#app.today.toISOString().split('T')[0];
@@ -93,21 +94,12 @@ export class UserDayComponent implements OnInit {
     return this.selectedDate() === today || this.selectedDate() === yesterday;
   });
   
-  aiFunctions(): void {
-    const sheetRef = this.#bottomSheet.open(BottomSheetAiFunctionsComponent);
-    sheetRef.afterDismissed().subscribe((action?: AiBottomSheetAction) => {
-      switch (action) {
-        case 'suggest':
-          this.openFoodCandidatesDialog();
-          break;
-        case 'replace':
-          this.openReplaceFoodDialog();
-          break;
-        case 'calorie-equiv':
-          this.openCalorieSwapDialog();
-          break;
-      }
-    });
+  toggleAiMenu(): void {
+    this.isAiMenuOpen.update(open => !open);
+  }
+
+  closeAiMenu(): void {
+    this.isAiMenuOpen.set(false);
   }
 
   getMealIcon(type: MealType): string {

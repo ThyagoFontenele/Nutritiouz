@@ -1,14 +1,5 @@
 <app-nutritiouz-toolbar>
   <div toolbarAction class="flex items-center">
-    <button
-      matButton="filled"
-      id="ai-button"
-      (click)="aiFunctions()"
-      aria-label="Abrir funcionalidades de IA"
-      title="Funcionalidades de IA">
-      <mat-icon class="material-symbols-outlined">stars_2</mat-icon>
-      IA
-    </button>
     @if (feedbackNotification.hasNutritionist()) {
       <!-- O ponto vermelho fica ABAIXO do ícone, o que matBadge não posiciona;
            daí o span próprio. A contagem vive no aria-label, então o ponto é
@@ -152,55 +143,105 @@
   }
 </div>
 
-@if (isEditableDate()) {
-  <!-- Dois inputs porque o Android recente não oferece a câmera num input só
-       com accept="image/*" (abre direto o seletor de fotos). capture abre a
-       câmera traseira; no desktop ele é ignorado e cai no seletor de arquivos. -->
-  <input
-    #cameraInput
-    type="file"
-    accept="image/*"
-    capture="environment"
-    hidden
-    (change)="onPhotoSelected($event)">
-  <input
-    #galleryInput
-    type="file"
-    accept="image/*"
-    hidden
-    (change)="onPhotoSelected($event)">
-  <mat-menu #photoMenu="matMenu" xPosition="before" yPosition="above">
-    <button mat-menu-item type="button" (click)="cameraInput.click()">
-      <mat-icon class="material-symbols-outlined">photo_camera</mat-icon>
-      <span>Tirar foto</span>
-    </button>
-    <button mat-menu-item type="button" (click)="galleryInput.click()">
-      <mat-icon class="material-symbols-outlined">photo_library</mat-icon>
-      <span>Escolher da galeria</span>
-    </button>
-  </mat-menu>
-  <div class="fab-stack">
-    <button
-      matFab
-      type="button"
-      (click)="openTextDialog()"
-      [disabled]="isAnalyzingPhoto()"
-      aria-label="Registrar alimento por texto ou voz"
-      title="Registrar alimento por texto ou voz">
-      <mat-icon class="material-symbols-outlined">edit_note</mat-icon>
-    </button>
-    <button
-      matFab
-      type="button"
-      [matMenuTriggerFor]="photoMenu"
-      [disabled]="isAnalyzingPhoto()"
-      aria-label="Registrar alimento por foto"
-      title="Registrar alimento por foto">
-      @if (isAnalyzingPhoto()) {
-        <mat-spinner diameter="24" strokeWidth="3"></mat-spinner>
-      } @else {
+<!-- Dois inputs porque o Android recente não oferece a câmera num input só
+     com accept="image/*" (abre direto o seletor de fotos). capture abre a
+     câmera traseira; no desktop ele é ignorado e cai no seletor de arquivos. -->
+<input
+  #cameraInput
+  type="file"
+  accept="image/*"
+  capture="environment"
+  hidden
+  (change)="onPhotoSelected($event)">
+<input
+  #galleryInput
+  type="file"
+  accept="image/*"
+  hidden
+  (change)="onPhotoSelected($event)">
+<mat-menu #photoMenu="matMenu" xPosition="before" yPosition="above">
+  <button mat-menu-item type="button" (click)="closeAiMenu(); cameraInput.click()">
+    <mat-icon class="material-symbols-outlined">photo_camera</mat-icon>
+    <span>Tirar foto</span>
+  </button>
+  <button mat-menu-item type="button" (click)="closeAiMenu(); galleryInput.click()">
+    <mat-icon class="material-symbols-outlined">photo_library</mat-icon>
+    <span>Escolher da galeria</span>
+  </button>
+</mat-menu>
+
+@if (isAiMenuOpen()) {
+  <!-- Só fecha ao tocar fora; teclado já tem o Esc e o próprio FAB. -->
+  <div class="fab-scrim" (click)="closeAiMenu()" aria-hidden="true"></div>
+}
+
+<!-- Speed dial de IA: o FAB principal expande as ações em FABs estendidos.
+     Os itens ficam sempre no DOM (o menu da foto precisa do botão como
+     âncora) e somem com visibility, que também os tira da ordem do Tab. -->
+<div class="fab-menu" [class.open]="isAiMenuOpen()">
+  <div class="fab-menu-items" id="ai-fab-items">
+    @if (isEditableDate()) {
+      <button
+        matFab
+        extended
+        type="button"
+        [matMenuTriggerFor]="photoMenu"
+        [disabled]="isAnalyzingPhoto()">
         <mat-icon class="material-symbols-outlined">photo_camera</mat-icon>
-      }
+        Registrar por foto
+      </button>
+      <button
+        matFab
+        extended
+        type="button"
+        (click)="closeAiMenu(); openTextDialog()"
+        [disabled]="isAnalyzingPhoto()">
+        <mat-icon class="material-symbols-outlined">edit_note</mat-icon>
+        Registrar por texto ou voz
+      </button>
+    }
+    <button
+      matFab
+      extended
+      type="button"
+      (click)="closeAiMenu(); openFoodCandidatesDialog()"
+      title="Encontre a melhor opção de refeição">
+      <mat-icon class="material-symbols-outlined">restaurant</mat-icon>
+      Qual é a melhor opção?
+    </button>
+    <button
+      matFab
+      extended
+      type="button"
+      (click)="closeAiMenu(); openReplaceFoodDialog()"
+      title="Encontre 3 alternativas equivalentes">
+      <mat-icon class="material-symbols-outlined">question_exchange</mat-icon>
+      Substituir um alimento
+    </button>
+    <button
+      matFab
+      extended
+      type="button"
+      (click)="closeAiMenu(); openCalorieSwapDialog()"
+      title="Troque um alimento sem mudar as calorias">
+      <mat-icon class="material-symbols-outlined">calculate</mat-icon>
+      Quantas gramas equivalem?
     </button>
   </div>
-}
+
+  <button
+    matFab
+    type="button"
+    class="fab-main"
+    (click)="toggleAiMenu()"
+    aria-controls="ai-fab-items"
+    [attr.aria-expanded]="isAiMenuOpen()"
+    [attr.aria-label]="isAiMenuOpen() ? 'Fechar funcionalidades de IA' : 'Abrir funcionalidades de IA'"
+    [title]="isAiMenuOpen() ? 'Fechar' : 'Funcionalidades de IA'">
+    @if (isAnalyzingPhoto() && !isAiMenuOpen()) {
+      <mat-spinner diameter="24" strokeWidth="3"></mat-spinner>
+    } @else {
+      <mat-icon class="material-symbols-outlined">{{ isAiMenuOpen() ? 'close' : 'auto_awesome' }}</mat-icon>
+    }
+  </button>
+</div>
