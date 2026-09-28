@@ -60,7 +60,7 @@ describe('FoodTextDialogComponent', () => {
   });
 
   it('mostra o exemplo e só libera "Analisar" com texto', () => {
-    expect(fixture.nativeElement.textContent).toContain('arroz branco 100g, feijão 200g e frango desfiado 100g');
+    expect(fixture.nativeElement.textContent).toContain('Arroz branco 150g, feijão 80g e frango 100g.');
     expect(component.canAnalyze()).toBeFalse();
 
     component.text.setValue('   ');
