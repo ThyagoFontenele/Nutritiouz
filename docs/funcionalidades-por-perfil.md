@@ -83,7 +83,7 @@ proteínas, carboidratos e gorduras.
 Os quatro recursos de IA disponíveis ao usuário são acionados de dois pontos: o botão
 "buscar nutrientes" dentro do formulário de alimento (U-16) e o botão flutuante de IA da
 tela do dia (`user-day`), que se expande em botões para as três operações restantes — além
-do registro por foto e por texto/voz, quando a data é editável.
+do registro por foto e por descrição (texto ou voz), quando a data é editável.
 
 | # | Funcionalidade | Entrada | Saída | Endpoint |
 |---|---|---|---|---|

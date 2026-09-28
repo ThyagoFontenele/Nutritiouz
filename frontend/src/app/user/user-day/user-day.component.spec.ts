@@ -74,10 +74,10 @@ describe('UserDayComponent', () => {
   it('mostra foto, texto e as três ações de IA numa data editável', () => {
     expect(menuItems().map(button => button.textContent?.trim())).toEqual([
       'photo_camera Registrar por foto',
-      'edit_note Registrar por texto ou voz',
-      'restaurant Qual é a melhor opção?',
+      'edit_note Descrever refeição',
+      'calculate Equivalência calórica',
+      'restaurant Melhor escolha',
       'question_exchange Substituir um alimento',
-      'calculate Quantas gramas equivalem?',
     ]);
   });
 
@@ -85,8 +85,11 @@ describe('UserDayComponent', () => {
     component.onDateChange('2026-09-01');
     fixture.detectChanges();
 
-    expect(menuItems().length).toBe(3);
-    expect(menuItems().some(button => button.textContent?.includes('Registrar'))).toBeFalse();
+    expect(menuItems().map(button => button.textContent?.trim())).toEqual([
+      'calculate Equivalência calórica',
+      'restaurant Melhor escolha',
+      'question_exchange Substituir um alimento',
+    ]);
   });
 
   it('fecha o menu e abre a ação escolhida', () => {

@@ -195,11 +195,21 @@
         extended
         type="button"
         (click)="closeAiMenu(); openTextDialog()"
-        [disabled]="isAnalyzingPhoto()">
+        [disabled]="isAnalyzingPhoto()"
+        title="Descreva por texto ou voz o que você comeu">
         <mat-icon class="material-symbols-outlined">edit_note</mat-icon>
-        Registrar por texto ou voz
+        Descrever refeição
       </button>
     }
+    <button
+      matFab
+      extended
+      type="button"
+      (click)="closeAiMenu(); openCalorieSwapDialog()"
+      title="Troque um alimento sem mudar as calorias">
+      <mat-icon class="material-symbols-outlined">calculate</mat-icon>
+      Equivalência calórica
+    </button>
     <button
       matFab
       extended
@@ -207,7 +217,7 @@
       (click)="closeAiMenu(); openFoodCandidatesDialog()"
       title="Encontre a melhor opção de refeição">
       <mat-icon class="material-symbols-outlined">restaurant</mat-icon>
-      Qual é a melhor opção?
+      Melhor escolha
     </button>
     <button
       matFab
@@ -217,15 +227,6 @@
       title="Encontre 3 alternativas equivalentes">
       <mat-icon class="material-symbols-outlined">question_exchange</mat-icon>
       Substituir um alimento
-    </button>
-    <button
-      matFab
-      extended
-      type="button"
-      (click)="closeAiMenu(); openCalorieSwapDialog()"
-      title="Troque um alimento sem mudar as calorias">
-      <mat-icon class="material-symbols-outlined">calculate</mat-icon>
-      Quantas gramas equivalem?
     </button>
   </div>
 
