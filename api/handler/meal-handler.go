@@ -500,7 +500,7 @@ func foodChanged(food schemas.UserFood, dto schemas.FoodDTO) bool {
 // tem sem enxergá-la. Os macros salvos são os dessa porção, e a resposta os
 // traz para a tela mostrar o que ficou gravado.
 func addPortionToMeal(userID uint, userMeal schemas.UserDayMeal, request AddFoodToMealRequest) (AddFoodToMealRequest, error) {
-	food, found, err := findAccessibleFoodByPortion(userID, request.Food.Name, request.Food.Weight)
+	food, found, err := findAccessibleFoodByPortion(db, userID, request.Food.Name, request.Food.Weight)
 	if err != nil {
 		return request, err
 	}
@@ -561,15 +561,15 @@ func isFoodInMeal(mealID, foodID uint) (bool, error) {
 // accessibleFoodIDs são os alimentos que o usuário pode usar: os que ele já
 // comeu e os que o nutricionista prescreveu. Mesmo escopo de
 // listAccessibleFoods, sem depender do created_by polimórfico.
-func accessibleFoodIDs(userID uint) *gorm.DB {
-	used := db.Table(tables.MealFood+" mf").
+func accessibleFoodIDs(conn *gorm.DB, userID uint) *gorm.DB {
+	used := conn.Table(tables.MealFood+" mf").
 		Select("mf.food_id").
 		Joins("JOIN "+tables.UserDayMeal+" udm ON udm.id = mf.meal_id").
 		Where("udm.user_id = ?", userID)
-	prescribed := db.Table(tables.NutritionistPatientFood).
+	prescribed := conn.Table(tables.NutritionistPatientFood).
 		Select("food_id").
 		Where("patient_id = ?", userID)
-	return db.Table(tables.UserFood).
+	return conn.Table(tables.UserFood).
 		Select("id").
 		Where("id IN (?) OR id IN (?)", used, prescribed)
 }
@@ -577,15 +577,19 @@ func accessibleFoodIDs(userID uint) *gorm.DB {
 func isAccessibleFood(userID, foodID uint) (bool, error) {
 	var n int64
 	err := db.Table(tables.UserFood).
-		Where("id = ? AND id IN (?)", foodID, accessibleFoodIDs(userID)).
+		Where("id = ? AND id IN (?)", foodID, accessibleFoodIDs(db, userID)).
 		Count(&n).Error
 	return n > 0, err
 }
 
-func findAccessibleFoodByPortion(userID uint, name string, weight int) (schemas.UserFood, bool, error) {
+// findAccessibleFoodByPortion acha, entre os alimentos que o usuário pode usar,
+// um com o mesmo nome (sem diferenciar maiúsculas e espaços nas pontas) e o
+// mesmo peso. É a regra de reaproveitamento do registro manual e do em lote.
+// conn permite rodar dentro de uma transação.
+func findAccessibleFoodByPortion(conn *gorm.DB, userID uint, name string, weight int) (schemas.UserFood, bool, error) {
 	var food schemas.UserFood
-	err := db.Table(tables.UserFood).
-		Where("id IN (?)", accessibleFoodIDs(userID)).
+	err := conn.Table(tables.UserFood).
+		Where("id IN (?)", accessibleFoodIDs(conn, userID)).
 		Where("LOWER(TRIM(name)) = LOWER(TRIM(?)) AND weight = ?", name, weight).
 		Order("id").
 		First(&food).Error

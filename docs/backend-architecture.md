@@ -217,7 +217,8 @@ altera um alimento existente no lugar quando o único uso dele é na própria
 refeição sendo editada; senão, alterá-lo reescreveria refeições de outros dias ou
 a prescrição do nutricionista, e o que foi salvo vira uma nova porção. Uma porção
 com o mesmo nome e peso de outra que o usuário já pode usar é reaproveitada, em vez
-de duplicada ou recusada. Se a nova porção substitui um item da refeição, a
+de duplicada ou recusada (a mesma regra vale para o lote da foto e do texto,
+`POST /meal/food/batch/new`). Se a nova porção substitui um item da refeição, a
 resposta traz `replacedFoodId`.
 
 ### AI

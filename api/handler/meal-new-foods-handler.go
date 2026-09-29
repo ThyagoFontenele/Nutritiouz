@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -40,10 +41,12 @@ var errBatchInvalidFood = errors.New("invalid food")
 
 // saveNewMealFoods registra vários alimentos novos numa refeição, tudo-ou-nada.
 //
-// Um alimento idêntico (nome, peso e macros) que o usuário já registrou é
-// reaproveitado em vez de duplicado — senão fotografar o mesmo prato todo dia
-// encheria o catálogo de cópias. O escopo "já registrou" é o mesmo de
-// listAccessibleFoods: created_by é polimórfico e sozinho não prova posse.
+// Um alimento com o mesmo nome e peso que o usuário já pode usar (comido ou
+// prescrito) é reaproveitado em vez de duplicado, a mesma regra do registro
+// manual (findAccessibleFoodByPortion). Os macros não entram na comparação: a
+// IA estima valores um pouco diferentes a cada foto, e exigir macros idênticos
+// encheria o catálogo de cópias da mesma porção. Ao reaproveitar, ficam os
+// macros da porção existente, e a resposta traz o que foi gravado.
 //
 // Se o alimento já estiver na refeição, a quantidade é somada: o usuário está
 // registrando mais uma porção, não corrigindo a anterior.
@@ -95,11 +98,20 @@ func saveNewMealFoods(userID uint, request AddNewFoodsToMealRequest) (AddFoodsTo
 		order := make([]uint, 0, len(items))
 		added := make(map[uint]int, len(items))
 		byID := make(map[uint]schemas.UserFood, len(items))
+		// Um alimento criado por este pedido só vira "usado" quando é vinculado,
+		// depois do laço; sem este mapa, o segundo item igual criaria outro.
+		byPortion := make(map[string]schemas.UserFood, len(items))
 
 		for _, item := range items {
-			food, err := findOrCreateNewFood(tx, userID, item)
-			if err != nil {
-				return err
+			key := fmt.Sprintf("%s|%d", normalizeFoodName(item.Name), item.Weight)
+			food, seenPortion := byPortion[key]
+			if !seenPortion {
+				var err error
+				food, err = findOrCreateNewFood(tx, userID, item)
+				if err != nil {
+					return err
+				}
+				byPortion[key] = food
 			}
 			if _, seen := added[food.ID]; !seen {
 				order = append(order, food.ID)
@@ -131,26 +143,15 @@ func saveNewMealFoods(userID uint, request AddNewFoodsToMealRequest) (AddFoodsTo
 	}, nil
 }
 
-// findOrCreateNewFood reaproveita um alimento idêntico que o usuário já
-// registrou numa refeição, ou cria um novo.
+// findOrCreateNewFood reaproveita uma porção com o mesmo nome e peso que o
+// usuário já pode usar, ou cria um alimento novo.
 func findOrCreateNewFood(tx *gorm.DB, userID uint, item NewBatchFoodItem) (schemas.UserFood, error) {
-	usedByUser := tx.Table(tables.MealFood+" mf").
-		Select("mf.food_id").
-		Joins("JOIN "+tables.UserDayMeal+" udm ON udm.id = mf.meal_id").
-		Where("udm.user_id = ?", userID)
-
-	var food schemas.UserFood
-	err := tx.Table(tables.UserFood).
-		Where("created_by = ? AND id IN (?)", userID, usedByUser).
-		Where("LOWER(name) = LOWER(?) AND weight = ? AND calories = ? AND protein = ? AND carbs = ? AND fats = ?",
-			item.Name, item.Weight, item.Calories, item.Protein, item.Carbs, item.Fats).
-		Order("id").
-		First(&food).Error
-	if err == nil {
-		return food, nil
-	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
+	food, found, err := findAccessibleFoodByPortion(tx, userID, item.Name, item.Weight)
+	if err != nil {
 		return schemas.UserFood{}, err
+	}
+	if found {
+		return food, nil
 	}
 
 	food = schemas.UserFood{

@@ -176,3 +176,95 @@ func TestSaveNewMealFoodsValidation(t *testing.T) {
 		})
 	}
 }
+
+// A IA estima macros um pouco diferentes a cada foto; mesmo nome e peso já
+// bastam para reaproveitar, e ficam os macros da porção existente.
+func TestSaveNewMealFoodsReusesSamePortionWithDifferentMacros(t *testing.T) {
+	requireDB(t)
+	f := newMealFixture(t)
+
+	var eaten schemas.UserFood
+	if err := db.Table(tables.UserFood).First(&eaten, f.eatenFoodID).Error; err != nil {
+		t.Fatalf("lendo alimento da fixture: %v", err)
+	}
+
+	response, err := saveNewMealFoods(f.userID, AddNewFoodsToMealRequest{
+		MealType: schemas.MealTypeLunch,
+		Day:      f.day.Format("2006-01-02"),
+		Foods: []NewBatchFoodItem{{Name: " " + strings.ToLower(eaten.Name), Weight: eaten.Weight,
+			Calories: eaten.Calories + 3, Protein: eaten.Protein + 1, Carbs: eaten.Carbs, Fats: eaten.Fats, Quantity: 1}},
+	})
+	if err != nil {
+		t.Fatalf("saveNewMealFoods: %v", err)
+	}
+	cleanupFoods(t, f, response.Foods)
+	t.Cleanup(func() {
+		db.Table(tables.MealFood).Where("meal_id = ?", response.MealId).Delete(&schemas.MealFood{})
+		db.Table(tables.UserDayMeal).Where("id = ?", response.MealId).Delete(&schemas.UserDayMeal{})
+	})
+
+	if len(response.Foods) != 1 || response.Foods[0].ID != f.eatenFoodID {
+		t.Fatalf("esperava reaproveitar o alimento %d, veio %+v", f.eatenFoodID, response.Foods)
+	}
+	if response.Foods[0].Calories != eaten.Calories {
+		t.Fatalf("calorias = %d, esperava as da porção existente (%d)", response.Foods[0].Calories, eaten.Calories)
+	}
+}
+
+// Uma porção prescrita pelo nutricionista, nunca comida, também é reaproveitada.
+func TestSaveNewMealFoodsReusesPrescribedPortion(t *testing.T) {
+	requireDB(t)
+	f := newMealFixture(t)
+
+	var prescribed schemas.UserFood
+	if err := db.Table(tables.UserFood).First(&prescribed, f.prescribedFoodID).Error; err != nil {
+		t.Fatalf("lendo alimento prescrito: %v", err)
+	}
+
+	response, err := saveNewMealFoods(f.userID, AddNewFoodsToMealRequest{
+		MealType: schemas.MealTypeBreakfast,
+		Day:      f.day.Format("2006-01-02"),
+		Foods: []NewBatchFoodItem{{Name: prescribed.Name, Weight: prescribed.Weight,
+			Calories: prescribed.Calories + 5, Protein: 1, Carbs: 1, Fats: 1, Quantity: 1}},
+	})
+	if err != nil {
+		t.Fatalf("saveNewMealFoods: %v", err)
+	}
+	cleanupFoods(t, f, response.Foods)
+	t.Cleanup(func() {
+		db.Table(tables.MealFood).Where("meal_id = ? AND food_id = ?", f.mealID, f.prescribedFoodID).Delete(&schemas.MealFood{})
+	})
+
+	if len(response.Foods) != 1 || response.Foods[0].ID != f.prescribedFoodID {
+		t.Fatalf("esperava reaproveitar o prescrito %d, veio %+v", f.prescribedFoodID, response.Foods)
+	}
+}
+
+// Dois itens iguais de um alimento que ainda não existia viram um só.
+func TestSaveNewMealFoodsMergesNewDuplicatesInSameRequest(t *testing.T) {
+	requireDB(t)
+	f := newMealFixture(t)
+
+	name := fmt.Sprintf("Feijao foto %d", time.Now().UnixNano())
+	response, err := saveNewMealFoods(f.userID, AddNewFoodsToMealRequest{
+		MealType: schemas.MealTypeBreakfast,
+		Day:      f.day.Format("2006-01-02"),
+		Foods: []NewBatchFoodItem{
+			{Name: name, Weight: 100, Calories: 76, Protein: 5, Carbs: 14, Fats: 1, Quantity: 1},
+			{Name: strings.ToUpper(name), Weight: 100, Calories: 80, Protein: 5, Carbs: 14, Fats: 1, Quantity: 2},
+		},
+	})
+	if err != nil {
+		t.Fatalf("saveNewMealFoods: %v", err)
+	}
+	cleanupFoods(t, f, response.Foods)
+
+	if len(response.Foods) != 1 || response.Foods[0].Quantity != 3 {
+		t.Fatalf("esperava um alimento com quantidade 3, veio %+v", response.Foods)
+	}
+	var n int64
+	db.Table(tables.UserFood).Where("LOWER(name) = LOWER(?)", name).Count(&n)
+	if n != 1 {
+		t.Fatalf("esperava 1 alimento criado, há %d", n)
+	}
+}
