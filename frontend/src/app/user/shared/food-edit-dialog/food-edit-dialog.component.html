@@ -13,6 +13,9 @@
       <mat-label>Peso da porção</mat-label>
       <input matInput type="number" formControlName="weight" (keydown)="preventDecimal($event)">
       <span matTextSuffix>g</span>
+      @if (portion.active()) {
+        <mat-hint>Os macros acompanham o peso</mat-hint>
+      }
       @if (form.controls.weight.invalid) {
         <mat-error>Peso deve ser maior que 0</mat-error>
       }

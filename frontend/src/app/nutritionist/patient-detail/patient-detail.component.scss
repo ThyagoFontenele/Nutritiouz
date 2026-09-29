@@ -40,7 +40,7 @@
     }
 
     .email {
-      color: rgba(0, 0, 0, 0.54);
+      color: var(--mat-sys-on-surface-variant);
       font-size: 0.875rem;
     }
   }

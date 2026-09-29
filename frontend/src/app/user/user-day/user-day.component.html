@@ -1,9 +1,10 @@
 <app-nutritiouz-toolbar>
   <div toolbarAction class="flex items-center">
     @if (feedbackNotification.hasNutritionist()) {
-      <!-- O ponto vermelho fica ABAIXO do ícone, o que matBadge não posiciona;
-           daí o span próprio. A contagem vive no aria-label, então o ponto é
-           puramente decorativo para quem usa leitor de tela. -->
+      <!-- O ponto vermelho no canto superior direito é um span próprio: o
+           matBadge mostraria a contagem num círculo maior. A contagem vive no
+           aria-label, então o ponto é puramente decorativo para quem usa
+           leitor de tela. -->
       <a
         mat-icon-button
         class="nutri-feedback-button"
