@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, computed, signal, OnDestroy } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, computed, signal, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,6 +18,7 @@ import { MealType, MEAL_TYPE_OPTIONS } from '../../../shared/meal-type';
 import { NutritionistService } from '../../nutritionist.service';
 import { AiService } from '../../../shared/ai.service';
 import { SnackbarService } from '../../../shared/snackbar.service';
+import { PortionScaler } from '../../../shared/portion-scaler';
 
 export interface NutritionistFoodFormData {
   patientId: number;
@@ -65,6 +66,10 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
     fats: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
   });
 
+  // Mudar o peso recalcula os macros da porção escolhida (autocomplete, IA ou
+  // o próprio alimento em edição). Público: o template mostra a dica.
+  readonly portion = new PortionScaler(this.foodForm.controls, inject(DestroyRef));
+
   readonly foodName = toSignal(this.foodForm.controls.name.valueChanges, {
     initialValue: this.foodForm.controls.name.value,
   });
@@ -89,7 +94,7 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (this.#data.food) {
       const { food } = this.#data;
-      this.foodForm.patchValue({
+      this.portion.patch(() => this.foodForm.patchValue({
         name: food.name,
         weight: food.weight,
         mealTypes: food.mealTypes ?? [],
@@ -97,7 +102,8 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
         protein: food.protein,
         carbs: food.carbs,
         fats: food.fats,
-      });
+      }));
+      this.portion.setBase(food);
 
       this.foodForm.controls.calories.enable({ emitEvent: false });
       this.foodForm.controls.protein.enable({ emitEvent: false });
@@ -147,14 +153,15 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
 
   selectFood(event: MatAutocompleteSelectedEvent): void {
     const food: Food = event.option.value;
-    this.foodForm.patchValue({
+    this.portion.patch(() => this.foodForm.patchValue({
       name: food.name,
       weight: food.weight,
       calories: food.calories,
       protein: food.protein,
       carbs: food.carbs,
       fats: food.fats,
-    });
+    }));
+    this.portion.setBase(food);
     this.fetchedNutrients.set(true);
   }
 
@@ -211,10 +218,13 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
   fetchNutrients(): void {
     if (!this.canFetchNutrients()) return;
 
-    this.foodForm.controls.calories.setValue(0);
-    this.foodForm.controls.protein.setValue(0);
-    this.foodForm.controls.carbs.setValue(0);
-    this.foodForm.controls.fats.setValue(0);
+    this.portion.setBase(null);
+    this.portion.patch(() => {
+      this.foodForm.controls.calories.setValue(0);
+      this.foodForm.controls.protein.setValue(0);
+      this.foodForm.controls.carbs.setValue(0);
+      this.foodForm.controls.fats.setValue(0);
+    });
 
     this.foodForm.controls.calories.disable();
     this.foodForm.controls.protein.disable();
@@ -225,12 +235,13 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
 
     this.#aiService.fetchNutrients(this.foodName()!, this.foodWeight()!).subscribe({
       next: nutrients => {
-        this.foodForm.patchValue({
+        this.portion.patch(() => this.foodForm.patchValue({
           calories: nutrients.calories,
           protein: nutrients.protein,
           carbs: nutrients.carbs,
           fats: nutrients.fats,
-        });
+        }));
+        this.portion.setBase(nutrients);
         this.foodForm.controls.calories.enable();
         this.foodForm.controls.protein.enable();
         this.foodForm.controls.carbs.enable();
