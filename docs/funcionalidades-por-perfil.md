@@ -28,7 +28,7 @@ serviços e credenciais completamente separados. Não há perfil de administrado
 | *Guard* de rota (frontend) | `authGuard` | `nutritionistGuard` |
 | Rota inicial após login | `/` (diário do dia) | `/nutritionist/patients` |
 | Plataforma-alvo do layout | Mobile-first (SPA responsiva) | Web (desktop) |
-| Consome funcionalidades de IA? | Sim, diretamente (4 recursos) | Sim, indiretamente (resumo de consulta) |
+| Consome funcionalidades de IA? | Sim, diretamente (4 recursos de consulta + registro por foto, texto e voz) | Sim: resumo de consulta e estimativa de macros ao prescrever |
 
 Ambos os perfis compartilham o mesmo mecanismo de autenticação: **JWT assinado em HS256,
 transportado em cookie `Authorization` `HttpOnly` + `Secure` + `SameSite=Lax`**. O
@@ -76,6 +76,8 @@ proteínas, carboidratos e gorduras.
 | U-12 | **Remover alimento da refeição** | Remove a linha de `MealFood`. O `UserFood` só é apagado se não estiver em nenhuma outra refeição **e** não estiver vinculado a nenhum paciente por um nutricionista — evitando órfãos na tabela-ponte. | `DELETE /api/meal/food?mealId=&foodId=` |
 | U-13 | **Navegar entre dias** | *Chip* de data (`DatapickerChipComponent`) recarrega o diário para a data escolhida. | `GET /api/meal?day=YYYY-MM-DD` |
 | U-14 | **Janela de edição restrita** | A UI só habilita edição para **hoje e ontem** (`isEditableDate`), preservando a integridade do histórico. Datas anteriores são somente-leitura. | `user-day.component.ts` |
+| U-35 | **Seleção em lote de alimentos já usados** | Botão de lista no cabeçalho de cada refeição abre o catálogo (próprios + prescritos, até 500). O usuário marca vários alimentos, com quantidade individual, e grava tudo numa operação; os que já estão na refeição vêm pré-selecionados e têm a quantidade substituída, não somada. Nada é escondido, só ordenado para a refeição-alvo: primeiro os que o nutricionista marcou para ela (N-18), depois os que o paciente já registrou nela, depois o resto. | `FoodPickerDialogComponent` → `GET /api/food`, `POST /api/meal/food/batch` |
+| U-36 | **Macros acompanham o peso** | Ao escolher um alimento no autocomplete e mudar o peso, calorias e macros são recalculados proporcionalmente à porção de origem. O mesmo vale na revisão do registro por foto/texto e no formulário do nutricionista (N-06). | `PortionScaler` (`shared/portion-scaler.ts`) |
 | U-15 | **Totais reativos do dia** | `UserMealStore` (store baseada em *signals*) expõe `totalCalories`, `totalProteins`, `totalCarbs` e `totalFats` como `computed`, ponderados pela quantidade de cada alimento. | `user-meal.store.ts` |
 
 ### 2.3 Recursos de Inteligência Artificial
@@ -97,6 +99,21 @@ do registro por foto e por descrição (texto ou voz), quando a data é editáve
 alimento **já pré-preenchido** com os valores sugeridos, podendo registrá-lo no diário em um
 único passo. O ciclo *"pedir sugestão → aceitar → registrar"* é, portanto, fechado dentro do
 aplicativo.
+
+**Registro por foto, texto e voz.** Três modos de registro em que a IA propõe os alimentos e o
+usuário confirma. Todos terminam na mesma revisão (U-34); nada é gravado antes dela, e a
+imagem e o áudio não são armazenados.
+
+| # | Funcionalidade | Entrada | Saída | Onde está implementada |
+|---|---|---|---|---|
+| U-31 | **Registro por foto do prato** | Foto tirada pela câmera traseira ou escolhida na galeria (menu com as duas opções). O cliente reduz o maior lado a 1 024 px e reexporta em JPEG antes do envio | Até 10 alimentos separados, cada um com nome, peso e macros, e uma explicação | `onPhotoSelected`, `resizeImage` → `POST /api/ai/food/photo` |
+| U-32 | **Registro por descrição** | Texto livre de até 1 000 caracteres (*"almocei arroz, feijão e um filé de frango"*) | Mesmo formato do registro por foto | `FoodTextDialogComponent` → `POST /api/ai/food/text` |
+| U-33 | **Ditado da descrição** | Gravação do microfone de até 60 s (para sozinha no limite), dentro do diálogo de descrição | O texto transcrito é acrescentado ao campo, onde pode ser corrigido antes do envio; dá para ditar aos poucos | `AudioRecorderService` → `POST /api/ai/food/transcribe` |
+| U-34 | **Revisão antes de gravar** | Alimentos propostos pela IA, com a foto ou a descrição de origem no topo | O usuário escolhe a refeição (sem valor padrão), ajusta ou remove itens e salva tudo de uma vez; "Descartar" só fecha. Porção idêntica já existente é reaproveitada | `FoodBatchResultDialogComponent` → `POST /api/meal/food/batch/new` |
+
+Essas interações **não** entram no histórico de IA (`UserAiHistory`): o nutricionista vê os
+alimentos que o paciente confirmou no diário, mas não a foto, a descrição nem a proposta
+original da IA.
 
 **Contexto enviado à IA.** Para U-17, U-18 e U-19 o backend monta e envia o perfil do usuário
 (`buildUserProfile`): idade, peso, altura, gênero, nível de atividade, objetivo, calorias
@@ -158,6 +175,7 @@ e `GROUP BY day`, e não no cliente — o intervalo é limitado a 366 dias.
 | N-16 | **Cadastro de paciente já vinculado** | Para quem ainda **não tem conta**: o nutricionista abre `/nutritionist/patients/new`, que reaproveita a tela de cadastro do usuário (mesmos três passos e mesmas validações), e a conta nasce ligada a ele. Conta e vínculo saem da mesma transação e não há convite a aceitar — as credenciais são entregues ao paciente, que pode desfazer o vínculo depois (U-30). | `register.component.ts` (`data.patientOfNutritionist`) → `POST /api/nutritionist/patients` |
 | N-17 | **Remoção de paciente** | Encerra o acompanhamento pelo lado do profissional, liberando o paciente para outro vínculo. Remove as próprias prescrições e o feedback; preserva as consultas como histórico clínico. | `patient-list.component.ts` → `DELETE /api/nutritionist/patients/:id` |
 | N-05 | **Ficha do paciente** | Tela `/nutritionist/patients/:id` com os dados pessoais e nutricionais (mesmo componente de cartão usado no perfil do próprio usuário), o cartão de resumo geral e três abas: alimentos prescritos, histórico de IA e acesso ao histórico de consultas. | `patient-detail.component.ts` → `GET /api/nutritionist/patients/:id` |
+| N-19 | **Histórico de refeições do paciente** | Botão na ficha abre `/nutritionist/patients/:id/meals`: o diário do paciente dia a dia, com a mesma interface do `user-day` (calendário, anel de calorias com a meta do paciente, macros, acordeão de refeições), **somente leitura** — sem IA nem registro, edição ou remoção. Inclui o que o paciente registrou por foto, texto e voz. | `PatientMealHistoryComponent` → `GET /api/nutritionist/patients/:id/meals?day=` |
 
 **Controle de acesso.** Todos os endpoints do perfil validam, antes de qualquer leitura ou
 escrita, se o `:id` do paciente pertence ao nutricionista autenticado
@@ -168,9 +186,11 @@ aplicada de forma sistemática em alimentos, histórico de IA e consultas.
 
 | # | Funcionalidade | Descrição | Onde está implementada |
 |---|---|---|---|
-| N-06 | **Cadastrar alimento para o paciente** | Nome, peso e macros. Cria um `UserFood` com `created_by` = id do nutricionista e uma linha na tabela-ponte `NutritionistPatientFood` ligando nutricionista, paciente e alimento. | `nutritionist-food-form.component.ts` → `POST /api/nutritionist/patients/:id/foods` |
+| N-06 | **Cadastrar alimento para o paciente** | Nome, peso e macros, com o mesmo botão de estimativa de macros por IA do paciente (U-16) e recálculo dos macros ao mudar o peso (U-36). Cria um `UserFood` com `created_by` = id do nutricionista e uma linha na tabela-ponte `NutritionistPatientFood` ligando nutricionista, paciente e alimento. | `nutritionist-food-form.component.ts` → `POST /api/nutritionist/patients/:id/foods` |
 | N-07 | **Editar e remover alimento prescrito** | Edição valida a propriedade pela tabela-ponte. A remoção apaga o vínculo e, apenas se o alimento não estiver em nenhuma refeição nem vinculado a outro paciente, apaga também o `UserFood`. | `PUT` / `DELETE .../foods/:foodId` |
 | N-08 | **Listar e buscar alimentos prescritos** | Listagem por paciente (ordenada por data de criação decrescente) e busca global entre os alimentos do nutricionista, a partir de 3 caracteres, limitada a 5 resultados — permitindo reaproveitar prescrições entre pacientes. | `GET .../foods`, `GET /api/nutritionist/foods/search?q=` |
+
+| N-18 | **Tags de refeição** | Ao prescrever, o nutricionista marca em quais refeições o alimento se encaixa (café, almoço, lanche, jantar). As tags aparecem nos cartões da aba de alimentos e ordenam a seleção em lote do paciente (U-35), sem restringi-la; o paciente não as vê. | `mat-chip-listbox` em `nutritionist-food-form`; tabela `FoodMealType` |
 
 Os alimentos prescritos aparecem no autocomplete do paciente (U-10/U-28), fechando o ciclo
 entre a prescrição profissional e o registro alimentar cotidiano.
@@ -214,14 +234,20 @@ provedor externo nunca bloqueia o trabalho clínico.
 | Edição do perfil nutricional | ● | ○ |
 | Exclusão da própria conta | ● | ○ |
 | Registro alimentar diário | ● | ○ |
-| Navegação entre dias do diário | ● | ○ |
-| Estimativa de macros por IA | ● | ○ |
+| Seleção em lote de alimentos já usados | ● | ○ |
+| Registro por foto, texto e voz (IA) | ● | ○ |
+| Navegação entre dias do diário | ● | ● (somente leitura, do paciente) |
+| Estimativa de macros por IA | ● | ● (ao prescrever) |
+| Recálculo dos macros ao mudar o peso | ● | ● |
 | Substituição de alimento por IA | ● | ○ |
 | Melhor alimento entre candidatos (IA) | ● | ○ |
 | Equivalência calórica por IA | ● | ○ |
 | Dashboard de progresso | ● | ○ |
 | Cadastrar alimentos para terceiros | ○ | ● |
+| Marcar alimentos com tags de refeição | ○ | ● |
 | Convidar / vincular contraparte | ○ | ● |
+| Cadastrar a conta do paciente | ○ | ● |
+| Desfazer o vínculo | ● | ● |
 | Aceitar ou recusar vínculo | ● | ○ |
 | Consultar dados de outro usuário | ○ | ● |
 | Auditar histórico de IA de terceiros | ○ | ● |
@@ -242,13 +268,16 @@ possuem implementação** no código analisado. São registrados aqui exclusivam
 delimitar com precisão o que o protótipo cobre — e, no artigo, para compor a seção de
 trabalhos futuros.
 
-- Registro alimentar por **voz** ou por **imagem** (a entrada é textual em todas as telas).
+- **Supervisão do registro por foto, texto e voz**: essas interações não ficam no histórico de
+  IA e, portanto, não podem ser avaliadas pelo nutricionista (ver U-31 a U-34).
 - **Gamificação**: recompensas, metas semanais e compartilhamento em redes sociais.
 - **Receitas** geradas por IA a partir da meta calórica e das restrições.
 - **Conversa livre** entre paciente e nutricionista. O canal existente é de mão única: o
   profissional avalia e comenta as interações com a IA (N-15) e o paciente lê (U-29), sem
   poder responder.
-- **Aplicativos nativos** Android/iOS; a entrega atual é uma SPA web responsiva.
+- **Aplicativo Android/iOS** do paciente; a entrega atual é uma SPA web responsiva. A
+  arquitetura proposta (Angular + Capacitor sobre o mesmo código) e sua justificativa estão em
+  [`arquitetura-alvo.md`](arquitetura-alvo.md).
 - **Gravação e transcrição automática** de consultas (o registro da consulta é digitado).
 - Armazenamento e **interpretação de exames** laboratoriais.
 - **Monetização**: planos, limites de uso da IA por plano, anúncios e pagamentos.
@@ -259,4 +288,4 @@ trabalhos futuros.
 
 ---
 
-*Documento gerado a partir da análise do código-fonte do repositório. Última revisão: agosto de 2026.*
+*Documento gerado a partir da análise do código-fonte do repositório. Última revisão: outubro de 2026.*

@@ -145,11 +145,11 @@ Funções auxiliares cross-cutting. Hoje contém apenas `GetCurrentTime()` — a
 
 ### 4.6 `ai/`
 Wrapper isolado para integração com OpenAI:
-- `client.go` — cliente HTTP configurado com a `OPENAI_API_KEY` do `.env`. `Message.Content` aceita string (texto) ou `[]ContentPart` (texto + imagem, para visão). `NewClientWithTimeout` existe para chamadas lentas: a análise de foto usa 45s em vez dos 15s padrão. `Transcribe` manda um áudio para `/v1/audio/transcriptions` (multipart) e devolve o texto; usa o mesmo `APIError`, então o `Retry` vale para ela também.
+- `client.go` — cliente HTTP configurado com a `OPENAI_KEY` do `.env`. `Message.Content` aceita string (texto) ou `[]ContentPart` (texto + imagem, para visão). `NewClientWithTimeout` existe para chamadas lentas: a análise de foto usa 45s, e a descrição e a transcrição usam 30s, em vez dos 15s padrão. `Transcribe` manda um áudio para `/v1/audio/transcriptions` (multipart) e devolve o texto; usa o mesmo `APIError`, então o `Retry` vale para ela também.
 - `prompt.go` — templates dos prompts (cálculo de macros, substituição, sugestão, troca calórica, análise de foto do prato, extração dos alimentos de uma descrição em texto).
 - `retry.go` — retry exponencial para falhas transitórias.
 
-Handlers `ai-handler.go` consomem este pacote; nada fora de `ai/` deve falar diretamente com a OpenAI.
+Os handlers `ai-handler.go`, `ai-food-photo-handler.go`, `ai-food-text-handler.go` e o resumo de consulta consomem este pacote; nada fora de `ai/` deve falar diretamente com a OpenAI.
 
 ### 4.7 `config/`
 - `Init()` em `config.go` orquestra: carrega `.env`, inicializa logger, abre o DB.
@@ -246,6 +246,7 @@ resposta traz `replacedFoodId`.
 | PUT | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
 | DELETE | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/foods/search` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/patients/:id/meals` | `RequireNutritionistAuth` — refeições do paciente num dia (`?day=YYYY-MM-DD`), no mesmo formato de `GET /meal`; somente leitura |
 | GET | `/nutritionist/patients/:id/ai-history` | `RequireNutritionistAuth` |
 | PUT | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
 | DELETE | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
@@ -306,7 +307,7 @@ Definidas em `api/.env`. Obrigatórias:
 | `DB_NAME` | Nome do schema (`nutritiouz`) |
 | `JWT_SECRET` | Segredo HMAC para assinatura do JWT |
 | `FRONTEND_ORIGIN` | Origin permitida no CORS |
-| `OPENAI_API_KEY` | Chave da API OpenAI |
+| `OPENAI_KEY` | Chave da API OpenAI (o nome é este, não `OPENAI_API_KEY`) |
 | `PORT` | (opcional) porta HTTP — default `8080` |
 
 **NUNCA** commitar o `.env`. Manter um `.env.example` (sem segredos) atualizado é prática esperada.
