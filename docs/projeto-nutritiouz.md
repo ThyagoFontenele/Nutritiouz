@@ -37,11 +37,13 @@ numa só plataforma. É o que separa o Nutritiouz dos apps de contagem calórica
 
 O sistema tem **dois públicos com trilhas de uso separadas**:
 
-- **Usuário/paciente** — registra refeições, recebe ajuda da IA (substituições, sugestões,
-  equivalência calórica) e acompanha sua evolução. Plataforma-alvo: mobile (Android/iOS) com
-  suporte web.
-- **Nutricionista** — convida pacientes, prescreve alimentos, registra consultas e recebe
-  resumos gerados por IA. Plataforma-alvo: **web**.
+- **Usuário/paciente** — registra refeições (manualmente, por foto, por texto ou por voz),
+  recebe ajuda da IA (substituições, sugestões, equivalência calórica) e acompanha sua
+  evolução. Plataforma-alvo: aplicativo **Android/iOS em Angular + Capacitor** (proposto);
+  hoje, SPA web responsiva.
+- **Nutricionista** — convida ou cadastra pacientes, prescreve alimentos, acompanha o diário e
+  o uso de IA do paciente, registra consultas e recebe resumos gerados por IA.
+  Plataforma-alvo: **web**.
 
 ---
 
@@ -115,8 +117,11 @@ Tabela de funcionalidades do projeto, com o **status real no código**. Legenda:
 
 | Categoria | Funcionalidade | Descrição | Status | Onde no código |
 |---|---|---|---|---|
-| Controle Nutricional | Registro alimentar diário (texto) | Usuário digita o que comeu; o app identifica e calcula os macros | ✅ | `POST /meal/food`, `GET /meal`; `UserDayComponent`, `UserMealFormComponent` |
-| Controle Nutricional | Registro alimentar por **voz** | Ditar a refeição e o app interpretar (PLN) | 🔭 | — (proposto) |
+| Controle Nutricional | Registro alimentar diário (manual) | Usuário informa alimento, peso e macros; ao mudar o peso de uma porção já usada, os macros são recalculados proporcionalmente | ✅ | `POST /meal/food`, `GET /meal`; `UserDayComponent`, `UserMealFormComponent`, `PortionScaler` |
+| Controle Nutricional | Seleção em lote de alimentos já usados | Marcar vários alimentos do catálogo (próprios e prescritos) e registrá-los de uma vez; os que o nutricionista marcou para aquela refeição aparecem primeiro | ✅ | `GET /food`, `POST /meal/food/batch`; `FoodPickerDialogComponent` |
+| Controle Nutricional | Registro alimentar por **foto** do prato | Câmera ou galeria; a IA separa os alimentos do prato com peso e macros estimados | ✅ | `POST /ai/food/photo` (`FoodPhotoHandler`); FAB de IA em `UserDayComponent` |
+| Controle Nutricional | Registro alimentar por **texto** e **voz** (PLN) | Descrever ou ditar a refeição em linguagem natural; a IA transcreve o áudio e extrai os alimentos | ✅ | `POST /ai/food/transcribe`, `POST /ai/food/text`; `FoodTextDialogComponent`, `AudioRecorderService` |
+| Controle Nutricional | Revisão do que a IA identificou | Antes de gravar, o usuário escolhe a refeição, ajusta ou remove itens e salva tudo de uma vez | ✅ | `POST /meal/food/batch/new`; `FoodBatchResultDialogComponent` |
 | Controle Nutricional | Cálculo de macros do alimento por IA | Obter calorias/proteínas/carbo/gordura de um alimento e peso | ✅ | `POST /ai/food/macro` (`GetFoodMacroHandler`); `ai.service.fetchNutrients` |
 | Sugestões Inteligentes | **Substituição** de alimento por IA | Buscar 3 alternativas equivalentes para trocar um alimento (com motivo opcional) | ✅ | `POST /ai/food/replace` (`ReplaceFoodHandler`); `food-replace-dialog` |
 | Sugestões Inteligentes | **Sugestão** do melhor alimento por IA | Entre 2–10 candidatos, a IA escolhe o melhor para a meta do usuário | ✅ | `POST /ai/food/suggestion` (`SuggestFoodHandler`); `food-candidates-dialog` |
@@ -125,9 +130,12 @@ Tabela de funcionalidades do projeto, com o **status real no código**. Legenda:
 | Análise e Progresso | Gráficos de calorias e progresso | Acompanhamento semanal/mensal com base em registro e pesagens | 🟡 | `GET /meal/range` (`ListMealRangeHandler`); `UserDashboardComponent` (7/30 dias, Chart.js). Composição corporal/pesagens contínuas: parcial |
 | Integração com Nutricionista | Perfil profissional do nutri | Conta específica para lançar dietas e acompanhar pacientes | ✅ | `POST /nutritionist`, login próprio; rotas `/nutritionist/*` |
 | Integração com Nutricionista | Convite de paciente | Nutri convida usuário por e-mail; usuário aceita/recusa | ✅ | `POST /nutritionist/invite`, `GET /user/invites`, `PUT /user/invites/:id` |
-| Integração com Nutricionista | Prescrição de alimentos ao paciente | Nutri cria/edita biblioteca de alimentos do paciente | ✅ | `.../patients/:id/foods` (CRUD); `PatientDetailComponent` aba Foods |
+| Integração com Nutricionista | Cadastro de paciente pelo nutri | Nutri cria a conta de quem ainda não usa o app, já vinculada a ele | ✅ | `POST /nutritionist/patients` (`CreatePatientHandler`) |
+| Integração com Nutricionista | Prescrição de alimentos ao paciente | Nutri cria/edita biblioteca de alimentos do paciente (com estimativa de macros por IA e recálculo pelo peso) e marca em quais refeições cada um se encaixa | ✅ | `.../patients/:id/foods` (CRUD); `PatientDetailComponent` aba Foods; tabela `FoodMealType` |
+| Integração com Nutricionista | Histórico de refeições do paciente | Nutri navega, em modo leitura, pelo diário do paciente dia a dia | ✅ | `GET /nutritionist/patients/:id/meals`; `PatientMealHistoryComponent` |
 | Integração com Nutricionista | **Registro de consulta + resumo por IA** | Nutri registra a consulta; ao finalizar, a IA gera um resumo | ✅ | `.../consultations` (CRUD) + `.../finalize`; `ConsultationDetail/HistoryComponent` |
-| Integração com Nutricionista | **Histórico de uso de IA do paciente** | Nutri vê as interações de IA feitas pelo paciente | ✅ | `GET /nutritionist/patients/:id/ai-history`; `AiHistoryTabComponent` |
+| Integração com Nutricionista | **Histórico de uso de IA do paciente** | Nutri vê as interações de IA feitas pelo paciente (substituição, sugestão e equivalência; foto, texto e voz não entram) | ✅ | `GET /nutritionist/patients/:id/ai-history`; `AiHistoryTabComponent` |
+| Integração com Nutricionista | **Feedback do nutri sobre a IA** | Nutri concorda/discorda e comenta cada interação; o paciente recebe o retorno com indicador de não lido | ✅ | `PUT/DELETE .../ai-history/:historyId/feedback`, `GET /user/ai-feedback`; `NutritionistFeedbackComponent` |
 | Gamificação | Recompensas e compartilhamento | Recompensas visuais ao bater metas; compartilhar progresso | 🔭 | — (proposto) |
 | Segurança | Reportar sugestão de IA ao nutri/sistema | Usuário reporta uma resposta da IA em que não confia | 🔭 | — (proposto); hoje há disclaimer de IA nos diálogos de resultado |
 
@@ -165,12 +173,27 @@ temperatura baixa (respostas mais determinísticas).
    peso, medidas e data — **encadeando o resumo da consulta anterior** para descrever a
    evolução do paciente (mudança de peso, adesão). O resultado é gravado em `Consultation.AISummary`.
 
-**Processamento de linguagem natural (proposto):** a ideia de o usuário falar “comi arroz,
-frango e salada no almoço” e o app interpretar e buscar os alimentos é parte da proposta de IA
-do TCC (registro por voz/PLN — ver tabela, status 🔭).
+**Registro alimentar por foto, texto e voz (implementado):** três modos em que a IA propõe os
+alimentos e o paciente confirma. Ao contrário das operações 2 a 4, **não** usam o perfil do
+usuário como contexto e **não** são gravados em `UserAiHistory`.
+
+6. **Foto do prato** — `POST /ai/food/photo`. A imagem (reduzida no cliente a 1 024 px) vai ao
+   `gpt-4.1-mini` com visão, que separa até 10 alimentos com peso e macros estimados (base
+   TACO/USDA). Tempo limite de 45 s.
+7. **Descrição em linguagem natural** — `POST /ai/food/text`. O paciente escreve, por exemplo,
+   “almocei arroz, feijão e um filé de frango”, e a IA extrai os alimentos no mesmo formato da
+   foto. É a realização do **PLN** previsto na proposta original.
+8. **Ditado** — `POST /ai/food/transcribe`. O áudio (até 60 s) é transcrito pelo
+   `gpt-4o-mini-transcribe` e o texto entra no campo da descrição, onde pode ser corrigido
+   antes de seguir para a operação 7.
+
+Os três terminam na mesma **revisão**: o paciente escolhe a refeição, ajusta ou remove itens e
+só então grava (`POST /meal/food/batch/new`). A foto e o áudio não são armazenados.
 
 **Confiabilidade:** os diálogos de resultado da IA exibem um *disclaimer* sobre a precisão das
-respostas; o histórico de uso de IA fica disponível ao nutricionista para revisão.
+respostas; o histórico das operações 2 a 4 fica disponível ao nutricionista, que pode avaliá-las
+e comentá-las, e esse retorno chega ao paciente. As operações 6 a 8 ficam fora desse ciclo de
+supervisão: o nutricionista vê os alimentos confirmados no diário, não a proposta da IA.
 
 ---
 
@@ -195,6 +218,24 @@ Angular separam as áreas de usuário e de nutricionista.
 (paciente, Angular + Capacitor) sobre AWS, com os requisitos que ela introduz e as alternativas
 descartadas, está em [`arquitetura-alvo.md`](arquitetura-alvo.md). Nada dali está implementado.
 
+**Decisão de stack do app (para a defesa):** Angular + Capacitor foi escolhido por método, não
+por reaproveitamento de código (seção 14.1 de `arquitetura-alvo.md`):
+
+1. **Filtros eliminatórios:** PWA cai por não ter push confiável no iOS nem Keychain; Flutter
+   como cliente único cai porque o Web em *canvas* não cumpre o orçamento de bundle do Web.
+2. **Matriz ponderada** entre Capacitor, React Native, Flutter, Kotlin Multiplatform e nativo:
+   Capacitor 4,30; React Native 3,80; Flutter 3,50. O critério dominante é a consistência
+   dos dados de saúde entre nutricionista e paciente (`UserMealStore` e os cartões de alimento
+   já são os mesmos nos dois perfis).
+3. **Análise de sensibilidade:** a escolha se mantém com pesos iguais e com o peso da UX mobile
+   dobrado; só muda se consistência e manutenção pesarem menos de ~34 %.
+4. **Validação por medição** (*cold start* e fluidez em Android intermediário), com plano de
+   saída para React Native.
+
+Evidência concreta: a foto e o ditado já usam APIs Web padrão (`<input capture>`,
+`MediaRecorder`) e rodam na WebView do Capacitor só com a declaração de permissões. Em Flutter
+ou React Native, a captura e a revisão teriam de ser reescritas.
+
 ---
 
 ## 8. Modelo de dados (entidades principais)
@@ -208,10 +249,12 @@ Resumo das entidades GORM / tabelas MySQL. Esquema completo: [`guidelines-databa
 | **NutritionistPatient** | Tabela-ponte do vínculo nutricionista ↔ paciente |
 | **PatientInvite** | Convite por e-mail (Pendente/Aceito/Recusado) que origina o vínculo |
 | **UserFood** | Alimento (nome, peso, macros); `CreatedBy` distingue criado pelo usuário ou pelo nutri |
+| **FoodMealType** | Tags de refeição de um alimento (café/almoço/lanche/janta), definidas pelo nutri ao prescrever |
 | **UserDayMeal** + **MealFood** | Refeição de um dia (café/almoço/lanche/janta) e seus alimentos com quantidade |
 | **NutritionistPatientFood** | Alimentos prescritos pelo nutricionista a um paciente |
 | **Consultation** | Consulta: título, anotações, observações, próximos passos, peso, medidas, **AISummary**, status (Em andamento/Finalizada), data |
-| **UserAiHistory** | Registro de cada interação de IA do paciente: tipo, input, contexto do usuário e output (JSON) |
+| **UserAiHistory** | Registro de cada interação de IA do paciente (substituição, sugestão, equivalência): tipo, input, contexto do usuário e output (JSON) |
+| **AiHistoryFeedback** | Avaliação (concorda/discorda) e comentário do nutri sobre uma interação, com estado de leitura do paciente |
 
 ---
 
@@ -239,7 +282,8 @@ Resumo das entidades GORM / tabelas MySQL. Esquema completo: [`guidelines-databa
 
 Itens previstos como expansão (do `Objetivo.md` e dos status 🔭/🟡 da seção 5):
 
-- Registro alimentar por **voz** e interpretação por **PLN**.
+- Levar o registro por **foto, texto e voz** para o histórico de IA, permitindo que o
+  nutricionista avalie também essas propostas (hoje ficam fora do ciclo de supervisão).
 - **Receitas inteligentes** geradas por IA (meta calórica + restrições + preferências).
 - **Gamificação**: recompensas visuais por metas e compartilhamento em redes sociais.
 - **Reportar** sugestões de IA ao nutricionista ou ao sistema.
@@ -247,4 +291,5 @@ Itens previstos como expansão (do `Objetivo.md` e dos status 🔭/🟡 da seç�
 - **Consultas remotas** integradas à plataforma.
 - **Pagamento direto** pelos serviços do nutricionista.
 - Acompanhamento de **composição corporal** com pesagens contínuas (hoje parcial).
-- App **mobile nativo** (Android/iOS) para o usuário (hoje SPA web/responsiva).
+- **Aplicativo Android/iOS** do paciente em **Angular + Capacitor** (hoje SPA web responsiva).
+  Arquitetura, justificativa da stack e roadmap em [`arquitetura-alvo.md`](arquitetura-alvo.md).

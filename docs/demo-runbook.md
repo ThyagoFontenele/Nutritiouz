@@ -50,7 +50,7 @@ docker-compose up -d
 ```
 
 Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem:
-1. `api/db/tables.sql` → cria as 10 tabelas
+1. `api/db/tables.sql` → cria as 12 tabelas
 2. `api/db/seed.sql` → popula o cenário de demonstração
 
 > Não há `AutoMigrate` no backend nem execução de SQL pela aplicação: a criação das
@@ -114,30 +114,45 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
    - **Sugestão** do melhor alimento (`/ai/food/suggestion`)
    - **Substituição** de um alimento (`/ai/food/replace`)
    - **Equivalência calórica** (`/ai/food/swap`)
-4. **Dashboard** — gráfico dos últimos 7/30 dias, médias e estimativa de progresso.
+4. **Registro por foto** (botão IA → *Registrar por foto* → *Tirar foto* ou *Escolher da
+   galeria*) — fotografar um prato; a IA
+   separa os alimentos com peso e macros. Na revisão, escolher a refeição, ajustar um peso,
+   remover um item e salvar. Leve uma foto de prato já salva na galeria como plano B.
+5. **Registro por texto e voz** (botão IA → *Descrever refeição*) — ditar *"almocei arroz, feijão e um
+   filé de frango"*, mostrar o texto transcrito no campo, corrigir algo e enviar. Cai na mesma
+   revisão do passo 4.
+6. **Dashboard** — gráfico dos últimos 7/30 dias, médias e estimativa de progresso.
+
+> Os passos 4 e 5 só aparecem em datas editáveis (hoje e ontem). Câmera e microfone no
+> **celular** exigem HTTPS: ver seção 10. No desktop, *Tirar foto* abre o seletor de arquivos,
+> e o microfone funciona em `http://localhost`.
 
 ### Fluxo do nutricionista (login: `nutri@demo.com`)
-5. **Lista de pacientes** → abrir **João**.
-6. **Card de resumo de consulta** (resumo gerado por IA da última consulta).
-7. Aba **Alimentos** — alimentos prescritos (CRUD).
-8. Aba **Histórico de IA** — o que o paciente consultou na IA (transparência para o nutri).
-9. **Feedback na aba de IA** — concordar/discordar e comentar uma interação. Mostrar que trocar
-   de concordo para discordo é um clique só, e que tirar a avaliação de um item sem comentário
-   apaga o feedback (o item desaparece da tela do paciente).
-10. **Consultas** — abrir a finalizada (com **resumo por IA**) e criar/finalizar uma nova.
-11. **Convite** — mostrar o envio; e, em outra aba logado como `carlos@demo.com`, **aceitar** o
-    convite pendente para vê-lo virar paciente.
+7. **Lista de pacientes** → abrir **João**.
+8. **Card de resumo de consulta** (resumo gerado por IA da última consulta).
+9. Aba **Alimentos** — alimentos prescritos (CRUD), com as tags de refeição.
+10. **Histórico de refeições** — o diário do João, dia a dia, em modo leitura (inclui o que foi
+    registrado por foto e voz nos passos 4 e 5).
+11. Aba **Histórico de IA** — o que o paciente consultou na IA (transparência para o nutri).
+12. **Feedback na aba de IA** — concordar/discordar e comentar uma interação. Mostrar que trocar
+    de concordo para discordo é um clique só, e que tirar a avaliação de um item sem comentário
+    apaga o feedback (o item desaparece da tela do paciente).
+13. **Consultas** — abrir a finalizada (com **resumo por IA**) e criar/finalizar uma nova.
+14. **Convite** — mostrar o envio; e, em outra aba logado como `carlos@demo.com`, **aceitar** o
+    convite pendente para vê-lo virar paciente. Alternativa: **cadastrar um paciente novo**
+    pela própria lista, já vinculado ao nutri.
 
 ### Fechando o ciclo (volte para o paciente `joao@demo.com`)
-12. **Badge abaixo do ícone do nutricionista** na barra superior — o seed já entra com
-    feedback não lido, e o passo 9 acrescenta mais um.
-13. **Tela de feedback** — o que o nutri achou de cada resposta da IA, em ordem cronológica.
+15. **Badge abaixo do ícone do nutricionista** na barra superior — o seed já entra com
+    feedback não lido, e o passo 12 acrescenta mais um.
+16. **Tela de feedback** — o que o nutri achou de cada resposta da IA, em ordem cronológica.
     Voltar e mostrar que o badge sumiu, inclusive depois de recarregar o app.
     Só aparecem interações que receberam feedback.
 
 ### Diferencial a enfatizar
 Integração nativa **nutricionista + IA voltada ao paciente** numa só plataforma — a IA apoia
-diretamente o paciente (macros/substituições/equivalências) **e** dá ao nutricionista resumo de
+diretamente o paciente (registro por foto, texto e voz; macros/substituições/equivalências)
+**e** dá ao nutricionista resumo de
 consulta por IA e visibilidade do uso de IA do paciente. O feedback fecha esse ciclo: a
 supervisão profissional sobre a IA volta ao paciente pelo mesmo canal em que a recomendação
 foi dada, e não fica só no lado do nutri.
@@ -146,10 +161,13 @@ foi dada, e não fica só no lado do nutri.
 
 ## 8. Precisão do discurso (o que é / não é entregue)
 
-**Entregue (pode apresentar como pronto):** diário alimentar, cálculo/substituição/sugestão/
-equivalência por IA, dashboard, cadastro/login (usuário e nutri), convite de paciente,
-prescrição de alimentos, consulta com resumo por IA, histórico de IA do paciente, feedback do
-nutricionista sobre as interações com a IA (com aviso e tela de leitura no lado do paciente).
+**Entregue (pode apresentar como pronto):** diário alimentar, seleção em lote de alimentos já
+usados, registro por foto, por texto e por voz (com revisão antes de gravar),
+cálculo/substituição/sugestão/equivalência por IA, dashboard, cadastro/login (usuário e
+nutri), convite de paciente, cadastro de paciente pelo nutri, prescrição de alimentos com tags
+de refeição, histórico de refeições do paciente, consulta com resumo por IA, histórico de IA do
+paciente, feedback do nutricionista sobre as interações com a IA (com aviso e tela de leitura
+no lado do paciente).
 
 **Descrever com cuidado:**
 - "Plano alimentar" = **lista de alimentos prescritos** por paciente, não um plano de refeições
@@ -160,10 +178,19 @@ nutricionista sobre as interações com a IA (com aviso e tela de leitura no lad
   apenas sugestão/substituição/equivalência são registradas) — logo, macro não recebe feedback.
 - A tela de feedback do paciente é **somente leitura**. Não é um chat: o paciente não responde.
   Chamá-la de "conversa" na apresentação gera a expectativa errada.
+- O registro por **foto, texto e voz também não entra no histórico de IA**: o nutri vê os
+  alimentos confirmados no diário (passo 10), mas não a foto nem a proposta original da IA, e
+  não pode avaliá-la. A foto e o áudio não são guardados — apresente isso como escolha de
+  privacidade, e o restante como limitação.
+- Pesos e macros da foto são **estimativas visuais**; por isso existe a revisão antes de gravar.
+- O ditado usa **transcrição no servidor** (`gpt-4o-mini-transcribe`), não reconhecimento de
+  fala no aparelho.
 
-**Trabalhos futuros (NÃO apresentar como pronto):** registro por voz/PLN, receitas inteligentes
-por IA, gamificação, conversa livre entre paciente e nutricionista, interpretação de exames,
-consultas remotas integradas, pagamento ao nutri, app mobile nativo.
+**Trabalhos futuros (NÃO apresentar como pronto):** receitas inteligentes por IA, gamificação,
+conversa livre entre paciente e nutricionista, interpretação de exames, consultas remotas
+integradas, pagamento ao nutri, app Android/iOS em Angular + Capacitor (arquitetura e
+justificativa em `arquitetura-alvo.md`, seção 14.1),
+supervisão do registro por foto/voz pelo nutricionista.
 
 ---
 
@@ -176,3 +203,32 @@ consultas remotas integradas, pagamento ao nutri, app mobile nativo.
 | Login não completa no browser | CORS/cookie | `FRONTEND_ORIGIN` exato = `http://localhost:4200` |
 | IA responde "unavailable" | chave ausente/errada | definir **`OPENAI_KEY`** (não `OPENAI_API_KEY`) no `.env` |
 | Telas vazias | banco sem seed | verificar execução do `02-seed.sql` (seção 3) |
+| Botão de ditado avisa que o microfone não está disponível | página fora de contexto seguro (HTTP por IP da rede) | usar `localhost` no desktop ou HTTPS no celular (seção 10) |
+| Login não persiste no celular | cookie `Secure` recusado em HTTP | HTTPS no celular (seção 10) |
+| Foto da galeria não carrega no Chrome desktop | formato HEIC (iPhone) não decodificado pelo navegador | usar JPEG/PNG, ou fazer o demo de foto no celular |
+| "Não identificamos um alimento na foto" | IA não achou alimento (foto escura, prato cortado) | tirar outra foto, mais de cima e com luz |
+
+---
+
+## 10. Demonstrar foto e voz no celular
+
+O cookie de sessão é `Secure` e `getUserMedia` só existe em contexto seguro, então o celular
+precisa abrir o front por **HTTPS**. Celular e PC na mesma Wi-Fi:
+
+1. Descobrir o IP do PC com `ipconfig` (ex.: `192.168.15.3`).
+2. Criar `frontend/proxy.phone.json` (não versionar):
+   ```json
+   { "/api": { "target": "http://localhost:8080", "secure": false, "changeOrigin": true } }
+   ```
+3. Em `frontend/src/environments/environment.ts`, trocar **temporariamente** `apiBaseUrl` para
+   `'/api'`. Reverter depois (`git checkout -- frontend/src/environments/environment.ts`).
+4. Subir a API aceitando a origem HTTPS (o CORS recusa a requisição se a origem não bater):
+   ```bash
+   FRONTEND_ORIGIN=https://192.168.15.3:4200 go run main.go
+   ```
+5. Subir o front exposto na rede, com certificado autoassinado:
+   ```bash
+   ng serve --host 0.0.0.0 --ssl --proxy-config proxy.phone.json
+   ```
+6. No celular, abrir `https://192.168.15.3:4200` e aceitar o aviso de certificado. Se a página
+   não abrir, liberar o Node.js no Firewall do Windows para redes privadas.

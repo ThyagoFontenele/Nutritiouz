@@ -17,22 +17,22 @@
 
 | Ator | Descrição | Casos de uso |
 |---|---|---|
-| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" ao ficar vinculada a um nutricionista — por aceitar o convite dele (CDU-13) ou por ter a conta cadastrada por ele (CDU-25) —, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23 |
-| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-14 a CDU-22, CDU-25 |
+| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" ao ficar vinculada a um nutricionista — por aceitar o convite dele (CDU-13) ou por ter a conta cadastrada por ele (CDU-25) —, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23, CDU-24, CDU-26 a CDU-28 |
+| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-07, CDU-14 a CDU-22, CDU-25, CDU-29 |
 | **Visitante** | Pessoa não autenticada. Especialização abstrata: existe apenas até concluir o cadastro ou a autenticação. | CDU-01, CDU-02, CDU-03 |
 
 ### 1.2 Ator secundário (sistema externo)
 
 | Ator | Descrição | Participa de |
 |---|---|---|
-| **Serviço de IA (OpenAI)** | API externa de *chat completions*, acessada exclusivamente pelo backend, responsável por estimar valores nutricionais, sugerir substituições, escolher entre candidatos, calcular equivalências calóricas e resumir consultas. | CDU-07, CDU-09, CDU-10, CDU-11, CDU-20 |
+| **Serviço de IA (OpenAI)** | APIs externas de *chat completions* (texto e imagem) e de transcrição de áudio, acessadas exclusivamente pelo backend, responsáveis por estimar valores nutricionais, sugerir substituições, escolher entre candidatos, calcular equivalências calóricas, identificar alimentos em fotos e descrições, transcrever o ditado e resumir consultas. | CDU-07, CDU-09, CDU-10, CDU-11, CDU-20, CDU-26, CDU-27 |
 
 ### 1.3 Relação entre atores e pacotes funcionais
 
 | Pacote | Usuário / Paciente | Nutricionista | Serviço de IA |
 |---|:---:|:---:|:---:|
 | Conta e Autenticação | ● | ● | — |
-| Registro Alimentar | ● | — | ● (estimativa de macros) |
+| Registro Alimentar | ● | — | ● (estimativa de macros; foto, texto e voz) |
 | Assistência por IA | ● | — | ● |
 | Acompanhamento | ● | — | — |
 | Vínculo | ● (responde) | ● (convida) | — |
@@ -70,6 +70,10 @@
 | CDU-23 | Ler o feedback do nutricionista | Usuário / Paciente | RF-55, RF-56, RF-57 |
 | CDU-24 | Registrar vários alimentos já cadastrados de uma vez | Usuário | RF-58, RF-59 |
 | CDU-25 | Cadastrar paciente já vinculado | Nutricionista | RF-60, RF-61 |
+| CDU-26 | Registrar refeição por foto | Usuário | RF-78 |
+| CDU-27 | Registrar refeição por descrição ou ditado | Usuário | RF-79, RF-80 |
+| CDU-28 | Revisar e gravar os alimentos propostos pela IA | Usuário | RF-77, RF-81, RF-82 |
+| CDU-29 | Consultar o histórico de refeições do paciente | Nutricionista | RF-85 |
 
 **Relacionamentos entre casos de uso**
 
@@ -81,6 +85,8 @@
 - CDU-25 é alternativa a CDU-14 seguido de CDU-13: reaproveita a tela de CDU-01 e dispensa convite e aceite.
 - CDU-22 `«extend»` CDU-17 — o histórico de IA, antes somente leitura, passa a aceitar avaliação e comentário.
 - CDU-22 é pré-condição de CDU-23: sem feedback registrado, a tela do paciente fica vazia.
+- CDU-26 e CDU-27 `«include»` CDU-28 — a IA só propõe; nada é gravado sem a revisão do usuário.
+- CDU-26 e CDU-27 **não** alimentam CDU-17 nem CDU-22: essas interações não são gravadas no histórico de IA, então o nutricionista não as audita nem avalia.
 
 ---
 
@@ -490,6 +496,103 @@
 
 ---
 
+### CDU-26 — Registrar refeição por foto
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Ator secundário** | Serviço de IA |
+| **Objetivo** | Registrar os alimentos de um prato a partir de uma foto, sem digitá-los. |
+| **Pré-condições** | Sessão ativa; data selecionada editável (hoje ou ontem). |
+| **Pós-condições** | Nenhuma, até a confirmação no CDU-28. A foto não é armazenada. |
+| **Requisitos** | RF-78 · RN-33, RN-34, RN-35 · RNF-73, RNF-75 |
+| **Relação** | `«include»` CDU-28. |
+
+**Fluxo principal**
+
+1. O usuário abre o botão de IA da tela do dia e escolhe *Registrar por foto*.
+2. O sistema oferece *Tirar foto* (câmera traseira) e *Escolher da galeria*.
+3. O usuário fotografa o prato ou escolhe uma imagem.
+4. O cliente reduz o maior lado da imagem a 1 024 px, reexporta em JPEG e a envia, exibindo um indicador de análise enquanto aguarda.
+5. O sistema valida o formato pelos próprios bytes do arquivo e o tamanho, e envia a imagem ao serviço de IA com o *prompt* de identificação de alimentos, sem o perfil do usuário.
+6. O serviço de IA devolve os alimentos do prato, cada um com nome, peso e macronutrientes estimados, e uma explicação.
+7. O sistema descarta itens inválidos, limita a lista a 10 alimentos e devolve o resultado.
+8. Executa-se o CDU-28, com a foto exibida no topo da revisão.
+
+**Fluxos alternativos**
+
+- **A1 — Imagem que o navegador não decodifica** (por exemplo, HEIC no Chrome desktop): mensagem de erro antes de qualquer envio.
+- **A2 — Arquivo acima de 5 MB:** `413` com mensagem de limite.
+- **A3 — Formato diferente de JPEG, PNG ou WebP:** `400` com mensagem de formato não suportado.
+- **A4 — Nenhum alimento identificado:** `422` com orientação para tentar outra foto.
+- **A5 — Serviço de IA indisponível ou resposta malformada:** até duas tentativas em até 45 s cada; depois `500` e notificação de erro. O diário continua utilizável (CDU-05).
+- **A6 — Data anterior a ontem:** a ação não é apresentada (RN-10).
+
+---
+
+### CDU-27 — Registrar refeição por descrição ou ditado
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Ator secundário** | Serviço de IA |
+| **Objetivo** | Registrar uma refeição descrevendo-a em linguagem natural, por texto ou por voz. |
+| **Pré-condições** | Sessão ativa; data selecionada editável. Para ditar: contexto seguro (HTTPS ou `localhost`) e permissão de microfone. |
+| **Pós-condições** | Nenhuma, até a confirmação no CDU-28. O áudio não é armazenado. |
+| **Requisitos** | RF-79, RF-80 · RN-33, RN-34, RN-35 · RNF-73, RNF-74, RNF-75 |
+| **Relação** | `«include»` CDU-28. |
+
+**Fluxo principal**
+
+1. O usuário abre o botão de IA e escolhe *Descrever refeição*.
+2. O sistema abre o diálogo de descrição, que não fecha por clique externo.
+3. O usuário escreve a descrição (por exemplo, *"almocei arroz, feijão e um filé de frango"*) e/ou aciona o ditado (fluxo A1).
+4. O usuário envia a descrição.
+5. O sistema valida o texto (não vazio, até 1 000 caracteres) e o envia ao serviço de IA com o *prompt* de extração de alimentos, sem o perfil do usuário.
+6. O serviço de IA devolve os alimentos citados, no mesmo formato do CDU-26.
+7. Executa-se o CDU-28, com a descrição exibida no topo da revisão.
+
+**Fluxos alternativos**
+
+- **A1 — Ditado:** o usuário inicia a gravação; o sistema pede permissão de microfone, grava exibindo o tempo decorrido sobre o limite e para sozinho aos 60 s. Ao encerrar, o áudio é enviado para transcrição e o texto é **acrescentado** ao que já estava no campo, onde pode ser corrigido. O microfone é liberado ao encerrar ou ao fechar o diálogo. Retorna ao passo 3.
+- **A2 — Microfone indisponível ou permissão negada:** mensagem explicativa; a descrição por texto continua disponível.
+- **A3 — Áudio acima de 5 MB ou em formato não reconhecido:** `413` ou `400`, com a mensagem exibida no diálogo.
+- **A4 — Áudio sem fala inteligível:** `422` ("Não entendemos o áudio").
+- **A5 — Descrição sem nenhum alimento reconhecível:** `422` com orientação para descrever de outro jeito.
+- **A6 — Serviço de IA indisponível:** até duas tentativas em até 30 s cada; depois mensagem de erro no diálogo, preservando o texto digitado.
+
+---
+
+### CDU-28 — Revisar e gravar os alimentos propostos pela IA
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário |
+| **Objetivo** | Decidir o que a IA identificou e gravar o resultado no diário em uma única operação. |
+| **Pré-condições** | CDU-26 ou CDU-27 devolveu ao menos um alimento. |
+| **Pós-condições** | Alimentos gravados na refeição escolhida (novos `UserFood` ou porções reaproveitadas, mais os vínculos em `MealFood`); ou nada gravado, se descartado. |
+| **Requisitos** | RF-81, RF-82 · RN-05, RN-06, RN-32, RN-36 · RNF-44 |
+| **Relação** | Incluído por CDU-26 e CDU-27. |
+
+**Fluxo principal**
+
+1. O sistema exibe a origem (a foto ou a descrição), a explicação da IA e um cartão por alimento proposto.
+2. O usuário escolhe a refeição de destino; não há valor pré-selecionado.
+3. O usuário pode editar nome, peso, quantidade e macronutrientes de um item — ao mudar o peso, os macros são recalculados proporcionalmente (RF-77) — ou removê-lo.
+4. O usuário confirma.
+5. O sistema valida o lote inteiro (tipo de refeição, até 50 itens, nome, peso positivo, macros não negativos, quantidade entre 1 e 999).
+6. Em uma única transação, o sistema localiza ou cria a refeição e, para cada item, reaproveita a porção idêntica já acessível (mesmo nome e peso) ou cria uma nova; se o alimento já estiver na refeição, soma a quantidade.
+7. A *store* local é atualizada e os totais do dia são recalculados.
+
+**Fluxos alternativos**
+
+- **A1 — Descartar:** o diálogo fecha e nada é gravado.
+- **A2 — Todos os itens removidos ou refeição não escolhida:** a confirmação permanece desabilitada.
+- **A3 — Item inválido no lote:** `400` e o lote **inteiro** é reprovado (tudo-ou-nada).
+- **A4 — Falha de rede ou erro interno ao gravar:** notificação de erro; a revisão permanece aberta com as edições do usuário.
+
+---
+
 ## 4. Especificação dos casos de uso — Nutricionista
 
 ### CDU-14 — Convidar paciente
@@ -577,6 +680,31 @@
 
 ---
 
+### CDU-29 — Consultar o histórico de refeições do paciente
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Ver o que o paciente efetivamente comeu, dia a dia, para orientar a consulta. |
+| **Pré-condições** | Paciente vinculado. |
+| **Pós-condições** | Nenhuma: somente leitura. |
+| **Requisitos** | RF-85 · RN-14, RN-38 |
+
+**Fluxo principal**
+
+1. Na ficha do paciente, o nutricionista aciona o histórico de refeições.
+2. O sistema verifica o vínculo e carrega as refeições do dia corrente, no mesmo formato do diário do paciente.
+3. O sistema exibe o anel de calorias contra a meta **do paciente**, os totais de macronutrientes e o acordeão das quatro refeições, sem ações de IA, registro, edição ou remoção.
+4. O nutricionista escolhe outra data no calendário; o sistema recarrega as refeições daquele dia.
+
+**Fluxos alternativos**
+
+- **A1 — Dia sem registro:** refeições vazias e totais zerados.
+- **A2 — Paciente não vinculado a este nutricionista:** retorno `404`.
+- **A3 — Falha ao carregar:** notificação com ação de nova tentativa.
+
+---
+
 ### CDU-16 — Prescrever alimentos ao paciente
 
 | Campo | Conteúdo |
@@ -585,12 +713,12 @@
 | **Objetivo** | Manter a lista de alimentos recomendados a um paciente. |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Alimento criado, alterado ou desvinculado; alimentos prescritos passam a aparecer na busca do paciente. |
-| **Requisitos** | RF-41, RF-42, RF-38 · RN-09, RN-14 |
+| **Requisitos** | RF-41, RF-42, RF-38, RF-19, RF-77, RF-84 · RN-09, RN-14, RN-37 |
 
 **Fluxo principal — cadastrar**
 
 1. Na aba de alimentos, o nutricionista aciona a inclusão.
-2. Informa nome, peso e macronutrientes.
+2. Informa nome, peso e macronutrientes — opcionalmente estimados por IA (CDU-07) — e marca as refeições em que o alimento se encaixa. Ao mudar o peso de um alimento escolhido na busca, os macros são recalculados proporcionalmente.
 3. O sistema verifica o vínculo com o paciente e valida nome preenchido e peso positivo.
 4. Cria o alimento com autoria do nutricionista e o vincula ao paciente na tabela-ponte.
 5. O alimento passa a ser sugerido no autocomplete do paciente, sinalizado como prescrito.
@@ -824,7 +952,7 @@
 | RF-13, RF-17, RF-18 | CDU-06 |
 | RF-14 | CDU-05 |
 | RF-16 | CDU-08 |
-| RF-19 | CDU-07 |
+| RF-19 | CDU-07, CDU-16 |
 | RF-20, RF-21 | CDU-09 |
 | RF-22 | CDU-10 |
 | RF-23 | CDU-11 |
@@ -847,6 +975,12 @@
 | RF-55, RF-56, RF-57 | CDU-23 |
 | RF-58, RF-59 | CDU-24 |
 | RF-60, RF-61 | CDU-25 |
+| RF-77 | CDU-05, CDU-16, CDU-28 |
+| RF-78 | CDU-26 |
+| RF-79, RF-80 | CDU-27 |
+| RF-81, RF-82 | CDU-28 |
+| RF-84 | CDU-16, CDU-24 |
+| RF-85 | CDU-29 |
 
 ---
 
@@ -863,7 +997,7 @@ artigo e para a construção de uma suíte de testes.
 | T-04 | Usuário comum acessando endpoint de nutricionista | CDU-03 | `403` |
 | T-05 | Requisição com cookie expirado | CDU-03 | `401` |
 | T-06 | Dois registros simultâneos do mesmo tipo de refeição no mesmo dia | CDU-05 | Uma única refeição criada; segundo registro reaproveita a existente |
-| T-07 | Alimento com nome e peso duplicados | CDU-05 | `409` com mensagem específica |
+| T-07 | Alimento com nome e peso iguais aos de uma porção já acessível | CDU-05 | Porção existente reaproveitada, com os macros dela; nenhuma linha nova em `UserFood` |
 | T-08 | Edição de alimento presente em duas refeições | CDU-05 | Novo alimento criado; a outra refeição permanece inalterada |
 | T-09 | Remoção de alimento também prescrito por nutricionista | CDU-08 | Vínculo removido; alimento preservado |
 | T-10 | Sugestão de IA com 1 candidato | CDU-10 | `400` |
@@ -899,7 +1033,24 @@ artigo e para a construção de uma suíte de testes.
 | T-40 | Cadastro de paciente com e-mail já usado por outra conta | CDU-25 | `400`; nenhuma conta criada e nenhum vínculo novo |
 | T-41 | Cadastro para e-mail com convite pendente de outro nutricionista | CDU-25 | Convite recusado automaticamente; um único vínculo, o de quem cadastrou |
 | T-42 | Paciente cadastrado pelo nutricionista desfaz o vínculo | CDU-25 | Conta preservada e sem nutricionista; prescrições fora do diário |
+| T-43 | Foto de prato com três alimentos visíveis | CDU-26 | Três itens propostos, com peso e macros; nada gravado antes da revisão |
+| T-44 | Foto sem alimento (paisagem, documento) | CDU-26 | `422` com orientação para tentar outra foto |
+| T-45 | Arquivo de texto renomeado para `.jpg` | CDU-26 | `400`: o tipo é detectado pelos bytes, não pela extensão |
+| T-46 | Imagem acima de 5 MB enviada direto à API | CDU-26 | `413` |
+| T-47 | Ditado interrompido pelo limite de 60 s | CDU-27 | Gravação para sozinha; texto transcrito acrescentado ao campo |
+| T-48 | Ditado com texto já escrito no campo | CDU-27 | A transcrição entra depois do texto existente, sem substituí-lo |
+| T-49 | Fechar o diálogo durante a gravação | CDU-27 | Gravação descartada e microfone liberado (indicador do sistema apaga) |
+| T-50 | Descrição com 1 001 caracteres | CDU-27 | Envio bloqueado no cliente; `400` se enviada direto à API |
+| T-51 | Revisão confirmada com um item cujo nome e peso já existem no catálogo | CDU-28 | Porção reaproveitada; se já estiver na refeição, quantidade somada |
+| T-52 | Revisão com um item de peso zero enviada direto à API | CDU-28 | `400`; nenhum item do lote gravado |
+| T-53 | Descartar a revisão | CDU-28 | Nenhuma alteração no diário, em `UserFood` nem em `UserAiHistory` |
+| T-54 | Registro por foto seguido de consulta ao histórico de IA pelo nutricionista | CDU-26, CDU-17 | Alimentos aparecem no diário do paciente; nenhuma entrada nova no histórico de IA |
+| T-55 | Alimento marcado pelo nutricionista só para o almoço, aberto o lote do jantar | CDU-16, CDU-24 | Alimento listado (não escondido), depois dos marcados para o jantar e dos já registrados no jantar |
+| T-56 | Paciente abre o lote de uma refeição com alimentos que tenham tags | CDU-24 | Nenhuma tag exibida ao paciente; só a ordem muda |
+| T-57 | Nutricionista abre o histórico de refeições de paciente de outro profissional | CDU-29 | `404`, indistinguível de paciente inexistente |
+| T-58 | Nutricionista navega para um dia sem registros do paciente | CDU-29 | Refeições vazias e totais zerados, sem ações de edição |
+| T-59 | Nutricionista escolhe "Arroz branco 150 g" na busca e muda o peso para 100 g | CDU-16 | Calorias e macros do formulário recalculados para dois terços dos valores de 150 g, ainda editáveis |
 
 ---
 
-*Documento gerado a partir da análise do código-fonte do repositório. Última revisão: agosto de 2026.*
+*Documento gerado a partir da análise do código-fonte do repositório. Última revisão: outubro de 2026.*

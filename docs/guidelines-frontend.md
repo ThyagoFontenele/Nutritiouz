@@ -43,12 +43,15 @@ frontend/src/app/
 └── shared/                    # Componentes e serviços compartilhados
     ├── user-meal.store.ts     # Store de signals para refeições
     ├── ai.service.ts          # Chamadas para endpoints /ai/*
+    ├── audio-recorder.service.ts  # Gravação do ditado (MediaRecorder)
+    ├── image-resize.ts        # Reduz a foto antes do upload
+    ├── portion-scaler.ts      # Recalcula macros ao mudar o peso
     ├── nutritiouz-toolbar/
     ├── confirmation-dialog/
-    ├── food-ai-result/
+    ├── food-ai-result-dialog/
     ├── food-replace-dialog/
-    ├── food-candidates/
-    └── food-calorie-swap/
+    ├── food-candidates-dialog/
+    └── food-calorie-swap-dialog/
 ```
 
 **Regra:** componentes específicos de um domínio ficam dentro de `user/` ou `nutritionist/`. Apenas o que é genuinamente reutilizável entre os dois perfis vai para `shared/`.
@@ -178,10 +181,19 @@ Modo strict completo está ativo (`strict`, `strictTemplates`, `strictInjectionP
 ## 10. IA / Endpoints `/ai/*`
 
 Toda integração com IA passa por `app/shared/ai.service.ts`, que conversa com o backend (não com OpenAI direto). Diálogos relacionados:
-- `food-ai-result` — exibe macros calculadas por IA
+- `food-ai-result-dialog` — exibe o resultado da substituição, da sugestão e da equivalência, com atalho para registrar o item escolhido
 - `food-replace-dialog` — substituição de alimento
-- `food-candidates` — sugestões de alimentos
-- `food-calorie-swap` — troca por equivalente calórico
+- `food-candidates-dialog` — escolha do melhor entre candidatos
+- `food-calorie-swap-dialog` — troca por equivalente calórico
+- `user/shared/food-text-dialog` — descrição da refeição por texto ou ditado
+- `user/shared/food-batch-result-dialog` — revisão do que a IA identificou na foto ou na descrição, antes de gravar em lote
+
+Todas as ações de IA do paciente saem do botão flutuante (*speed dial*) de `user-day`.
+
+**Captura de mídia.** O registro por foto e por voz usa só APIs Web padrão, para o mesmo código servir ao navegador e à WebView do app (ver `arquitetura-alvo.md` §5.2):
+- Foto: dois `<input type="file" accept="image/*">`, um com `capture="environment"` (câmera) e outro sem (galeria), porque o Android recente não oferece a câmera num seletor único. `shared/image-resize.ts` reduz o maior lado a 1 024 px e reexporta em JPEG antes do upload.
+- Voz: `shared/audio-recorder.service.ts` encapsula `getUserMedia` + `MediaRecorder`, escolhe o formato suportado (WebM no Chrome/Android, MP4 no Safari/iOS) e libera o microfone em `cancel()`. Os diálogos dependem do serviço, não da API do navegador, para poderem ser testados com um gravador falso.
+- `mediaDevices` só existe em contexto seguro (HTTPS ou `localhost`); para testar no celular, ver `demo-runbook.md` §10.
 
 **Regra:** nunca chame a API da OpenAI diretamente do frontend. A chave de API só existe no backend.
 
