@@ -40,15 +40,13 @@
         <span class="field-label">Próximos passos / metas</span>
         <p class="field-value">{{ consultation()!.nextSteps || '—' }}</p>
       </div>
-      <div class="read-grid">
-        <div class="read-field">
-          <span class="field-label">Peso (kg)</span>
-          <p class="field-value">{{ consultation()!.weight || '—' }}</p>
-        </div>
-        <div class="read-field">
-          <span class="field-label">Medidas</span>
-          <p class="field-value">{{ consultation()!.measurements || '—' }}</p>
-        </div>
+      <div class="read-field">
+        <span class="field-label">Medidas</span>
+        <p class="field-value">{{ consultation()!.measurements || '—' }}</p>
+      </div>
+      <div class="read-field">
+        <span class="field-label">Peso (kg)</span>
+        <p class="field-value">{{ consultation()!.weight || '—' }}</p>
       </div>
     } @else {
       <!-- Editable in-progress / new consultation -->
@@ -83,17 +81,15 @@
           <textarea matInput formControlName="nextSteps" rows="3"></textarea>
         </mat-form-field>
 
-        <div class="form-grid">
-          <mat-form-field appearance="outline">
-            <mat-label>Peso (kg)</mat-label>
-            <input matInput type="number" formControlName="weight" min="0" />
-          </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Medidas</mat-label>
+          <textarea matInput formControlName="measurements" rows="3" placeholder="Ex: cintura 80cm, quadril 98cm"></textarea>
+        </mat-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Medidas</mat-label>
-            <input matInput formControlName="measurements" placeholder="Ex: cintura 80cm" />
-          </mat-form-field>
-        </div>
+        <mat-form-field appearance="outline" class="weight-field">
+          <mat-label>Peso (kg)</mat-label>
+          <input matInput type="number" formControlName="weight" min="0" />
+        </mat-form-field>
 
         <div class="form-actions">
           <button
@@ -115,9 +111,6 @@
             </button>
           }
         </div>
-        @if (finalizing()) {
-          <p class="finalizing-hint">Gerando resumo de IA...</p>
-        }
       </form>
     }
   </div>
