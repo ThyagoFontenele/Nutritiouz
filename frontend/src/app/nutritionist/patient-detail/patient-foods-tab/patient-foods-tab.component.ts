@@ -1,5 +1,6 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -10,6 +11,7 @@ import { NutritionistFoodFormComponent } from '../nutritionist-food-form/nutriti
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 import { SnackbarService } from '../../../shared/snackbar.service';
 import { FoodCardComponent } from '../../../shared/food-card/food-card.component';
+import { MealType, MEAL_TYPE_OPTIONS } from '../../../shared/meal-type';
 
 @Component({
   selector: 'app-patient-foods-tab',
@@ -17,6 +19,7 @@ import { FoodCardComponent } from '../../../shared/food-card/food-card.component
   styleUrl: './patient-foods-tab.component.scss',
   imports: [
     MatButtonModule,
+    MatChipsModule,
     MatIconModule,
     MatProgressSpinnerModule,
     FoodCardComponent,
@@ -30,6 +33,17 @@ export class PatientFoodsTabComponent implements OnInit {
   patientId = input.required<number>();
   foods = signal<Food[]>([]);
   loading = signal(true);
+
+  readonly mealTypeOptions = MEAL_TYPE_OPTIONS;
+  /** Chips selecionados; nenhum chip marcado não filtra a lista. */
+  mealTypeFilter = signal<MealType[]>([]);
+
+  /** Mostra o alimento se ele tiver ao menos uma das refeições marcadas. */
+  readonly filteredFoods = computed(() => {
+    const filter = this.mealTypeFilter();
+    if (filter.length === 0) return this.foods();
+    return this.foods().filter(food => food.mealTypes?.some(type => filter.includes(type)));
+  });
 
   ngOnInit(): void {
     this.loadFoods();
