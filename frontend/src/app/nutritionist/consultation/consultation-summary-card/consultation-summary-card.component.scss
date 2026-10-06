@@ -1,4 +1,11 @@
+:host {
+  display: block;
+}
+
 .summary-card {
+  // O `mat-card` global limita a largura em --width-md; aqui o card acompanha
+  // a largura do conteúdo da tela do paciente.
+  width: 100%;
   margin-bottom: 24px;
   padding: 16px;
 }

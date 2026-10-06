@@ -147,6 +147,8 @@ export class ConsultationDetailComponent implements OnInit, UnsavedChangesAware 
     if (!id) return;
 
     this.finalizing.set(true);
+    // Sem duração: fica aberta até a resposta, que troca pela mensagem final.
+    this.#snackbar.open('Salvando...', undefined, { duration: undefined });
     this.#nutritionistService.finalizeConsultation(this.patientId(), id, this.#buildPayload()).subscribe({
       next: finalized => {
         this.consultation.set(finalized);
