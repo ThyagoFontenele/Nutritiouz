@@ -174,8 +174,9 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | Método | Rota | Middleware |
 |---|---|---|
 | POST | `/user` | — |
-| PUT | `/user` | `RequireAuth` |
+| PUT | `/user` | `RequireAuth` — `409` se o peso mudou há menos de 7 dias |
 | DELETE | `/user` | `RequireAuth` |
+| GET | `/user/weight-history` | `RequireAuth` |
 | GET | `/user/invites` | `RequireAuth` |
 | PUT | `/user/invites/:id` | `RequireAuth` |
 | GET | `/user/nutritionist` | `RequireAuth` |
@@ -183,6 +184,16 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | GET | `/user/ai-feedback` | `RequireAuth` |
 | GET | `/user/ai-feedback/unread` | `RequireAuth` |
 | POST | `/user/ai-feedback/read` | `RequireAuth` |
+
+**Histórico de peso e a trava semanal.** O cadastro (`POST /user` e
+`POST /nutritionist/patients`) grava o peso inicial em `UserWeightHistory`
+(`source = 1`) na mesma transação da conta. No `PUT /user`, `applyUserUpdate`
+trava a linha do usuário (`SELECT ... FOR UPDATE`) e, se o peso arredondado a uma
+casa mudou, consulta `nextWeightChangeAt`: havendo uma alteração do paciente
+(`source = 2`) nos últimos 7 dias, responde `409` sem gravar nada; senão salva o
+perfil e o novo registro juntos. O peso inicial nunca trava. `GET
+/user/weight-history` devolve `{ entries, nextChangeAt }`, com os registros em
+ordem cronológica (teto de 200) e `nextChangeAt` nulo quando o peso já pode mudar.
 
 ### Meals & Foods (usuário)
 | Método | Rota | Middleware |

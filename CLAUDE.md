@@ -17,7 +17,7 @@ For deeper guidance, consult these documents in `docs/` before making non-trivia
 
 - [`docs/guidelines-frontend.md`](docs/guidelines-frontend.md) — Angular conventions: folder layout, components, state (AppContext, UserMealStore), HTTP, guards, styling, testing, lint.
 - [`docs/backend-architecture.md`](docs/backend-architecture.md) — Go/Gin/GORM architecture: request flow, layer responsibilities, full route table with middlewares, JWT/cookie auth, CORS, env vars, step-by-step for adding features.
-- [`docs/guidelines-database.md`](docs/guidelines-database.md) — MySQL schema: all 12 tables with columns/FKs/indexes, ER diagram, enums, naming conventions, schema-evolution workflow.
+- [`docs/guidelines-database.md`](docs/guidelines-database.md) — MySQL schema: all 13 tables with columns/FKs/indexes, ER diagram, enums, naming conventions, schema-evolution workflow.
 - [`docs/arquitetura-alvo.md`](docs/arquitetura-alvo.md) — as-is analysis with evidence, target architecture (Web for nutritionist, Angular + Capacitor for the patient app, AWS), new RF/RNF/RE, ADRs and roadmap. Everything from section 4 on is a proposal, not implemented.
 
 When a question is answered by one of these docs, prefer reading it over re-deriving the answer from the code.

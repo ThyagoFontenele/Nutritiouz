@@ -50,7 +50,7 @@ docker-compose up -d
 ```
 
 Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem:
-1. `api/db/tables.sql` → cria as 12 tabelas
+1. `api/db/tables.sql` → cria as 13 tabelas
 2. `api/db/seed.sql` → popula o cenário de demonstração
 
 > Não há `AutoMigrate` no backend nem execução de SQL pela aplicação: a criação das

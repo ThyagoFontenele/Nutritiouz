@@ -62,7 +62,8 @@ O domínio tem dois atores principais (`User` e `Nutritionist`) e gira em torno 
 ```
 
 `UserFood` tem ainda uma bridge N:N com o enum de refeições, `FoodMealType`
-(ver 3.11): as tags que o nutricionista atribui a cada alimento.
+(ver 3.11): as tags que o nutricionista atribui a cada alimento. E `User` tem
+1:N com `UserWeightHistory` (ver 3.12), o histórico de peso do paciente.
 
 ---
 
@@ -78,7 +79,7 @@ Cadastro do usuário final (paciente).
 | `email` | NVARCHAR(256) | UNIQUE |
 | `password` | NVARCHAR(256) | hash (nunca plain text) |
 | `height` | INT | cm |
-| `weight` | INT | kg |
+| `weight` | DECIMAL(5,1) | kg, uma casa decimal (era INT até a migration 004) |
 | `calories_burned` | INT | gasto diário estimado |
 | `activity_level` | TINYINT | enum (`UserActivityLevel`) |
 | `gender` | TINYINT | enum (`UserGenderType`) |
@@ -264,6 +265,36 @@ impede tags duplicadas por alimento. Populada em `attachMealTypes`
 (`api/handler/meal-handler.go`) com uma única query; gravada por
 `replaceFoodMealTypes` (`api/handler/nutritionist-food-handler.go`).
 
+### 3.12 `UserWeightHistory`
+Histórico de peso do paciente: um registro por alteração. Alimenta a tela
+`/historico-peso` e a trava de uma alteração de peso a cada 7 dias.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | INT, PK, AI | |
+| `user_id` | INT, FK → `User.id` | ON DELETE CASCADE |
+| `weight` | DECIMAL(5,1) | kg, mesma precisão de `User.weight` |
+| `source` | TINYINT | enum `WeightEntrySource`: 1=peso inicial, 2=alteração do paciente |
+| `created_at` | DATETIME | |
+
+`INDEX idx_uwh_user_created (user_id, created_at)`.
+
+Decisões de modelagem:
+
+- **`source` separa o peso inicial das alterações.** Só `source = 2` conta para a
+  trava (`nextWeightChangeAt`); assim quem acabou de se cadastrar ainda pode corrigir
+  um peso digitado errado. O enum deixa espaço para um futuro `3` (peso registrado
+  em consulta pelo nutricionista), hoje fora do histórico.
+- **O registro nasce na mesma transação que muda `User.weight`** (`applyUserUpdate`,
+  `CreateUserHandler`, `CreatePatientHandler`), então o histórico e o peso atual não
+  divergem. Salvar o mesmo peso (comparado já arredondado a uma casa) não gera linha.
+- **A trava é garantida no backend**, com a linha do usuário travada por
+  `SELECT ... FOR UPDATE` durante a checagem: dois saves simultâneos não passam
+  juntos. A tela só desabilita o campo para não deixar o paciente digitar à toa.
+- **Carga inicial:** a migration 004 grava um peso inicial por usuário existente com
+  a data da migração, e não a do cadastro — o peso atual pode ter sido editado
+  depois do cadastro sem deixar rastro.
+
 ---
 
 ## 4. Convenções de Nomenclatura
@@ -294,6 +325,7 @@ impede tags duplicadas por alimento. Populada em `attachMealTypes`
 | `PatientInvite` | `schemas.PatientInvite` | `api/schemas/patient-invite.go` |
 | `NutritionistPatientFood` | `schemas.NutritionistPatientFood` | `api/schemas/nutritionist-patient-food.go` |
 | `FoodMealType` | `schemas.FoodMealType` | `api/schemas/food-meal-type.go` |
+| `UserWeightHistory` | `schemas.UserWeightHistory` | `api/schemas/user-weight-history.go` |
 
 Os nomes das tabelas estão centralizados como constantes em `api/db/tables.go`. **Use sempre essas constantes** — nunca strings literais.
 
@@ -311,6 +343,7 @@ Enums são `TINYINT` no banco e `uint8` em Go. Constantes em `api/schemas/`:
 | `UserGoal` | `user-goal-type.go` | — |
 | `UserDietType` | `user-diet-type.go` | — |
 | `InviteStatus` | `patient-invite.go` | 1=Pending, 2=Accepted, 3=Rejected |
+| `WeightEntrySource` | `user-weight-history.go` | 1=Initial, 2=PatientUpdate |
 
 **Regra:** ao adicionar um novo valor de enum, **nunca renumerar** os existentes — apenas adicionar o próximo número. Linhas antigas continuam válidas.
 
@@ -376,6 +409,7 @@ antes do `ALTER` falhar — ver `001-one-nutritionist-per-user.sql` como modelo.
 - `PatientInvite (user_email, status)` — listagem de convites pendentes do usuário
 - `NutritionistPatient (user_id)` — UNIQUE, garante 1 nutricionista por usuário
 - `NutritionistPatientFood (nutritionist_id)`, `(patient_id)`, `(food_id)` — listagens cruzadas
+- `UserWeightHistory (user_id, created_at)` — histórico do paciente e a última alteração para a trava semanal
 
 **Antes de adicionar um novo índice:**
 - Verifique se a query realmente está lenta (EXPLAIN).
