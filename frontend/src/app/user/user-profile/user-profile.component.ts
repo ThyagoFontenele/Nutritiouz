@@ -6,7 +6,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AppContext } from '../../app-context';
 import { User } from '../user';
@@ -32,6 +32,7 @@ import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.com
     MatProgressSpinnerModule,
     NutritiouzToolbarComponent,
     PersonalDataCardComponent,
+    RouterLink,
     ThemeToggleComponent,
   ],
 })

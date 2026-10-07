@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { UserDayComponent } from './user/user-day/user-day.component';
 import { UserDashboardComponent } from './user/user-dashboard/user-dashboard.component';
+import { UserWeightHistoryComponent } from './user/user-weight-history/user-weight-history.component';
 import { LoginComponent } from './login/login.component';
 import { RegisterComponent } from './register/register.component';
 import { UserProfileComponent } from './user/user-profile/user-profile.component';
@@ -88,6 +89,12 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     component: UserDashboardComponent,
+    canActivate: [authGuard],
+  },
+  {
+    // Um segmento só: o voltar da toolbar (routerLink="..") leva para a home.
+    path: 'historico-peso',
+    component: UserWeightHistoryComponent,
     canActivate: [authGuard],
   },
   {
