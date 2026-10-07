@@ -23,6 +23,21 @@
       fill="none"
       class="spinner-progress"
     />
+
+    <!-- Excesso sobre a meta: nova volta a partir do topo -->
+    @if (overflowPercentage() > 0) {
+      <circle
+        [attr.cx]="center()"
+        [attr.cy]="center()"
+        [attr.r]="radius()"
+        [attr.stroke]="overflowColor()"
+        [attr.stroke-width]="strokeWidth()"
+        [attr.stroke-dasharray]="circumference()"
+        [attr.stroke-dashoffset]="overflowDashoffset()"
+        fill="none"
+        class="spinner-overflow"
+      />
+    }
   </svg>
   
   <!-- Texto central -->
