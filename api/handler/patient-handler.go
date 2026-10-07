@@ -122,6 +122,10 @@ func CreatePatientHandler(ctx *gin.Context) {
 			return err
 		}
 
+		if err := recordWeight(tx, user.ID, user.Weight, schemas.WeightEntryInitial, user.CreatedAt); err != nil {
+			return err
+		}
+
 		link := schemas.NutritionistPatient{
 			NutritionistID: nutritionist.ID,
 			UserID:         user.ID,

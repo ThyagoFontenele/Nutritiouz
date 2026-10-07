@@ -38,6 +38,23 @@ INSERT INTO nutritiouz.User
   (3, 'Carlos Lima',  'carlos@demo.com', @pwd, 182, 90, 2400, 3, 1, 1, 1, NULL,          'Brasil', '1990-01-20', NOW());
 
 -- ---------------------------------------------------------------------------
+-- Histórico de peso. source: 1=peso inicial 2=alteração do paciente.
+-- João perde peso toda semana até chegar aos 82 kg do perfil; a última
+-- alteração tem 8 dias, então a edição do peso já está liberada na demo.
+-- ---------------------------------------------------------------------------
+INSERT INTO nutritiouz.UserWeightHistory (user_id, weight, source, created_at) VALUES
+  (1, 86.0, 1, NOW() - INTERVAL 56 DAY),
+  (1, 85.4, 2, NOW() - INTERVAL 49 DAY),
+  (1, 84.9, 2, NOW() - INTERVAL 42 DAY),
+  (1, 84.6, 2, NOW() - INTERVAL 35 DAY),
+  (1, 83.8, 2, NOW() - INTERVAL 28 DAY),
+  (1, 83.5, 2, NOW() - INTERVAL 21 DAY),
+  (1, 82.7, 2, NOW() - INTERVAL 14 DAY),
+  (1, 82.0, 2, NOW() - INTERVAL 8 DAY),
+  (2, 61.0, 1, NOW()),
+  (3, 90.0, 1, NOW());
+
+-- ---------------------------------------------------------------------------
 -- Vínculo nutricionista ↔ pacientes (João e Maria). Carlos fica de fora.
 -- ---------------------------------------------------------------------------
 INSERT INTO nutritiouz.NutritionistPatient (nutritionist_id, user_id, created_at) VALUES

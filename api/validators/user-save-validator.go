@@ -8,7 +8,7 @@ type SaveUserRequest struct {
 	Email          string                    `json:"email"`
 	Password       string                    `json:"password"`
 	Height         int                       `json:"height"`
-	Weight         int                       `json:"weight"`
+	Weight         float64                   `json:"weight"`
 	Gender         schemas.UserGenderType    `json:"gender"`
 	CaloriesBurned int                       `json:"caloriesBurned"`
 	ActivityLevel  schemas.UserActivityLevel `json:"activityLevel"`
