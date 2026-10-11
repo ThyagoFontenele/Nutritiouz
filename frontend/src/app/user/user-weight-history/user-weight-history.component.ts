@@ -2,10 +2,10 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { RouterLink } from '@angular/router';
 import { Chart, ChartConfiguration, registerables } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 
@@ -16,6 +16,7 @@ import { formatWeight, formatWeightValue } from '../../shared/weight-format';
 import { UserGoal } from '../user';
 import { UserService } from '../user.service';
 import { WeightEntry, WeightEntrySource } from '../weight-history';
+import { WeightUpdateDialogComponent } from './weight-update-dialog/weight-update-dialog.component';
 
 Chart.register(...registerables);
 
@@ -41,7 +42,6 @@ function formatDay(ms: number): string {
   selector: 'app-user-weight-history',
   imports: [
     DatePipe,
-    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
@@ -58,12 +58,12 @@ export class UserWeightHistoryComponent implements OnInit {
   readonly #app = inject(AppContext);
   readonly #userService = inject(UserService);
   readonly #snackbar = inject(SnackbarService);
+  readonly #dialog = inject(MatDialog);
 
   readonly Source = WeightEntrySource;
 
   readonly loading = signal(false);
   readonly entries = signal<WeightEntry[]>([]);
-  readonly nextChangeAt = signal<Date | null>(null);
 
   readonly firstEntry = computed<WeightEntry | null>(() => this.entries()[0] ?? null);
   readonly lastEntry = computed<WeightEntry | null>(() => this.entries().at(-1) ?? null);
@@ -166,7 +166,6 @@ export class UserWeightHistoryComponent implements OnInit {
     this.#userService.getWeightHistory().subscribe({
       next: (history) => {
         this.entries.set(history.entries);
-        this.nextChangeAt.set(history.nextChangeAt ? new Date(history.nextChangeAt) : null);
         this.loading.set(false);
       },
       error: () => {
@@ -176,6 +175,16 @@ export class UserWeightHistoryComponent implements OnInit {
           .subscribe(() => this.load());
       },
     });
+  }
+
+  openUpdateDialog(): void {
+    this.#dialog.open(WeightUpdateDialogComponent, { width: '360px', maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe((user) => {
+        if (user) {
+          this.load();
+        }
+      });
   }
 
   weightValue(kg: number): string {

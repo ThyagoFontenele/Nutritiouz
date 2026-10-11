@@ -6,7 +6,6 @@ import { provideRouter } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { AppContext } from '../../../app-context';
 import { User, UserActivityLevel, UserDietType, UserGenderType, UserGoal } from '../../user';
-import { WeightHistory } from '../../weight-history';
 import { UserProfileEditComponent } from './user-profile-edit.component';
 
 describe('UserProfileEditComponent', () => {
@@ -54,53 +53,18 @@ describe('UserProfileEditComponent', () => {
     http.verify();
   });
 
-  function respondHistory(history: WeightHistory): void {
-    http.expectOne(`${environment.apiBaseUrl}/user/weight-history`).flush(history);
-    fixture.detectChanges();
-  }
-
-  function weightHint(): string {
-    return (fixture.nativeElement as HTMLElement).querySelector('.weight-hint')?.textContent?.trim() ?? '';
-  }
-
-  it('o peso fica desabilitado enquanto a trava semanal é consultada', () => {
-    expect(component.userInfoForm.controls.weight.disabled).toBeTrue();
-    http.expectOne(`${environment.apiBaseUrl}/user/weight-history`);
-  });
-
-  it('libera o peso quando não há trava', () => {
-    respondHistory({ entries: [], nextChangeAt: null });
-
+  it('o peso fica sempre editável', () => {
     expect(component.userInfoForm.controls.weight.enabled).toBeTrue();
-    expect(weightHint()).toBe('Pode ser alterado 1x por semana');
   });
 
-  it('mantém o peso travado e mostra quando libera de novo', () => {
-    respondHistory({ entries: [], nextChangeAt: '2026-10-10T15:00:00Z' });
-
-    expect(component.userInfoForm.controls.weight.disabled).toBeTrue();
-    expect(component.weightLock()).toBe('locked');
-    expect(weightHint()).toBe('Nova alteração em 10/10/2026');
-  });
-
-  it('com o peso travado o formulário continua válido e o save manda o peso atual', () => {
-    respondHistory({ entries: [], nextChangeAt: '2026-10-10T15:00:00Z' });
-
-    expect(component.isFormValid()).toBeTrue();
+  it('salva o peso decimal digitado', () => {
+    component.userInfoForm.controls.weight.setValue(81.5);
 
     component.save();
 
     const req = http.expectOne(`${environment.apiBaseUrl}/user`);
     expect(req.request.method).toBe('PUT');
-    expect((req.request.body as User).weight).toBe(82);
-    req.flush(user);
-  });
-
-  it('se a consulta da trava falhar, libera o campo e deixa o backend decidir', () => {
-    http.expectOne(`${environment.apiBaseUrl}/user/weight-history`)
-      .flush('erro', { status: 500, statusText: 'Server Error' });
-    fixture.detectChanges();
-
-    expect(component.userInfoForm.controls.weight.enabled).toBeTrue();
+    expect((req.request.body as User).weight).toBe(81.5);
+    req.flush({ ...user, weight: 81.5 });
   });
 });

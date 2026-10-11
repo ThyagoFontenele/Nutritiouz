@@ -1,13 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AppContext } from '../../app-context';
 import { User, UserGoal } from '../user';
 import { WeightEntrySource, WeightHistory } from '../weight-history';
 import { UserWeightHistoryComponent } from './user-weight-history.component';
+import { WeightUpdateDialogComponent } from './weight-update-dialog/weight-update-dialog.component';
 
 describe('UserWeightHistoryComponent', () => {
   let component: UserWeightHistoryComponent;
@@ -21,7 +24,6 @@ describe('UserWeightHistoryComponent', () => {
       { id: 2, weight: 85.4, source: WeightEntrySource.PatientUpdate, createdAt: '2026-08-19T12:00:00Z' },
       { id: 3, weight: 84.9, source: WeightEntrySource.PatientUpdate, createdAt: '2026-08-26T12:00:00Z' },
     ],
-    nextChangeAt: null,
   };
 
   beforeEach(async () => {
@@ -104,25 +106,37 @@ describe('UserWeightHistoryComponent', () => {
   });
 
   it('só com o peso inicial mostra o convite para registrar em vez do gráfico', () => {
-    respond({ entries: [history.entries[0]], nextChangeAt: null });
+    respond({ entries: [history.entries[0]] });
 
     expect(component.hasUpdates()).toBeFalse();
     expect(element().querySelector('.empty-state')).not.toBeNull();
     expect(element().querySelector('canvas')).toBeNull();
   });
 
-  it('com a trava ativa o botão de atualizar fica desabilitado e mostra a data', () => {
-    respond({ ...history, nextChangeAt: '2026-10-10T15:00:00Z' });
+  it('Atualizar peso abre a dialog e recarrega o histórico quando ela salva', () => {
+    respond(history);
+    const dialog = TestBed.inject(MatDialog);
+    const afterClosed = new Subject<User | undefined>();
+    const open = spyOn(dialog, 'open').and.returnValue({ afterClosed: () => afterClosed } as unknown as MatDialogRef<unknown, User>);
 
-    const button = element().querySelector<HTMLButtonElement>('.update-button');
-    expect(button?.disabled).toBeTrue();
-    expect(element().querySelector('.update-hint')?.textContent).toContain('10/10/2026');
+    element().querySelector<HTMLButtonElement>('.update-button')?.click();
+    expect(open).toHaveBeenCalledWith(WeightUpdateDialogComponent, jasmine.any(Object));
+
+    afterClosed.next({ weight: 84.2 } as User);
+    respond({ entries: [...history.entries, { id: 4, weight: 84.2, source: WeightEntrySource.PatientUpdate, createdAt: '2026-09-02T12:00:00Z' }] });
+
+    expect(component.currentWeight()).toBe(84.2);
   });
 
-  it('sem trava o botão de atualizar fica liberado', () => {
+  it('cancelar a dialog não recarrega o histórico', () => {
     respond(history);
+    const dialog = TestBed.inject(MatDialog);
+    const afterClosed = new Subject<User | undefined>();
+    spyOn(dialog, 'open').and.returnValue({ afterClosed: () => afterClosed } as unknown as MatDialogRef<unknown, User>);
 
-    expect(element().querySelector<HTMLButtonElement>('.update-button')?.disabled).toBeFalse();
-    expect(element().querySelector('.update-hint')).toBeNull();
+    component.openUpdateDialog();
+    afterClosed.next(undefined);
+
+    http.expectNone(`${environment.apiBaseUrl}/user/weight-history`);
   });
 });

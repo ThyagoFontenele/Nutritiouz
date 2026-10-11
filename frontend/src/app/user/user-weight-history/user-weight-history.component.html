@@ -4,18 +4,10 @@
   <header class="weight-header">
     <h1>Histórico de peso</h1>
 
-    <div class="update-action">
-      <button mat-flat-button class="update-button" routerLink="/profile/edit" [disabled]="!!nextChangeAt()">
-        <mat-icon>edit</mat-icon>
-        Atualizar peso
-      </button>
-      @if (nextChangeAt(); as next) {
-        <span class="update-hint">
-          <mat-icon class="material-symbols-outlined">info</mat-icon>
-          Só pode ser alterado 1x por semana. Liberado em {{ next | date: 'dd/MM/yyyy' }}.
-        </span>
-      }
-    </div>
+    <button mat-flat-button class="update-button" (click)="openUpdateDialog()">
+      <mat-icon>edit</mat-icon>
+      Atualizar peso
+    </button>
   </header>
 
   @if (loading()) {
@@ -62,17 +54,6 @@
           <div class="kpi-sub">sem variação</div>
         </mat-card>
       }
-
-      <mat-card class="kpi-card">
-        <div class="kpi-label">Próxima alteração</div>
-        @if (nextChangeAt(); as next) {
-          <div class="kpi-value">{{ next | date: 'dd/MM' }}</div>
-          <div class="kpi-sub">uma alteração por semana</div>
-        } @else {
-          <div class="kpi-value available">Liberada</div>
-          <div class="kpi-sub">já pode atualizar</div>
-        }
-      </mat-card>
     </section>
 
     @if (hasUpdates()) {
@@ -90,7 +71,7 @@
       <div class="empty-state">
         <mat-icon class="empty-icon">monitor_weight</mat-icon>
         <p>Ainda não há alterações de peso.</p>
-        <p>Atualize seu peso no perfil uma vez por semana para acompanhar a evolução aqui.</p>
+        <p>Use "Atualizar peso" sempre que se pesar para acompanhar a evolução aqui.</p>
       </div>
     }
 

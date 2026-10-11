@@ -1,7 +1,4 @@
-﻿import { DatePipe } from '@angular/common';
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, signal, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+﻿import { ChangeDetectionStrategy, Component, DestroyRef, signal, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -13,7 +10,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 
 import { AppContext } from '../../../app-context';
@@ -30,7 +26,6 @@ import { UserInfoFormControls, UserPasswordFormControls, UserPreferencesFormCont
   styleUrl: './user-profile-edit.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
     ReactiveFormsModule,
     MatFormField,
     MatInputModule,
@@ -42,7 +37,6 @@ import { UserInfoFormControls, UserPasswordFormControls, UserPreferencesFormCont
     MatDividerModule,
     MatOption,
     MatSelectModule,
-    MatTooltipModule,
     NutritiouzToolbarComponent,
   ],
 })
@@ -55,10 +49,6 @@ export class UserProfileEditComponent {
   readonly #app = inject(AppContext);
 
   hide = signal(true);
-
-  /** loading até o histórico responder; locked quando a trava semanal está ativa. */
-  readonly weightLock = signal<'loading' | 'unlocked' | 'locked'>('loading');
-  readonly nextWeightChangeAt = signal<Date | null>(null);
   maxDate: Date;
   minDate: Date;
 
@@ -80,8 +70,6 @@ export class UserProfileEditComponent {
 
     this.#userFormService.setupCaloriesCalculation(this.userInfoForm, this.userPreferencesForm, this.#destroyRef);
     this.#userFormService.setupPasswordValidation(this.userPasswordForm, this.#destroyRef);
-
-    this.#loadWeightLock();
   }
 
   isFormValid(): boolean {
@@ -121,39 +109,10 @@ export class UserProfileEditComponent {
         this.#snackbar.open('Perfil atualizado com sucesso');
         this.#router.navigate(['/profile']);
       },
-      error: (error: HttpErrorResponse) => {
-        this.#snackbar.open(error.status === HttpStatusCode.Conflict
-          ? 'O peso só pode ser alterado uma vez por semana'
-          : 'Erro ao atualizar perfil');
+      error: () => {
+        this.#snackbar.open('Erro ao atualizar perfil');
       },
     });
-  }
-
-  // O campo começa desabilitado para o paciente não digitar um peso que a trava
-  // descartaria. O save continua mandando o peso atual (getRawValue) e o cálculo
-  // de calorias lê o valor do controle, então os dois seguem iguais travados.
-  #loadWeightLock(): void {
-    const weight = this.userInfoForm.controls.weight;
-    weight.disable({ emitEvent: false });
-
-    this.#userService.getWeightHistory()
-      .pipe(takeUntilDestroyed(this.#destroyRef))
-      .subscribe({
-        next: ({ nextChangeAt }) => {
-          if (nextChangeAt) {
-            this.nextWeightChangeAt.set(new Date(nextChangeAt));
-            this.weightLock.set('locked');
-            return;
-          }
-          weight.enable({ emitEvent: false });
-          this.weightLock.set('unlocked');
-        },
-        // Sem o status, libera o campo: o backend continua barrando com 409.
-        error: () => {
-          weight.enable({ emitEvent: false });
-          this.weightLock.set('unlocked');
-        },
-      });
   }
 
   toggleHide(event: MouseEvent) {

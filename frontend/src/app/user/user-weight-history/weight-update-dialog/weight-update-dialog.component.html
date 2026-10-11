@@ -1,0 +1,38 @@
+<h2 mat-dialog-title>Atualizar peso</h2>
+<mat-dialog-content class="content">
+  <mat-form-field appearance="outline" class="weight-field">
+    <mat-label>Peso (kg)</mat-label>
+    <input
+      matInput
+      type="number"
+      step="0.1"
+      inputmode="decimal"
+      placeholder="83.5"
+      [formControl]="weight"
+      (keydown.enter)="save()"
+      cdkFocusInitial>
+    <span matTextSuffix>kg</span>
+    @if (weight.hasError('required')) {
+      <mat-error>Informe o peso.</mat-error>
+    } @else if (weight.hasError('min') || weight.hasError('max')) {
+      <mat-error>Informe um peso entre 1 e 500 kg.</mat-error>
+    }
+  </mat-form-field>
+
+  @if (goalChanged()) {
+    <p class="goal-change mat-body-medium">
+      Sua meta calórica passa de {{ formatCalories(currentGoal) }} para
+      <strong>{{ formatCalories(newGoal()) }} kcal</strong>.
+    </p>
+  }
+
+  <p class="hint mat-body-small">
+    O histórico guarda um registro por dia: se você atualizar de novo hoje, vale o último peso.
+  </p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button type="button" class="save-button" [disabled]="!canSave()" (click)="save()">
+    Salvar
+  </button>
+</mat-dialog-actions>
