@@ -191,8 +191,8 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-33** | *Removido.* A estimativa de variação de peso pelo saldo calórico deu lugar ao histórico de peso medido (RF-87, RF-88). | — | — |
 | **RF-34** | O sistema deve destacar visualmente os dias em que o consumo ultrapassou a meta calórica. | D | `chartData` |
 | **RF-86** | O sistema deve destacar, no anel de calorias do dia, o consumo que ultrapassa a meta calórica: o anel completo é sobreposto por uma segunda volta vermelha, a partir do topo, proporcional ao excesso (até o dobro da meta). | I | `CustomSpinnerComponent.overflowPercentage` |
-| **RF-87** | O sistema deve registrar o histórico de peso do paciente: o peso do cadastro abre o histórico e cada alteração de peso feita pelo paciente no perfil gera um novo registro, com uma casa decimal; salvar o mesmo peso não gera registro (RN-39). | E | `applyUserUpdate`, `recordWeight`, tabela `UserWeightHistory` |
-| **RF-88** | O sistema deve apresentar ao paciente o histórico de peso: peso atual, peso inicial, variação desde o início colorida conforme o objetivo, data da próxima alteração permitida, gráfico da evolução e a lista de registros com a variação entre eles. | I | `UserWeightHistoryComponent`, `ListMyWeightHistoryHandler` |
+| **RF-87** | O sistema deve registrar o histórico de peso do paciente: o peso do cadastro abre o histórico e as alterações de peso feitas pelo paciente, no perfil ou no próprio histórico, geram registros com uma casa decimal, no máximo um por dia; salvar o mesmo peso não gera registro (RN-39). | E | `applyUserUpdate`, `applyWeightUpdate`, `saveDailyWeight`, tabela `UserWeightHistory` |
+| **RF-88** | O sistema deve apresentar ao paciente o histórico de peso — peso atual, peso inicial, variação desde o início colorida conforme o objetivo, gráfico da evolução e a lista de registros com a variação entre eles — e permitir atualizar o peso ali mesmo, numa janela que mostra a meta calórica recalculada, sem passar pela edição do perfil. | I | `UserWeightHistoryComponent`, `WeightUpdateDialogComponent`, `ListMyWeightHistoryHandler`, `UpdateMyWeightHandler` |
 
 ### 3.5 Vínculo nutricionista–paciente
 
@@ -298,7 +298,7 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RN-36** | A refeição de destino do registro por foto ou texto não tem valor padrão: é escolha obrigatória do usuário na revisão. | `FoodBatchResultDialogComponent.mealType` |
 | **RN-37** | As tags de refeição **ordenam, mas não restringem**, a seleção em lote do paciente: para a refeição-alvo vêm primeiro os alimentos que o nutricionista marcou para ela, depois os que o paciente já registrou nela, depois os demais. As tags não são exibidas ao paciente. | `FoodPickerDialogComponent.#rankFor`, `attachUsedMealTypes` |
 | **RN-38** | O histórico de refeições visto pelo nutricionista é somente leitura e reaproveita o formato de resposta do diário do paciente; o acesso segue RN-14 (paciente não vinculado responde "não encontrado"). | `ListPatientMealsHandler` |
-| **RN-39** | O paciente pode alterar o próprio peso no máximo uma vez a cada 7 dias corridos, contados da última alteração feita por ele; o peso do cadastro não conta. Enquanto a trava vale, o campo de peso fica desabilitado, com aviso da regra e da data de liberação, e o backend recusa a alteração com `409`. Os demais dados do perfil continuam editáveis. | `nextWeightChangeAt`, `applyUserUpdate`, `UserProfileEditComponent.weightLock` |
+| **RN-39** | O peso pode ser alterado a qualquer momento, mas o histórico guarda no máximo um registro por dia (virada à meia-noite de Brasília, RN-19): a primeira alteração do dia cria o registro e as seguintes só o atualizam com o último peso. Corrigir o peso no mesmo dia do cadastro atualiza o peso inicial. | `saveDailyWeight`, `dayBounds` |
 
 ---
 
@@ -415,6 +415,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/user` | POST | Público | RF-01, RF-02, RF-87 |
 | `/api/user` | PUT | Usuário | RF-08, RF-87 |
 | `/api/user/weight-history` | GET | Usuário | RF-88 |
+| `/api/user/weight` | PUT | Usuário | RF-87, RF-88 |
 | `/api/user` | DELETE | Usuário | RF-09 |
 | `/api/nutritionist` | POST | Público | RF-03 |
 | `/api/auth/signIn` | POST | Público | RF-04 |

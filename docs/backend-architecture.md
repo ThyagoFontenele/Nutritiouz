@@ -174,9 +174,10 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | Método | Rota | Middleware |
 |---|---|---|
 | POST | `/user` | — |
-| PUT | `/user` | `RequireAuth` — `409` se o peso mudou há menos de 7 dias |
+| PUT | `/user` | `RequireAuth` |
 | DELETE | `/user` | `RequireAuth` |
 | GET | `/user/weight-history` | `RequireAuth` |
+| PUT | `/user/weight` | `RequireAuth` — só peso e meta calórica |
 | GET | `/user/invites` | `RequireAuth` |
 | PUT | `/user/invites/:id` | `RequireAuth` |
 | GET | `/user/nutritionist` | `RequireAuth` |
@@ -185,15 +186,17 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | GET | `/user/ai-feedback/unread` | `RequireAuth` |
 | POST | `/user/ai-feedback/read` | `RequireAuth` |
 
-**Histórico de peso e a trava semanal.** O cadastro (`POST /user` e
+**Histórico de peso, um registro por dia.** O cadastro (`POST /user` e
 `POST /nutritionist/patients`) grava o peso inicial em `UserWeightHistory`
-(`source = 1`) na mesma transação da conta. No `PUT /user`, `applyUserUpdate`
-trava a linha do usuário (`SELECT ... FOR UPDATE`) e, se o peso arredondado a uma
-casa mudou, consulta `nextWeightChangeAt`: havendo uma alteração do paciente
-(`source = 2`) nos últimos 7 dias, responde `409` sem gravar nada; senão salva o
-perfil e o novo registro juntos. O peso inicial nunca trava. `GET
-/user/weight-history` devolve `{ entries, nextChangeAt }`, com os registros em
-ordem cronológica (teto de 200) e `nextChangeAt` nulo quando o peso já pode mudar.
+(`source = 1`) na mesma transação da conta. O peso muda por dois caminhos: a
+edição do perfil (`PUT /user`, `applyUserUpdate`) e a dialog "Atualizar peso" do
+histórico (`PUT /user/weight`, `applyWeightUpdate`, que recebe só `{ weight,
+caloriesBurned }`, com a meta já recalculada pelo cliente; `0` mantém a atual).
+Os dois travam a linha do usuário (`SELECT ... FOR UPDATE`) e, se o peso
+arredondado a uma casa mudou, chamam `saveDailyWeight`: a primeira alteração do
+dia (meia-noite de Brasília) cria o registro e as seguintes só o atualizam. Não há
+limite de alterações. `GET /user/weight-history` devolve `{ entries }` em ordem
+cronológica (teto de 200).
 
 ### Meals & Foods (usuário)
 | Método | Rota | Middleware |

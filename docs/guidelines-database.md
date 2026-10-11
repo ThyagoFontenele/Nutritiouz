@@ -266,8 +266,8 @@ impede tags duplicadas por alimento. Populada em `attachMealTypes`
 `replaceFoodMealTypes` (`api/handler/nutritionist-food-handler.go`).
 
 ### 3.12 `UserWeightHistory`
-Histórico de peso do paciente: um registro por alteração. Alimenta a tela
-`/historico-peso` e a trava de uma alteração de peso a cada 7 dias.
+Histórico de peso do paciente, com **no máximo um registro por dia**. Alimenta a
+tela `/historico-peso`.
 
 | Coluna | Tipo | Notas |
 |---|---|---|
@@ -281,16 +281,20 @@ Histórico de peso do paciente: um registro por alteração. Alimenta a tela
 
 Decisões de modelagem:
 
-- **`source` separa o peso inicial das alterações.** Só `source = 2` conta para a
-  trava (`nextWeightChangeAt`); assim quem acabou de se cadastrar ainda pode corrigir
-  um peso digitado errado. O enum deixa espaço para um futuro `3` (peso registrado
-  em consulta pelo nutricionista), hoje fora do histórico.
+- **Um registro por dia.** O paciente pode alterar o peso quantas vezes quiser, mas
+  a primeira alteração do dia cria o registro e as seguintes só o atualizam, com o
+  peso e a hora mais recentes (`saveDailyWeight`). O dia vira à meia-noite de
+  Brasília, como o diário (RN-19). Não há coluna de data nem índice único: a
+  unicidade vem da linha do usuário travada (`SELECT ... FOR UPDATE`) durante a
+  checagem, então dois saves simultâneos não criam dois registros no mesmo dia.
+- **`source` separa o peso inicial das alterações.** Serve à tela, que marca o ponto
+  de partida do gráfico. Corrigir o peso no mesmo dia do cadastro atualiza o
+  registro inicial, que continua com `source = 1`. O enum deixa espaço para um
+  futuro `3` (peso registrado em consulta pelo nutricionista), hoje fora do histórico.
 - **O registro nasce na mesma transação que muda `User.weight`** (`applyUserUpdate`,
-  `CreateUserHandler`, `CreatePatientHandler`), então o histórico e o peso atual não
-  divergem. Salvar o mesmo peso (comparado já arredondado a uma casa) não gera linha.
-- **A trava é garantida no backend**, com a linha do usuário travada por
-  `SELECT ... FOR UPDATE` durante a checagem: dois saves simultâneos não passam
-  juntos. A tela só desabilita o campo para não deixar o paciente digitar à toa.
+  `applyWeightUpdate`, `CreateUserHandler`, `CreatePatientHandler`), então o
+  histórico e o peso atual não divergem. Salvar o mesmo peso (comparado já
+  arredondado a uma casa) não mexe no histórico.
 - **Carga inicial:** a migration 004 grava um peso inicial por usuário existente com
   a data da migração, e não a do cadastro — o peso atual pode ter sido editado
   depois do cadastro sem deixar rastro.
@@ -409,7 +413,7 @@ antes do `ALTER` falhar — ver `001-one-nutritionist-per-user.sql` como modelo.
 - `PatientInvite (user_email, status)` — listagem de convites pendentes do usuário
 - `NutritionistPatient (user_id)` — UNIQUE, garante 1 nutricionista por usuário
 - `NutritionistPatientFood (nutritionist_id)`, `(patient_id)`, `(food_id)` — listagens cruzadas
-- `UserWeightHistory (user_id, created_at)` — histórico do paciente e a última alteração para a trava semanal
+- `UserWeightHistory (user_id, created_at)` — histórico do paciente e o registro do dia
 
 **Antes de adicionar um novo índice:**
 - Verifique se a query realmente está lenta (EXPLAIN).
