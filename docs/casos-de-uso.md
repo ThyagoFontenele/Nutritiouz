@@ -406,9 +406,9 @@
 | Campo | Conteúdo |
 |---|---|
 | **Ator primário** | Usuário |
-| **Objetivo** | Visualizar a evolução do consumo calórico em relação à meta e estimar o impacto no peso corporal. |
+| **Objetivo** | Visualizar a evolução do consumo calórico em relação à meta. |
 | **Pré-condições** | Sessão ativa. |
-| **Requisitos** | RF-29 a RF-34 · RN-21 |
+| **Requisitos** | RF-29 a RF-32, RF-34 |
 
 **Fluxo principal**
 
@@ -416,7 +416,7 @@
 2. O sistema calcula o intervalo a partir da data corrente do servidor e solicita os totais diários.
 3. O backend agrega calorias e macronutrientes por dia em uma única consulta SQL, com produto pela quantidade.
 4. O cliente completa com zero os dias sem registro, preservando a série contínua.
-5. São exibidos: total e média de calorias — a média considerando apenas dias com registro —, totais de macronutrientes, saldo calórico médio diário em relação à meta e estimativa de variação de peso.
+5. São exibidos: total e média de calorias — a média considerando apenas dias com registro —, totais de macronutrientes e saldo calórico médio diário em relação à meta.
 6. Em viewports com no mínimo 800 px, é exibido o gráfico de barras com linha tracejada da meta; dias acima da meta são destacados em vermelho.
 7. O usuário pode alternar para a janela de 30 dias, repetindo o carregamento.
 

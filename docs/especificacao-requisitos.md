@@ -188,7 +188,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-30** | O sistema deve agregar os totais diários de macronutrientes no banco de dados, e não no cliente, retornando uma linha por dia com registro. | I | consulta SQL de `ListMealRangeHandler` |
 | **RF-31** | O sistema deve preencher com zero os dias sem registro dentro da janela consultada, preservando a continuidade da série temporal. | I | `UserDashboardComponent.days` |
 | **RF-32** | O sistema deve apresentar indicadores agregados do período: total e média de calorias, totais de macronutrientes e saldo calórico médio diário, calculando a média apenas sobre os dias efetivamente registrados. | I | `UserDashboardComponent` |
-| **RF-33** | O sistema deve estimar a variação de peso corporal correspondente ao saldo calórico acumulado no período. | D | `weightDeltaKg` |
+| **RF-33** | *Removido.* A estimativa de variação de peso pelo saldo calórico deu lugar ao histórico de peso medido (RF-87, RF-88). | — | — |
 | **RF-34** | O sistema deve destacar visualmente os dias em que o consumo ultrapassou a meta calórica. | D | `chartData` |
 | **RF-86** | O sistema deve destacar, no anel de calorias do dia, o consumo que ultrapassa a meta calórica: o anel completo é sobreposto por uma segunda volta vermelha, a partir do topo, proporcional ao excesso (até o dobro da meta). | I | `CustomSpinnerComponent.overflowPercentage` |
 | **RF-87** | O sistema deve registrar o histórico de peso do paciente: o peso do cadastro abre o histórico e cada alteração de peso feita pelo paciente no perfil gera um novo registro, com uma casa decimal; salvar o mesmo peso não gera registro (RN-39). | E | `applyUserUpdate`, `recordWeight`, tabela `UserWeightHistory` |
@@ -280,7 +280,7 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RN-18** | A IA não deve repetir, na resposta, os dados pessoais do usuário utilizados como contexto (idade, peso, altura, gênero, país e nível de atividade). | *prompts* `userFoodReplaceV2`, `userFoodSuggestion` |
 | **RN-19** | O sistema opera com data de referência do servidor deslocada em −3 horas (horário de Brasília). | `services.GetCurrentTime`, *handlers* de refeição e sessão |
 | **RN-20** | A meta calórica é obtida pela equação de Mifflin-St Jeor — `10·peso + 6,25·altura − 5·idade + 5` (masculino) ou `− 161` (feminino) — multiplicada por 1,25, 1,35 ou 1,50 conforme o nível de atividade. | `UserDataCalculatorService.calculateDailyCalories` |
-| **RN-21** | A estimativa de variação de peso adota a equivalência de 7 700 kcal por quilograma de massa corporal. | `UserDashboardComponent.KCAL_PER_KG` |
+| **RN-21** | *Removida* junto com RF-33: o dashboard não estima mais a variação de peso. | — |
 | **RN-22** | Concordância e discordância são mutuamente exclusivas: a avaliação ocupa um único campo, e trocar de uma para a outra é uma só operação, sem passo intermediário de desmarcação. | coluna `AiHistoryFeedback.rating`, `toggleRating` |
 | **RN-23** | Feedback sem avaliação e sem comentário não existe: o registro é removido, de modo que "nunca avaliado" e "avaliado e depois limpo" sejam indistinguíveis. | `upsertAiFeedback` |
 | **RN-24** | Qualquer edição de um feedback já lido o devolve à condição de não lido, para que a correção volte a ser sinalizada ao paciente. | `upsertAiFeedback` (`read_at = NULL`) |

@@ -19,8 +19,6 @@ Chart.register(...registerables);
 
 type RangePreset = 7 | 30;
 
-const KCAL_PER_KG = 7700;
-
 @Component({
   selector: 'app-user-dashboard',
   imports: [
@@ -90,17 +88,6 @@ export class UserDashboardComponent implements OnInit {
       .filter(d => d.calories > 0)
       .reduce((sum, d) => sum + (goal - d.calories), 0);
     return Math.round(totalBalance / n);
-  });
-
-  readonly weightDeltaKg = computed(() => {
-    const goal = this.dailyGoal;
-    if (goal <= 0) {
-      return 0;
-    }
-    const totalBalance = this.days()
-      .filter(d => d.calories > 0)
-      .reduce((sum, d) => sum + (goal - d.calories), 0);
-    return Math.trunc(Math.abs(totalBalance) / KCAL_PER_KG) * Math.sign(totalBalance);
   });
 
   readonly chartData = computed<ChartConfiguration['data']>(() => {

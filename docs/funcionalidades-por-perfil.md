@@ -139,7 +139,6 @@ resposta ao usuário.
 |---|---|---|---|
 | U-22 | **Dashboard de 7 ou 30 dias** | Gráfico de barras (Chart.js / `ng2-charts`) com o consumo calórico diário, sobreposto por uma linha tracejada com a meta. Barras que ultrapassam a meta são destacadas em vermelho. Dias sem registro são preenchidos com zero, garantindo continuidade do eixo. | `user-dashboard.component.ts` → `GET /api/meal/range?from=&to=` |
 | U-23 | **Indicadores agregados** | Total e **média** de calorias (média calculada apenas sobre dias com registro, evitando distorção), totais de proteínas, carboidratos e gorduras, e saldo calórico médio diário em relação à meta. | `user-dashboard.component.ts` |
-| U-24 | **Estimativa de variação de peso** | Converte o saldo calórico acumulado no período em quilogramas, usando a constante `KCAL_PER_KG = 7700`. | `user-dashboard.component.ts` |
 | U-25 | **Renderização condicional do gráfico** | O gráfico só é instanciado em viewports ≥ 800 px (`BreakpointObserver`); abaixo disso apenas os indicadores numéricos são exibidos, mantendo o Chart.js fora do DOM em telas pequenas. | `user-dashboard.component.ts` |
 | U-37 | **Excesso no anel de calorias** | Quando o consumo do dia passa da meta, o anel completo ganha uma segunda volta vermelha a partir do topo, proporcional ao excesso (a partir do dobro da meta o anel fica todo vermelho). Vale também para o histórico de refeições visto pelo nutricionista. | `CustomSpinnerComponent` |
 | U-38 | **Histórico de peso com trava semanal** | O peso do cadastro abre o histórico e cada alteração de peso feita no perfil gera um registro; salvar o mesmo peso não registra nada. Depois de uma alteração, o campo fica desabilitado por 7 dias corridos, com ícone de informação explicando a regra e a data de liberação. | `applyUserUpdate`, `UserProfileEditComponent` → `PUT /api/user` |
@@ -285,9 +284,6 @@ trabalhos futuros.
 - Armazenamento e **interpretação de exames** laboratoriais.
 - **Monetização**: planos, limites de uso da IA por plano, anúncios e pagamentos.
 - **Recuperação de senha** e verificação de e-mail.
-- Registro de **pesagens periódicas** pelo próprio paciente — o peso é atualizado apenas no
-  perfil (U-06) e nas consultas (N-10); a estimativa de variação de peso do dashboard (U-24)
-  é **calculada a partir do saldo calórico**, não medida.
 
 ---
 

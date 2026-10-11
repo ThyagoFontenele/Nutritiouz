@@ -121,7 +121,7 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 5. **Registro por texto e voz** (botão IA → *Descrever refeição*) — ditar *"almocei arroz, feijão e um
    filé de frango"*, mostrar o texto transcrito no campo, corrigir algo e enviar. Cai na mesma
    revisão do passo 4.
-6. **Dashboard** — gráfico dos últimos 7/30 dias, médias e estimativa de progresso.
+6. **Dashboard** — gráfico dos últimos 7/30 dias, médias e saldo calórico.
 
 > Os passos 4 e 5 só aparecem em datas editáveis (hoje e ontem). Câmera e microfone no
 > **celular** exigem HTTPS: ver seção 10. No desktop, *Tirar foto* abre o seletor de arquivos,
@@ -172,8 +172,8 @@ no lado do paciente).
 **Descrever com cuidado:**
 - "Plano alimentar" = **lista de alimentos prescritos** por paciente, não um plano de refeições
   estruturado.
-- Dashboard usa `caloriesBurned` como meta diária e estima variação de peso por 7700 kcal/kg — é
-  uma **aproximação** para demonstração.
+- Dashboard usa `caloriesBurned` como meta diária — é uma **aproximação** pela fórmula de
+  Mifflin-St Jeor, não uma medida.
 - O **histórico de IA não inclui o cálculo de macros** (`GetFoodMacroHandler` não grava histórico;
   apenas sugestão/substituição/equivalência são registradas) — logo, macro não recebe feedback.
 - A tela de feedback do paciente é **somente leitura**. Não é um chat: o paciente não responde.
