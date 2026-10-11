@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { User } from './user';
+import { WeightHistory, WeightUpdate } from './weight-history';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -17,5 +18,13 @@ export class UserService {
 
   update(user: User): Observable<User> {
     return this.#httpClient.put<User>(`${environment.apiBaseUrl}/user`, user);
+  }
+
+  getWeightHistory(): Observable<WeightHistory> {
+    return this.#httpClient.get<WeightHistory>(`${environment.apiBaseUrl}/user/weight-history`);
+  }
+
+  updateWeight(update: WeightUpdate): Observable<User> {
+    return this.#httpClient.put<User>(`${environment.apiBaseUrl}/user/weight`, update);
   }
 }

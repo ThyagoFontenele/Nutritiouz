@@ -4,7 +4,7 @@ CREATE TABLE nutritiouz.User (
     email           nvarchar(256) NOT NULL,
     password        nvarchar(256) NOT NULL,
     height          int           NOT NULL,
-    weight          int           NOT NULL,
+    weight          decimal(5,1)  NOT NULL,
     calories_burned int           NOT NULL,
     activity_level  tinyint       NOT NULL,
     gender          tinyint       NOT NULL,
@@ -71,6 +71,19 @@ CREATE TABLE nutritiouz.UserAiHistory (
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
     INDEX idx_uah_user_created (user_id, created_at)
+);
+
+-- Histórico de peso do paciente, no máximo um registro por dia.
+-- source: 1 = peso inicial (cadastro), 2 = alteração feita pelo paciente.
+CREATE TABLE nutritiouz.UserWeightHistory (
+    id         int          NOT NULL AUTO_INCREMENT,
+    user_id    int          NOT NULL,
+    weight     decimal(5,1) NOT NULL,
+    source     tinyint      NOT NULL,
+    created_at datetime     NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
+    INDEX idx_uwh_user_created (user_id, created_at)
 );
 
 CREATE TABLE nutritiouz.Nutritionist (

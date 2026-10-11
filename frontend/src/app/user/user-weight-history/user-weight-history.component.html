@@ -1,0 +1,105 @@
+<app-nutritiouz-toolbar [backButton]="true" title="Histórico de peso"></app-nutritiouz-toolbar>
+
+<main class="weight-history">
+  <header class="weight-header">
+    <h1>Histórico de peso</h1>
+
+    <button mat-flat-button class="update-button" (click)="openUpdateDialog()">
+      <mat-icon>edit</mat-icon>
+      Atualizar peso
+    </button>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <mat-progress-spinner mode="indeterminate" diameter="40"></mat-progress-spinner>
+    </div>
+  } @else {
+    <section class="kpi-grid">
+      <mat-card class="kpi-card">
+        <div class="kpi-label">Peso atual</div>
+        <div class="kpi-value current-weight">
+          @if (currentWeight(); as current) {
+            {{ weightValue(current) }} <span class="kpi-unit">kg</span>
+          } @else {
+            —
+          }
+        </div>
+        @if (lastEntry(); as last) {
+          <div class="kpi-sub">em {{ last.createdAt | date: 'dd/MM/yyyy' }}</div>
+        }
+      </mat-card>
+
+      @if (firstEntry(); as first) {
+        <mat-card class="kpi-card">
+          <div class="kpi-label">Peso inicial</div>
+          <div class="kpi-value">{{ weightValue(first.weight) }} <span class="kpi-unit">kg</span></div>
+          <div class="kpi-sub">em {{ first.createdAt | date: 'dd/MM/yyyy' }}</div>
+        </mat-card>
+      }
+
+      @if (variation(); as variation) {
+        <mat-card
+          class="kpi-card variation-card"
+          [class.kpi-positive]="variationTrend() === 'positive'"
+          [class.kpi-negative]="variationTrend() === 'negative'">
+          <div class="kpi-label">Variação</div>
+          <div class="kpi-value">{{ weightValue(abs(variation)) }} <span class="kpi-unit">kg</span></div>
+          <div class="kpi-sub">{{ variation < 0 ? 'perdeu' : 'ganhou' }} desde o início</div>
+        </mat-card>
+      } @else if (firstEntry()) {
+        <mat-card class="kpi-card variation-card">
+          <div class="kpi-label">Variação</div>
+          <div class="kpi-value">0 <span class="kpi-unit">kg</span></div>
+          <div class="kpi-sub">sem variação</div>
+        </mat-card>
+      }
+    </section>
+
+    @if (hasUpdates()) {
+      <mat-card class="chart-card">
+        <div class="chart-wrapper">
+          <canvas
+            baseChart
+            [data]="chartData()"
+            [options]="chartOptions"
+            type="line">
+          </canvas>
+        </div>
+      </mat-card>
+    } @else {
+      <div class="empty-state">
+        <mat-icon class="empty-icon">monitor_weight</mat-icon>
+        <p>Ainda não há alterações de peso.</p>
+        <p>Use "Atualizar peso" sempre que se pesar para acompanhar a evolução aqui.</p>
+      </div>
+    }
+
+    @if (rows().length > 0) {
+      <mat-card class="entries-card" appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Registros</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <mat-list>
+            @for (row of rows(); track row.entry.id) {
+              <mat-list-item class="entry-row">
+                <mat-icon matListItemIcon>monitor_weight</mat-icon>
+                <span matListItemTitle>{{ weight(row.entry.weight) }}</span>
+                <span matListItemLine>
+                  {{ row.entry.createdAt | date: 'dd/MM/yyyy' }}
+                  @if (row.entry.source === Source.Initial) {
+                    · Peso inicial
+                  }
+                </span>
+                @if (row.delta !== null) {
+                  <span matListItemMeta class="entry-delta">{{ delta(row.delta) }}</span>
+                }
+              </mat-list-item>
+            }
+          </mat-list>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+</main>

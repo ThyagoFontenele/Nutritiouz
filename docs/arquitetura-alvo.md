@@ -104,7 +104,7 @@ flowchart LR
 |---|---|---|
 | Frontend | Angular 21 (standalone), Angular Material 21, Tailwind CSS 4, Chart.js 4 + ng2-charts, RxJS 7.8, Zone.js | `provideZoneChangeDetection` em `frontend/src/app/app.config.ts:12` |
 | Backend | Go 1.23 (`api/go.mod:3`), Gin 1.10, GORM 1.25, golang-jwt v5, bcrypt | Dockerfile usa `golang:1.25.1` (`api/Dockerfile:1`), single-stage |
-| Banco | MySQL 8.0.35 | 12 tabelas; schema SQL manual em `api/db/tables.sql` e `api/db/migrations/` |
+| Banco | MySQL 8.0.35 | 13 tabelas; schema SQL manual em `api/db/tables.sql` e `api/db/migrations/` |
 | IA | OpenAI via HTTP puro (`api/ai/client.go`) | `gpt-4.1-mini` (texto e visão) e `gpt-4o-mini-transcribe` (ditado), fixos em código; JSON mode, temperatura 0,2; timeout 15 s e retry 3× nas operações de texto, 45 s (foto) e 30 s (descrição e transcrição) com retry 2× |
 | Captura de mídia | APIs Web padrão | Foto por `<input type="file" capture="environment">` com redução para 1 024 px no cliente (`shared/image-resize.ts`); voz por `getUserMedia` + `MediaRecorder` (`shared/audio-recorder.service.ts`), WebM no Chrome/Android e MP4 no Safari/iOS |
 | Autenticação | JWT HS256 em cookie `Authorization` HttpOnly + Secure + SameSite=Lax | 30 dias (usuário) / 24 h (nutricionista); sem *refresh token* |

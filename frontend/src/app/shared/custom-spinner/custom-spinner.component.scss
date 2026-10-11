@@ -13,7 +13,8 @@
   opacity: 0.3;
 }
 
-.spinner-progress {
+.spinner-progress,
+.spinner-overflow {
   transition: stroke-dashoffset 0.5s ease;
   stroke-linecap: round;
 }

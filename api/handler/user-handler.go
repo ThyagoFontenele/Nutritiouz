@@ -11,6 +11,8 @@ import (
 	"github.com/ThyagoFontenele/Nutritiouz/validators"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // errInvalidBirthDate separa a data mal formatada (culpa do payload, 400) do
@@ -36,7 +38,7 @@ func newUserFromRequest(request validators.SaveUserRequest) (schemas.User, error
 		Email:          request.Email,
 		Password:       string(hash),
 		Height:         request.Height,
-		Weight:         request.Weight,
+		Weight:         roundWeight(request.Weight),
 		Gender:         request.Gender,
 		Goal:           request.Goal,
 		DietType:       request.DietType,
@@ -85,7 +87,17 @@ func CreateUserHandler(ctx *gin.Context) {
 		return
 	}
 
-	if err := db.Table(tables.User).Create(&user).Error; err != nil {
+	// O peso do cadastro é o primeiro ponto do histórico; conta e registro
+	// nascem juntos para o gráfico nunca começar vazio.
+	err = db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Table(tables.User).Create(&user).Error; err != nil {
+			return err
+		}
+
+		return recordWeight(tx, user.ID, user.Weight, schemas.WeightEntryInitial, user.CreatedAt)
+	})
+
+	if err != nil {
 		logger.Errorf("error creating: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error creating on database")
 		return
@@ -128,42 +140,73 @@ func UpdateUserHandler(ctx *gin.Context) {
 
 	authedUser := GetAuthedUser(ctx)
 
-	persistedUser := schemas.User{}
-
-	if err := db.Table(tables.User).First(&persistedUser, authedUser.ID).Error; err != nil {
-		sendError(ctx, http.StatusNotFound, "user not found")
-		return
-	}
-
-	persistedUser.Name = request.Name
-	persistedUser.Email = request.Email
-	persistedUser.Height = request.Height
-	persistedUser.Weight = request.Weight
-	persistedUser.Allergies = request.Allergies
-	persistedUser.Country = "Brasil"
-	persistedUser.DietType = request.DietType
-	persistedUser.Goal = request.Goal
-	persistedUser.ActivityLevel = request.ActivityLevel
-	persistedUser.CaloriesBurned = request.CaloriesBurned
-
-	// Only update password if provided and not empty
-	if request.Password != "" {
-		hash, cryptErr := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
-
-		if cryptErr != nil {
-			logger.Errorf("error hashing password: %v", cryptErr.Error())
-			sendError(ctx, http.StatusInternalServerError, "internal error")
-			return
+	persistedUser, err := applyUserUpdate(authedUser.ID, request, services.GetCurrentTime())
+	if err != nil {
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			sendError(ctx, http.StatusNotFound, "user not found")
+		default:
+			logger.Errorf("error updating user: %v", err.Error())
+			sendError(ctx, http.StatusInternalServerError, "error updating on database")
 		}
-
-		persistedUser.Password = string(hash)
-	}
-
-	if err := db.Table(tables.User).Save(&persistedUser).Error; err != nil {
-		logger.Errorf("error creating: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error creating on database")
 		return
 	}
 
 	sendSuccess(ctx, persistedUser.ToResponse())
+}
+
+// applyUserUpdate grava o perfil e, se o peso mudou, o registro do dia no
+// histórico, na mesma transação. A linha do usuário fica travada (FOR UPDATE)
+// até o fim, para dois saves simultâneos não criarem dois registros no mesmo
+// dia. Salvar o mesmo peso não mexe no histórico.
+func applyUserUpdate(userID uint, request validators.UpdateUserRequest, now time.Time) (schemas.User, error) {
+	persistedUser := schemas.User{}
+
+	// O hash é caro e não depende do banco, então fica fora da transação.
+	passwordHash := ""
+	if request.Password != "" {
+		hash, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return persistedUser, err
+		}
+		passwordHash = string(hash)
+	}
+
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Table(tables.User).
+			Clauses(clause.Locking{Strength: "UPDATE"}).
+			First(&persistedUser, userID).Error; err != nil {
+			return err
+		}
+
+		weight := roundWeight(request.Weight)
+		weightChanged := weight != persistedUser.Weight
+
+		persistedUser.Name = request.Name
+		persistedUser.Email = request.Email
+		persistedUser.Height = request.Height
+		persistedUser.Weight = weight
+		persistedUser.Allergies = request.Allergies
+		persistedUser.Country = "Brasil"
+		persistedUser.DietType = request.DietType
+		persistedUser.Goal = request.Goal
+		persistedUser.ActivityLevel = request.ActivityLevel
+		persistedUser.CaloriesBurned = request.CaloriesBurned
+
+		if passwordHash != "" {
+			persistedUser.Password = passwordHash
+		}
+
+		if err := tx.Table(tables.User).Save(&persistedUser).Error; err != nil {
+			return err
+		}
+
+		if weightChanged {
+			return saveDailyWeight(tx, userID, weight, now)
+		}
+
+		return nil
+	})
+
+	return persistedUser, err
 }

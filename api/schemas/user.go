@@ -10,7 +10,7 @@ type User struct {
 	Email          string            `json:"email"`
 	Password       string            `json:"-"`
 	Height         int               `json:"height"`
-	Weight         int               `json:"weight"`
+	Weight         float64           `json:"weight"`
 	Gender         UserGenderType    `json:"gender"`
 	ActivityLevel  UserActivityLevel `json:"activityLevel"`
 	Goal           UserGoal          `json:"goal"`
@@ -27,7 +27,7 @@ type UserResponse struct {
 	Name           string            `json:"name"`
 	Email          string            `json:"email"`
 	Height         int               `json:"height"`
-	Weight         int               `json:"weight"`
+	Weight         float64           `json:"weight"`
 	Gender         UserGenderType    `json:"gender"`
 	DietType       UserDietType      `json:"dietType"`
 	ActivityLevel  UserActivityLevel `json:"activityLevel"`

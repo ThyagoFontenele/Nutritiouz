@@ -24,6 +24,21 @@
 
   <app-personal-data-card [user]="user"></app-personal-data-card>
 
+  <!-- Fora do personal-data-card porque ele também aparece para o nutricionista. -->
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar class="card-avatar-icon">monitor_weight</mat-icon>
+      <mat-card-title>Histórico de peso</mat-card-title>
+      <mat-card-subtitle>A evolução do seu peso, semana a semana</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-actions align="end">
+      <button matButton routerLink="/historico-peso">
+        <mat-icon>show_chart</mat-icon>
+        Ver histórico
+      </button>
+    </mat-card-actions>
+  </mat-card>
+
   <mat-card appearance="outlined">
     <mat-card-header>
       <mat-icon mat-card-avatar class="card-avatar-icon">medical_services</mat-icon>

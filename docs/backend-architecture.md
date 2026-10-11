@@ -176,6 +176,8 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | POST | `/user` | — |
 | PUT | `/user` | `RequireAuth` |
 | DELETE | `/user` | `RequireAuth` |
+| GET | `/user/weight-history` | `RequireAuth` |
+| PUT | `/user/weight` | `RequireAuth` — só peso e meta calórica |
 | GET | `/user/invites` | `RequireAuth` |
 | PUT | `/user/invites/:id` | `RequireAuth` |
 | GET | `/user/nutritionist` | `RequireAuth` |
@@ -183,6 +185,18 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | GET | `/user/ai-feedback` | `RequireAuth` |
 | GET | `/user/ai-feedback/unread` | `RequireAuth` |
 | POST | `/user/ai-feedback/read` | `RequireAuth` |
+
+**Histórico de peso, um registro por dia.** O cadastro (`POST /user` e
+`POST /nutritionist/patients`) grava o peso inicial em `UserWeightHistory`
+(`source = 1`) na mesma transação da conta. O peso muda por dois caminhos: a
+edição do perfil (`PUT /user`, `applyUserUpdate`) e a dialog "Atualizar peso" do
+histórico (`PUT /user/weight`, `applyWeightUpdate`, que recebe só `{ weight,
+caloriesBurned }`, com a meta já recalculada pelo cliente; `0` mantém a atual).
+Os dois travam a linha do usuário (`SELECT ... FOR UPDATE`) e, se o peso
+arredondado a uma casa mudou, chamam `saveDailyWeight`: a primeira alteração do
+dia (meia-noite de Brasília) cria o registro e as seguintes só o atualizam. Não há
+limite de alterações. `GET /user/weight-history` devolve `{ entries }` em ordem
+cronológica (teto de 200).
 
 ### Meals & Foods (usuário)
 | Método | Rota | Middleware |

@@ -15,7 +15,7 @@
       <mat-list-item>
         <mat-icon matListItemIcon>monitor_weight</mat-icon>
         <span matListItemTitle>Peso</span>
-        <span matListItemLine>{{ user().weight ? user().weight + ' kg' : '—' }}</span>
+        <span matListItemLine>{{ weightFormatted(user().weight) }}</span>
       </mat-list-item>
       <mat-divider></mat-divider>
       <mat-list-item>

@@ -50,23 +50,6 @@
             }
           </div>
         </mat-card>
-
-        <mat-card
-          class="kpi-card"
-          [class.kpi-positive]="weightDeltaKg() > 0"
-          [class.kpi-negative]="weightDeltaKg() < 0">
-          <div class="kpi-label">Peso estimado</div>
-          <div class="kpi-value">{{ abs(weightDeltaKg()) }} <span class="kpi-unit">kg</span></div>
-          <div class="kpi-sub">
-            @if (weightDeltaKg() > 0) {
-              perdeu no período
-            } @else if (weightDeltaKg() < 0) {
-              ganhou no período
-            } @else {
-              variação &lt; 1 kg
-            }
-          </div>
-        </mat-card>
       }
 
     </section>

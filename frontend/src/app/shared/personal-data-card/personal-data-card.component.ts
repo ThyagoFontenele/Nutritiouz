@@ -11,6 +11,7 @@ import {
   UserGenderType,
   UserGoal,
 } from '../../user/user';
+import { formatWeight } from '../weight-format';
 
 @Component({
   selector: 'app-personal-data-card',
@@ -35,6 +36,10 @@ export class PersonalDataCardComponent {
   birthDateFormatted(date?: Date): string {
     if (!date) return '—';
     return new Date(date).toLocaleDateString('pt-BR');
+  }
+
+  weightFormatted(weight?: number): string {
+    return weight ? formatWeight(weight) : '—';
   }
   
   activityLabel(level?: UserActivityLevel): string {

@@ -83,7 +83,7 @@ O sistema é composto por três elementos executáveis e um serviço externo:
 1. **Frontend** — SPA Angular 21 com componentes *standalone*, Angular Material e Tailwind CSS 4.
 2. **Backend** — API REST em Go 1.23 (Gin + GORM), organizada em camadas
    (`router` → `middleware` → `handler` → `validators`/`schemas` → banco).
-3. **Banco de dados** — MySQL 8, com 12 tabelas e integridade referencial declarada.
+3. **Banco de dados** — MySQL 8, com 13 tabelas e integridade referencial declarada.
 4. **Serviço externo de IA** — APIs de *chat completions* (texto e imagem) e de transcrição de
    áudio da OpenAI, acessadas exclusivamente pelo backend, de modo que a chave de API nunca
    transita pelo cliente.
@@ -188,8 +188,11 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-30** | O sistema deve agregar os totais diários de macronutrientes no banco de dados, e não no cliente, retornando uma linha por dia com registro. | I | consulta SQL de `ListMealRangeHandler` |
 | **RF-31** | O sistema deve preencher com zero os dias sem registro dentro da janela consultada, preservando a continuidade da série temporal. | I | `UserDashboardComponent.days` |
 | **RF-32** | O sistema deve apresentar indicadores agregados do período: total e média de calorias, totais de macronutrientes e saldo calórico médio diário, calculando a média apenas sobre os dias efetivamente registrados. | I | `UserDashboardComponent` |
-| **RF-33** | O sistema deve estimar a variação de peso corporal correspondente ao saldo calórico acumulado no período. | D | `weightDeltaKg` |
+| **RF-33** | *Removido.* A estimativa de variação de peso pelo saldo calórico deu lugar ao histórico de peso medido (RF-87, RF-88). | — | — |
 | **RF-34** | O sistema deve destacar visualmente os dias em que o consumo ultrapassou a meta calórica. | D | `chartData` |
+| **RF-86** | O sistema deve destacar, no anel de calorias do dia, o consumo que ultrapassa a meta calórica: o anel completo é sobreposto por uma segunda volta vermelha, a partir do topo, proporcional ao excesso (até o dobro da meta). | I | `CustomSpinnerComponent.overflowPercentage` |
+| **RF-87** | O sistema deve registrar o histórico de peso do paciente: o peso do cadastro abre o histórico e as alterações de peso feitas pelo paciente, no perfil ou no próprio histórico, geram registros com uma casa decimal, no máximo um por dia; salvar o mesmo peso não gera registro (RN-39). | E | `applyUserUpdate`, `applyWeightUpdate`, `saveDailyWeight`, tabela `UserWeightHistory` |
+| **RF-88** | O sistema deve apresentar ao paciente o histórico de peso — peso atual, peso inicial, variação desde o início colorida conforme o objetivo, gráfico da evolução e a lista de registros com a variação entre eles — e permitir atualizar o peso ali mesmo, numa janela que mostra a meta calórica recalculada, sem passar pela edição do perfil. | I | `UserWeightHistoryComponent`, `WeightUpdateDialogComponent`, `ListMyWeightHistoryHandler`, `UpdateMyWeightHandler` |
 
 ### 3.5 Vínculo nutricionista–paciente
 
@@ -277,7 +280,7 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RN-18** | A IA não deve repetir, na resposta, os dados pessoais do usuário utilizados como contexto (idade, peso, altura, gênero, país e nível de atividade). | *prompts* `userFoodReplaceV2`, `userFoodSuggestion` |
 | **RN-19** | O sistema opera com data de referência do servidor deslocada em −3 horas (horário de Brasília). | `services.GetCurrentTime`, *handlers* de refeição e sessão |
 | **RN-20** | A meta calórica é obtida pela equação de Mifflin-St Jeor — `10·peso + 6,25·altura − 5·idade + 5` (masculino) ou `− 161` (feminino) — multiplicada por 1,25, 1,35 ou 1,50 conforme o nível de atividade. | `UserDataCalculatorService.calculateDailyCalories` |
-| **RN-21** | A estimativa de variação de peso adota a equivalência de 7 700 kcal por quilograma de massa corporal. | `UserDashboardComponent.KCAL_PER_KG` |
+| **RN-21** | *Removida* junto com RF-33: o dashboard não estima mais a variação de peso. | — |
 | **RN-22** | Concordância e discordância são mutuamente exclusivas: a avaliação ocupa um único campo, e trocar de uma para a outra é uma só operação, sem passo intermediário de desmarcação. | coluna `AiHistoryFeedback.rating`, `toggleRating` |
 | **RN-23** | Feedback sem avaliação e sem comentário não existe: o registro é removido, de modo que "nunca avaliado" e "avaliado e depois limpo" sejam indistinguíveis. | `upsertAiFeedback` |
 | **RN-24** | Qualquer edição de um feedback já lido o devolve à condição de não lido, para que a correção volte a ser sinalizada ao paciente. | `upsertAiFeedback` (`read_at = NULL`) |
@@ -295,6 +298,7 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RN-36** | A refeição de destino do registro por foto ou texto não tem valor padrão: é escolha obrigatória do usuário na revisão. | `FoodBatchResultDialogComponent.mealType` |
 | **RN-37** | As tags de refeição **ordenam, mas não restringem**, a seleção em lote do paciente: para a refeição-alvo vêm primeiro os alimentos que o nutricionista marcou para ela, depois os que o paciente já registrou nela, depois os demais. As tags não são exibidas ao paciente. | `FoodPickerDialogComponent.#rankFor`, `attachUsedMealTypes` |
 | **RN-38** | O histórico de refeições visto pelo nutricionista é somente leitura e reaproveita o formato de resposta do diário do paciente; o acesso segue RN-14 (paciente não vinculado responde "não encontrado"). | `ListPatientMealsHandler` |
+| **RN-39** | O peso pode ser alterado a qualquer momento, mas o histórico guarda no máximo um registro por dia (virada à meia-noite de Brasília, RN-19): a primeira alteração do dia cria o registro e as seguintes só o atualizam com o último peso. Corrigir o peso no mesmo dia do cadastro atualiza o peso inicial. | `saveDailyWeight`, `dayBounds` |
 
 ---
 
@@ -408,8 +412,10 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 
 | Endpoint | Método | Autorização | Requisitos |
 |---|---|---|---|
-| `/api/user` | POST | Público | RF-01, RF-02 |
-| `/api/user` | PUT | Usuário | RF-08 |
+| `/api/user` | POST | Público | RF-01, RF-02, RF-87 |
+| `/api/user` | PUT | Usuário | RF-08, RF-87 |
+| `/api/user/weight-history` | GET | Usuário | RF-88 |
+| `/api/user/weight` | PUT | Usuário | RF-87, RF-88 |
 | `/api/user` | DELETE | Usuário | RF-09 |
 | `/api/nutritionist` | POST | Público | RF-03 |
 | `/api/auth/signIn` | POST | Público | RF-04 |
@@ -467,6 +473,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `Consultation` | RF-44 a RF-51 |
 | `AiHistoryFeedback` | RF-52 a RF-57 |
 | `FoodMealType` | RF-59, RF-84 |
+| `UserWeightHistory` | RF-87, RF-88 |
 
 ### 7.3 Requisitos de IA × artefatos de *prompt*
 

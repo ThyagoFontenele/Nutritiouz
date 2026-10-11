@@ -128,6 +128,15 @@ func TestCreatePatientLinksAccountToNutritionist(t *testing.T) {
 	if stored.Password == request.Password || stored.Password == "" {
 		t.Error("senha gravada sem hash")
 	}
+
+	// O peso do cadastro abre o histórico, como peso inicial.
+	var entries []schemas.UserWeightHistory
+	if err := db.Table(tables.UserWeightHistory).Where("user_id = ?", response.ID).Find(&entries).Error; err != nil {
+		t.Fatalf("lendo histórico de peso: %v", err)
+	}
+	if len(entries) != 1 || entries[0].Source != schemas.WeightEntryInitial || entries[0].Weight != request.Weight {
+		t.Errorf("histórico = %+v, esperado um peso inicial de %v", entries, request.Weight)
+	}
 }
 
 func TestCreatePatientRejectsEmailAlreadyRegistered(t *testing.T) {

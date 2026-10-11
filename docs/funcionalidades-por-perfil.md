@@ -52,7 +52,7 @@ para `/nutritionist/patients`, e o `nutritionistGuard` redireciona um usuário c
 | U-03 | **Autenticação** | Login por e-mail e senha; a senha é verificada com `bcrypt.CompareHashAndPassword`. Em caso de sucesso, o cookie de sessão é emitido com validade de 30 dias. | `login.component.ts` → `POST /api/auth/signIn` |
 | U-04 | **Restauração de sessão** | Na inicialização da SPA, antes de qualquer rota ser ativada, o `AppComponent` consulta `GET /api/sessionInfo` e popula o `AppContext` com o usuário, o papel e a data corrente do servidor (UTC−3). Os *guards* aguardam esse `Observable` antes de decidir. | `app.component.ts`, `session-info.service.ts`, `create-app-guard.ts` |
 | U-05 | **Visualização do perfil** | Tela `/profile` exibe os dados pessoais e nutricionais em cartão reutilizável (`PersonalDataCardComponent`, compartilhado com a tela de detalhe do paciente vista pelo nutricionista). | `user-profile.component.ts` |
-| U-06 | **Edição do perfil** | Tela `/profile/edit` permite alterar nome, e-mail, altura, peso, alergias, tipo de dieta, objetivo, nível de atividade e meta calórica. A senha é opcional: só é re-hasheada quando informada. | `user-profile-edit.component.ts` → `PUT /api/user` |
+| U-06 | **Edição do perfil** | Tela `/profile/edit` permite alterar nome, e-mail, altura, peso, alergias, tipo de dieta, objetivo, nível de atividade e meta calórica. A senha é opcional: só é re-hasheada quando informada. O peso aceita uma casa decimal e alimenta o histórico de peso (U-38). | `user-profile-edit.component.ts` → `PUT /api/user` |
 | U-07 | **Exclusão da conta** | Remoção do registro `User`; as tabelas dependentes (`UserDayMeal`, `UserAiHistory`, `NutritionistPatient`, `NutritionistPatientFood`, `Consultation`) removem em cascata por chave estrangeira. | `DELETE /api/user` |
 | U-08 | **Encerramento de sessão** | Diálogo de confirmação seguido da expiração do cookie (`maxAge = -1`) e limpeza do `AppContext`. | `POST /api/auth/logout` |
 
@@ -139,8 +139,10 @@ resposta ao usuário.
 |---|---|---|---|
 | U-22 | **Dashboard de 7 ou 30 dias** | Gráfico de barras (Chart.js / `ng2-charts`) com o consumo calórico diário, sobreposto por uma linha tracejada com a meta. Barras que ultrapassam a meta são destacadas em vermelho. Dias sem registro são preenchidos com zero, garantindo continuidade do eixo. | `user-dashboard.component.ts` → `GET /api/meal/range?from=&to=` |
 | U-23 | **Indicadores agregados** | Total e **média** de calorias (média calculada apenas sobre dias com registro, evitando distorção), totais de proteínas, carboidratos e gorduras, e saldo calórico médio diário em relação à meta. | `user-dashboard.component.ts` |
-| U-24 | **Estimativa de variação de peso** | Converte o saldo calórico acumulado no período em quilogramas, usando a constante `KCAL_PER_KG = 7700`. | `user-dashboard.component.ts` |
 | U-25 | **Renderização condicional do gráfico** | O gráfico só é instanciado em viewports ≥ 800 px (`BreakpointObserver`); abaixo disso apenas os indicadores numéricos são exibidos, mantendo o Chart.js fora do DOM em telas pequenas. | `user-dashboard.component.ts` |
+| U-37 | **Excesso no anel de calorias** | Quando o consumo do dia passa da meta, o anel completo ganha uma segunda volta vermelha a partir do topo, proporcional ao excesso (a partir do dobro da meta o anel fica todo vermelho). Vale também para o histórico de refeições visto pelo nutricionista. | `CustomSpinnerComponent` |
+| U-38 | **Histórico de peso, um registro por dia** | O peso do cadastro abre o histórico e cada alteração de peso, no perfil ou no histórico, entra nele; salvar o mesmo peso não registra nada. O peso pode mudar quantas vezes o paciente quiser, mas fica um registro por dia: alterar de novo no mesmo dia só atualiza o registro do dia. | `applyUserUpdate`, `applyWeightUpdate`, `saveDailyWeight` → `PUT /api/user`, `PUT /api/user/weight` |
+| U-39 | **Dashboard do histórico de peso** | Tela `/historico-peso`, aberta pelo menu da home ou pelo perfil: peso atual, peso inicial, variação desde o início (verde quando segue o objetivo), gráfico de linha com o tempo real entre os registros e a lista de registros com a variação entre eles. O botão **Atualizar peso** abre uma dialog que salva só o peso e mostra a meta calórica recalculada, sem levar à edição do perfil. | `user-weight-history.component.ts`, `WeightUpdateDialogComponent` → `GET /api/user/weight-history`, `PUT /api/user/weight` |
 
 A agregação por dia é feita **no banco**, por uma consulta SQL única com `SUM(...) * quantity`
 e `GROUP BY day`, e não no cliente — o intervalo é limitado a 366 dias.
@@ -282,9 +284,6 @@ trabalhos futuros.
 - Armazenamento e **interpretação de exames** laboratoriais.
 - **Monetização**: planos, limites de uso da IA por plano, anúncios e pagamentos.
 - **Recuperação de senha** e verificação de e-mail.
-- Registro de **pesagens periódicas** pelo próprio paciente — o peso é atualizado apenas no
-  perfil (U-06) e nas consultas (N-10); a estimativa de variação de peso do dashboard (U-24)
-  é **calculada a partir do saldo calórico**, não medida.
 
 ---
 
