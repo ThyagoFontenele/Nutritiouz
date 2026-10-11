@@ -39,8 +39,7 @@ INSERT INTO nutritiouz.User
 
 -- ---------------------------------------------------------------------------
 -- Histórico de peso. source: 1=peso inicial 2=alteração do paciente.
--- João perde peso toda semana até chegar aos 82 kg do perfil; a última
--- alteração tem 8 dias, então a edição do peso já está liberada na demo.
+-- João perde peso toda semana até chegar aos 82 kg do perfil.
 -- ---------------------------------------------------------------------------
 INSERT INTO nutritiouz.UserWeightHistory (user_id, weight, source, created_at) VALUES
   (1, 86.0, 1, NOW() - INTERVAL 56 DAY),

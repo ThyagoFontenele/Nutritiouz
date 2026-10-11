@@ -12,9 +12,9 @@
 -- Alargar int para decimal(5,1) não perde nenhum valor existente.
 ALTER TABLE nutritiouz.User MODIFY weight decimal(5,1) NOT NULL;
 
--- Um registro por alteração de peso. `source`: 1 = peso inicial (cadastro ou
--- esta carga), 2 = alteração feita pelo paciente — só esta conta para a trava
--- de uma alteração a cada 7 dias.
+-- No máximo um registro por dia: alterações seguintes no mesmo dia atualizam o
+-- registro do dia. `source`: 1 = peso inicial (cadastro ou esta carga),
+-- 2 = alteração feita pelo paciente.
 CREATE TABLE nutritiouz.UserWeightHistory (
     id         int          NOT NULL AUTO_INCREMENT,
     user_id    int          NOT NULL,

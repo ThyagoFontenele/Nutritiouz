@@ -73,8 +73,8 @@ CREATE TABLE nutritiouz.UserAiHistory (
     INDEX idx_uah_user_created (user_id, created_at)
 );
 
--- Histórico de peso do paciente. source: 1 = peso inicial (cadastro),
--- 2 = alteração feita pelo paciente (limitada a uma a cada 7 dias).
+-- Histórico de peso do paciente, no máximo um registro por dia.
+-- source: 1 = peso inicial (cadastro), 2 = alteração feita pelo paciente.
 CREATE TABLE nutritiouz.UserWeightHistory (
     id         int          NOT NULL AUTO_INCREMENT,
     user_id    int          NOT NULL,

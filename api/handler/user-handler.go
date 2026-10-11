@@ -145,8 +145,6 @@ func UpdateUserHandler(ctx *gin.Context) {
 		switch {
 		case errors.Is(err, gorm.ErrRecordNotFound):
 			sendError(ctx, http.StatusNotFound, "user not found")
-		case errors.Is(err, errWeightChangeLocked):
-			sendError(ctx, http.StatusConflict, err.Error())
 		default:
 			logger.Errorf("error updating user: %v", err.Error())
 			sendError(ctx, http.StatusInternalServerError, "error updating on database")
@@ -157,10 +155,10 @@ func UpdateUserHandler(ctx *gin.Context) {
 	sendSuccess(ctx, persistedUser.ToResponse())
 }
 
-// applyUserUpdate grava o perfil e, se o peso mudou, o registro no histórico,
-// na mesma transação. A linha do usuário fica travada (FOR UPDATE) até o fim:
-// dois saves simultâneos não conseguem passar juntos pela checagem semanal.
-// Salvar o mesmo peso não gera registro nem esbarra na trava.
+// applyUserUpdate grava o perfil e, se o peso mudou, o registro do dia no
+// histórico, na mesma transação. A linha do usuário fica travada (FOR UPDATE)
+// até o fim, para dois saves simultâneos não criarem dois registros no mesmo
+// dia. Salvar o mesmo peso não mexe no histórico.
 func applyUserUpdate(userID uint, request validators.UpdateUserRequest, now time.Time) (schemas.User, error) {
 	persistedUser := schemas.User{}
 
@@ -184,16 +182,6 @@ func applyUserUpdate(userID uint, request validators.UpdateUserRequest, now time
 		weight := roundWeight(request.Weight)
 		weightChanged := weight != persistedUser.Weight
 
-		if weightChanged {
-			next, err := nextWeightChangeAt(tx, userID, now)
-			if err != nil {
-				return err
-			}
-			if next != nil {
-				return errWeightChangeLocked
-			}
-		}
-
 		persistedUser.Name = request.Name
 		persistedUser.Email = request.Email
 		persistedUser.Height = request.Height
@@ -214,7 +202,7 @@ func applyUserUpdate(userID uint, request validators.UpdateUserRequest, now time
 		}
 
 		if weightChanged {
-			return recordWeight(tx, userID, weight, schemas.WeightEntryPatientUpdate, now)
+			return saveDailyWeight(tx, userID, weight, now)
 		}
 
 		return nil

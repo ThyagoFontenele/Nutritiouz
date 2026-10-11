@@ -1,9 +1,7 @@
 package handler
 
 import (
-	"errors"
 	"fmt"
-	"math"
 	"testing"
 	"time"
 
@@ -12,9 +10,10 @@ import (
 	"github.com/ThyagoFontenele/Nutritiouz/validators"
 )
 
-// Testes da trava semanal do peso. Reaproveitam o TestMain e o requireDB de
-// ai-feedback-handler_test.go. Rodam contra o banco porque a regra depende do
-// histórico gravado e da transação do applyUserUpdate.
+// Testes do histórico de peso, que guarda no máximo um registro por dia.
+// Reaproveitam o TestMain e o requireDB de ai-feedback-handler_test.go. Rodam
+// contra o banco porque a regra depende do histórico gravado e da transação de
+// applyUserUpdate e applyWeightUpdate.
 
 // newWeightUser cria um paciente descartável com o peso dado. O histórico dele
 // sai junto por ON DELETE CASCADE.
@@ -93,6 +92,33 @@ func insertWeightEntry(t *testing.T, userID uint, weight float64, source schemas
 	}
 }
 
+func loadEntries(t *testing.T, userID uint) []schemas.UserWeightHistory {
+	t.Helper()
+
+	var entries []schemas.UserWeightHistory
+	if err := db.Table(tables.UserWeightHistory).
+		Where("user_id = ?", userID).
+		Order("created_at, id").
+		Find(&entries).Error; err != nil {
+		t.Fatalf("lendo histórico: %v", err)
+	}
+	return entries
+}
+
+func TestDayBoundsFollowsBrasiliaMidnight(t *testing.T) {
+	// 02:30 UTC ainda é 23:30 do dia anterior em Brasília.
+	now := time.Date(2026, time.October, 11, 2, 30, 0, 0, time.UTC)
+
+	start, end := dayBounds(now)
+
+	if want := time.Date(2026, time.October, 10, 3, 0, 0, 0, time.UTC); !start.Equal(want) {
+		t.Errorf("início = %v, esperado %v", start, want)
+	}
+	if want := time.Date(2026, time.October, 11, 3, 0, 0, 0, time.UTC); !end.Equal(want) {
+		t.Errorf("fim = %v, esperado %v", end, want)
+	}
+}
+
 func TestApplyUserUpdateSameWeightRecordsNothing(t *testing.T) {
 	requireDB(t)
 
@@ -108,18 +134,17 @@ func TestApplyUserUpdateSameWeightRecordsNothing(t *testing.T) {
 	if updated.Name != "Nome Novo" {
 		t.Errorf("nome = %q, esperado o novo", updated.Name)
 	}
-	if n := countWeightEntries(t, user.ID, schemas.WeightEntryPatientUpdate); n != 0 {
+	if n := len(loadEntries(t, user.ID)); n != 0 {
 		t.Errorf("registros = %d, esperado 0 para o mesmo peso", n)
 	}
 }
 
-func TestApplyUserUpdateRecordsChangeAndLocksForAWeek(t *testing.T) {
+func TestApplyUserUpdateRecordsChange(t *testing.T) {
 	requireDB(t)
 
 	user := newWeightUser(t, 80)
-	now := time.Now().UTC()
 
-	if _, err := applyUserUpdate(user.ID, updateRequest(user, 79.5), now); err != nil {
+	if _, err := applyUserUpdate(user.ID, updateRequest(user, 79.5), time.Now().UTC()); err != nil {
 		t.Fatalf("applyUserUpdate: %v", err)
 	}
 
@@ -127,83 +152,58 @@ func TestApplyUserUpdateRecordsChangeAndLocksForAWeek(t *testing.T) {
 		t.Errorf("peso = %v, esperado 79.5", w)
 	}
 	if n := countWeightEntries(t, user.ID, schemas.WeightEntryPatientUpdate); n != 1 {
-		t.Fatalf("registros = %d, esperado 1", n)
-	}
-
-	next, err := nextWeightChangeAt(db, user.ID, now)
-	if err != nil {
-		t.Fatalf("nextWeightChangeAt: %v", err)
-	}
-	if next == nil {
-		t.Fatal("trava não ativada depois da alteração")
-	}
-	// datetime não guarda fração de segundo, daí a folga.
-	if diff := next.Sub(now.Add(weightChangeInterval)); math.Abs(diff.Seconds()) > 2 {
-		t.Errorf("próxima alteração em %v, esperado ~%v", next, now.Add(weightChangeInterval))
+		t.Errorf("registros = %d, esperado 1", n)
 	}
 }
 
-func TestApplyUserUpdateRejectsSecondChangeWithinAWeek(t *testing.T) {
+// Várias alterações no mesmo dia viram um registro só, com o último peso.
+func TestApplyUserUpdateKeepsOneEntryPerDay(t *testing.T) {
 	requireDB(t)
 
 	user := newWeightUser(t, 80)
 	now := time.Now().UTC()
 
-	if _, err := applyUserUpdate(user.ID, updateRequest(user, 79), now); err != nil {
-		t.Fatalf("primeira alteração: %v", err)
+	for i, weight := range []float64{79, 78.5, 78} {
+		if _, err := applyUserUpdate(user.ID, updateRequest(user, weight), now.Add(time.Duration(i)*time.Second)); err != nil {
+			t.Fatalf("alteração %d: %v", i+1, err)
+		}
 	}
 
-	_, err := applyUserUpdate(user.ID, updateRequest(user, 78), now.Add(6*24*time.Hour))
-	if !errors.Is(err, errWeightChangeLocked) {
-		t.Fatalf("erro = %v, esperado errWeightChangeLocked", err)
+	entries := loadEntries(t, user.ID)
+	if len(entries) != 1 {
+		t.Fatalf("registros = %d, esperado 1", len(entries))
 	}
-
-	if w := loadWeight(t, user.ID); w != 79 {
-		t.Errorf("peso = %v, esperado 79 (a alteração travada não pode gravar)", w)
+	if entries[0].Weight != 78 {
+		t.Errorf("peso do registro = %v, esperado o último (78)", entries[0].Weight)
 	}
-	if n := countWeightEntries(t, user.ID, schemas.WeightEntryPatientUpdate); n != 1 {
-		t.Errorf("registros = %d, esperado 1", n)
+	if w := loadWeight(t, user.ID); w != 78 {
+		t.Errorf("peso do perfil = %v, esperado 78", w)
 	}
 }
 
-// Com a trava ativa, salvar o perfil sem mexer no peso continua funcionando.
-func TestApplyUserUpdateLockOnlyBlocksWeight(t *testing.T) {
+func TestApplyUserUpdateNewDayCreatesNewEntry(t *testing.T) {
 	requireDB(t)
 
 	user := newWeightUser(t, 80)
 	now := time.Now().UTC()
 	insertWeightEntry(t, user.ID, 80, schemas.WeightEntryPatientUpdate, now.Add(-24*time.Hour))
 
-	request := updateRequest(user, 80)
-	request.Height = 171
-
-	updated, err := applyUserUpdate(user.ID, request, now)
-	if err != nil {
-		t.Fatalf("applyUserUpdate: %v", err)
-	}
-	if updated.Height != 171 {
-		t.Errorf("altura = %d, esperado 171", updated.Height)
-	}
-}
-
-func TestApplyUserUpdateAllowsChangeAfterAWeek(t *testing.T) {
-	requireDB(t)
-
-	user := newWeightUser(t, 80)
-	now := time.Now().UTC()
-	insertWeightEntry(t, user.ID, 80, schemas.WeightEntryPatientUpdate, now.Add(-8*24*time.Hour))
-
 	if _, err := applyUserUpdate(user.ID, updateRequest(user, 79), now); err != nil {
 		t.Fatalf("applyUserUpdate: %v", err)
 	}
-	if n := countWeightEntries(t, user.ID, schemas.WeightEntryPatientUpdate); n != 2 {
-		t.Errorf("registros = %d, esperado 2", n)
+
+	entries := loadEntries(t, user.ID)
+	if len(entries) != 2 {
+		t.Fatalf("registros = %d, esperado 2", len(entries))
+	}
+	if entries[0].Weight != 80 || entries[1].Weight != 79 {
+		t.Errorf("pesos = [%v %v], esperado [80 79]", entries[0].Weight, entries[1].Weight)
 	}
 }
 
-// O peso do cadastro não trava: quem acabou de criar a conta pode corrigir um
-// peso digitado errado.
-func TestApplyUserUpdateInitialWeightDoesNotLock(t *testing.T) {
+// Corrigir no mesmo dia o peso do cadastro atualiza o peso inicial em vez de
+// criar um segundo ponto no gráfico.
+func TestApplyUserUpdateSameDayAsSignupUpdatesInitialEntry(t *testing.T) {
 	requireDB(t)
 
 	user := newWeightUser(t, 80)
@@ -212,6 +212,14 @@ func TestApplyUserUpdateInitialWeightDoesNotLock(t *testing.T) {
 
 	if _, err := applyUserUpdate(user.ID, updateRequest(user, 78), now); err != nil {
 		t.Fatalf("applyUserUpdate: %v", err)
+	}
+
+	entries := loadEntries(t, user.ID)
+	if len(entries) != 1 {
+		t.Fatalf("registros = %d, esperado 1", len(entries))
+	}
+	if entries[0].Source != schemas.WeightEntryInitial || entries[0].Weight != 78 {
+		t.Errorf("registro = %+v, esperado peso inicial corrigido para 78", entries[0])
 	}
 }
 
@@ -227,13 +235,44 @@ func TestApplyUserUpdateRoundsWeightToOneDecimal(t *testing.T) {
 	if w := loadWeight(t, user.ID); w != 83.5 {
 		t.Errorf("peso = %v, esperado 83.5", w)
 	}
+	if entries := loadEntries(t, user.ID); len(entries) != 1 || entries[0].Weight != 83.5 {
+		t.Errorf("histórico = %+v, esperado um registro de 83.5", entries)
+	}
+}
 
-	// 83.54 arredonda para o mesmo 83.5: não é alteração, então nem trava.
-	if _, err := applyUserUpdate(user.ID, updateRequest(user, 83.54), now); err != nil {
-		t.Fatalf("mesmo peso arredondado não deveria travar: %v", err)
+func TestApplyWeightUpdateChangesOnlyWeightAndGoal(t *testing.T) {
+	requireDB(t)
+
+	user := newWeightUser(t, 80)
+
+	updated, err := applyWeightUpdate(user.ID, validators.UpdateWeightRequest{Weight: 78.2, CaloriesBurned: 1900}, time.Now().UTC())
+	if err != nil {
+		t.Fatalf("applyWeightUpdate: %v", err)
+	}
+
+	if updated.Weight != 78.2 || updated.CaloriesBurned != 1900 {
+		t.Errorf("peso/meta = %v/%d, esperado 78.2/1900", updated.Weight, updated.CaloriesBurned)
+	}
+	if updated.Name != user.Name || updated.Height != user.Height {
+		t.Error("o resto do perfil não deveria mudar")
 	}
 	if n := countWeightEntries(t, user.ID, schemas.WeightEntryPatientUpdate); n != 1 {
 		t.Errorf("registros = %d, esperado 1", n)
+	}
+}
+
+// Sem meta no corpo, a meta atual é mantida.
+func TestApplyWeightUpdateKeepsGoalWhenNotSent(t *testing.T) {
+	requireDB(t)
+
+	user := newWeightUser(t, 80)
+
+	updated, err := applyWeightUpdate(user.ID, validators.UpdateWeightRequest{Weight: 79}, time.Now().UTC())
+	if err != nil {
+		t.Fatalf("applyWeightUpdate: %v", err)
+	}
+	if updated.CaloriesBurned != user.CaloriesBurned {
+		t.Errorf("meta = %d, esperado manter %d", updated.CaloriesBurned, user.CaloriesBurned)
 	}
 }
 
@@ -246,7 +285,7 @@ func TestListWeightHistoryIsChronological(t *testing.T) {
 	insertWeightEntry(t, user.ID, 78, schemas.WeightEntryPatientUpdate, now.Add(-2*24*time.Hour))
 	insertWeightEntry(t, user.ID, 79, schemas.WeightEntryPatientUpdate, now.Add(-10*24*time.Hour))
 
-	history, err := listWeightHistory(user.ID, now)
+	history, err := listWeightHistory(user.ID)
 	if err != nil {
 		t.Fatalf("listWeightHistory: %v", err)
 	}
@@ -257,8 +296,5 @@ func TestListWeightHistoryIsChronological(t *testing.T) {
 	got := []float64{history.Entries[0].Weight, history.Entries[1].Weight, history.Entries[2].Weight}
 	if got[0] != 80 || got[1] != 79 || got[2] != 78 {
 		t.Errorf("ordem = %v, esperado [80 79 78]", got)
-	}
-	if history.NextChangeAt == nil {
-		t.Error("alteração de 2 dias atrás deveria travar até completar 7 dias")
 	}
 }

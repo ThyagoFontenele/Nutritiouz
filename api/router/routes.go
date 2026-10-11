@@ -21,6 +21,7 @@ func initializeRoutes(router *gin.Engine) {
 		r.PUT("/user", middleware.RequireAuth, handler.UpdateUserHandler)
 		r.POST("/user", handler.CreateUserHandler)
 		r.GET("/user/weight-history", middleware.RequireAuth, handler.ListMyWeightHistoryHandler)
+		r.PUT("/user/weight", middleware.RequireAuth, handler.UpdateMyWeightHandler)
 		//UserFood
 		r.GET("/food", middleware.RequireAuth, handler.ListUserFoodsHandler)
 		r.GET("/food/search", middleware.RequireAuth, handler.SearchUserFoodHandler)
