@@ -60,15 +60,15 @@
     <div class="daily-summary">
       <app-custom-spinner
         [value]="mealStore.totalCalories()"
-        [max]="dailyBurned"
+        [max]="dailyGoal()"
         [size]="150"
         [strokeWidth]="12"
       ></app-custom-spinner>
 
       <div class="macronutrients-card">
-        <app-nutrient-item type="protein" [value]="mealStore.totalProteins()"></app-nutrient-item>
-        <app-nutrient-item type="carbs" [value]="mealStore.totalCarbs()"></app-nutrient-item>
-        <app-nutrient-item type="fats" [value]="mealStore.totalFats()"></app-nutrient-item>
+        <app-nutrient-item type="protein" [value]="mealStore.totalProteins()" [goal]="goals()?.protein ?? null"></app-nutrient-item>
+        <app-nutrient-item type="carbs" [value]="mealStore.totalCarbs()" [goal]="goals()?.carbs ?? null"></app-nutrient-item>
+        <app-nutrient-item type="fats" [value]="mealStore.totalFats()" [goal]="goals()?.fats ?? null"></app-nutrient-item>
       </div>
     </div>
 
@@ -87,44 +87,38 @@
         }
       </div>
 
-      @if (mealStore.meals().length === 0) {
+      @if (displayMeals().length === 0) {
         <p class="no-meals mat-body-medium">Nenhuma refeição registrada ainda</p>
       }
 
       <mat-accordion multi>
-        @for (meal of mealStore.meals(); track meal.id) {
-          <mat-expansion-panel #panel [class]="getMealClass(meal.type)">
-            <mat-expansion-panel-header>
-              <mat-panel-title>
-                <div class="meal-header">
-                  <mat-icon class="material-symbols-outlined mr-2">{{ getMealIcon(meal.type) }}</mat-icon>
-                  <div>
-                    <p>{{ meal.label }}</p>
-                    <span>{{ meal.calories }} kcal</span>
-                  </div>
-                </div>
-              </mat-panel-title>
-              <mat-panel-description>
-                  @if (isEditableDate()) {
-                    <button
-                      mat-icon-button
-                      type="button"
-                      (click)="openFoodPickerForMeal($event, meal.type!, panel)"
-                      [attr.aria-label]="'Adicionar vários alimentos em ' + meal.label"
-                      title="Alimentos cadastrados">
-                      <mat-icon class="material-symbols-outlined">format_list_bulleted</mat-icon>
-                    </button>
-                    <button
-                      mat-icon-button
-                      type="button"
-                      (click)="openFoodDialogForMeal($event, meal.type!, panel)"
-                      [attr.aria-label]="'Adicionar alimento em ' + meal.label"
-                      title="Adicionar alimento">
-                      <mat-icon class="material-symbols-outlined">add</mat-icon>
-                    </button>
-                  }
-              </mat-panel-description>
-            </mat-expansion-panel-header>
+        @for (meal of displayMeals(); track meal.type) {
+          <app-meal-card
+            #card
+            [type]="meal.type"
+            [label]="meal.label ?? ''"
+            [calories]="meal.calories"
+            [targetCalories]="mealGoal(meal.type)">
+            <div mealCardActions class="meal-card-actions">
+              @if (isEditableDate()) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="openFoodPickerForMeal($event, meal.type, card)"
+                  [attr.aria-label]="'Adicionar vários alimentos em ' + meal.label"
+                  title="Alimentos cadastrados">
+                  <mat-icon class="material-symbols-outlined">format_list_bulleted</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="openFoodDialogForMeal($event, meal.type, card)"
+                  [attr.aria-label]="'Adicionar alimento em ' + meal.label"
+                  title="Adicionar alimento">
+                  <mat-icon class="material-symbols-outlined">add</mat-icon>
+                </button>
+              }
+            </div>
 
             <div class="meal-foods">
               @if (meal.foods.length === 0) {
@@ -134,14 +128,14 @@
                   <app-food-card
                     [food]="food"
                     [mealId]="meal.id!"
-                    [mealType]="meal.type!"
+                    [mealType]="meal.type"
                     [editable]="isEditableDate()"
                     [date]="selectedDate()"
                   ></app-food-card>
                 }
               }
             </div>
-          </mat-expansion-panel>
+          </app-meal-card>
         }
       </mat-accordion>
     </div>

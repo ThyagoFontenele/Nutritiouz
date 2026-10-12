@@ -20,9 +20,14 @@
       <span class="mat-body-medium meal-types-label">Refeições</span>
       <mat-chip-listbox multiple formControlName="mealTypes" aria-label="Refeições deste alimento">
         @for (option of mealTypeOptions; track option.value) {
-          <mat-chip-option [value]="option.value">{{ option.label }}</mat-chip-option>
+          <mat-chip-option [value]="option.value" [selectable]="!isOnlySelectedMealType(option.value)">
+            {{ option.label }}
+          </mat-chip-option>
         }
       </mat-chip-listbox>
+      @if (foodForm.controls.mealTypes.hasError('required')) {
+        <span class="meal-types-error mat-body-small">Escolha ao menos uma refeição.</span>
+      }
     </div>
 
     <mat-form-field appearance="outline">

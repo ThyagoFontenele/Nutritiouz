@@ -23,6 +23,8 @@ import { PortionScaler } from '../../../shared/portion-scaler';
 export interface NutritionistFoodFormData {
   patientId: number;
   food?: Food;
+  /** Refeição já marcada ao criar o alimento pelo card daquela refeição. */
+  mealType?: MealType;
 }
 
 @Component({
@@ -59,7 +61,11 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
   foodForm = this.#fb.group({
     name: new FormControl<string | null>(null, [Validators.required, Validators.minLength(3)]),
     weight: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
-    mealTypes: new FormControl<MealType[]>([], { nonNullable: true }),
+    // Obrigatório: a refeição é o que põe o alimento num card da aba Refeições.
+    mealTypes: new FormControl<MealType[]>(this.#data.mealType ? [this.#data.mealType] : [], {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     calories: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
     protein: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
     carbs: new FormControl<number | null>({ value: null, disabled: true }, [Validators.required, Validators.min(0)]),
@@ -163,6 +169,15 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
     }));
     this.portion.setBase(food);
     this.fetchedNutrients.set(true);
+  }
+
+  /**
+   * A refeição que sobrou marcada não pode ser desmarcada: o chip dela fica não
+   * selecionável. Lê o control direto porque o patch da edição não emite.
+   */
+  isOnlySelectedMealType(type: MealType): boolean {
+    const selected = this.foodForm.controls.mealTypes.value;
+    return selected.length === 1 && selected[0] === type;
   }
 
   displayFoodName(food: Food | string): string {

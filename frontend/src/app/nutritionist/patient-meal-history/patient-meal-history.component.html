@@ -23,7 +23,7 @@
     <div class="daily-summary">
       <app-custom-spinner
         [value]="mealStore.totalCalories()"
-        [max]="dailyBurned"
+        [max]="dailyBurned()"
         [size]="150"
         [strokeWidth]="12"
       ></app-custom-spinner>

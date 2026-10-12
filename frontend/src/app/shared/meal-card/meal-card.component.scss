@@ -1,0 +1,123 @@
+:host {
+  display: block;
+}
+
+// O accordion do Material agrupa os painéis arredondando só o primeiro e o
+// último (:first-of-type / :last-of-type). Aqui cada painel mora no próprio
+// app-meal-card, então todos seriam "primeiro e último" e ficariam soltos. O
+// critério passa a ser a posição do host; o painel aberto (com spacing) segue
+// arredondado, como no Material.
+:host:not(:first-child) .mat-expansion-panel:not(.mat-expansion-panel-spacing) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+:host:not(:last-child) .mat-expansion-panel:not(.mat-expansion-panel-spacing) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+mat-expansion-panel-header {
+  min-height: 60px;
+}
+
+mat-panel-description {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.meal-header {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  min-width: 150px;
+  gap: 8px;
+
+  mat-icon {
+    color: #fafafa;
+    border-radius: 0.5rem;
+    padding: 0.4rem;
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2px;
+
+    p {
+      font-size: .9rem;
+      text-wrap: nowrap;
+      font-weight: 500;
+      line-height: 1rem;
+      margin: 0;
+    }
+
+    span {
+      font-size: .75rem;
+      line-height: 1rem;
+      font-weight: 400;
+      color: var(--mat-sys-on-surface-variant);
+      text-wrap: nowrap;
+    }
+
+    span.over-target {
+      color: var(--mat-sys-error);
+      font-weight: 500;
+    }
+  }
+}
+
+.meal-breakfast {
+  mat-expansion-panel-header.mat-expanded {
+    background-color: light-dark(#fff7eb, rgba(255, 167, 38, 0.12));
+  }
+
+  .meal-header {
+    mat-icon {
+      color: light-dark(#BA7517, #FFB74D);
+      background-color: light-dark(#FAEEDA, rgba(255, 167, 38, 0.22));
+    }
+  }
+}
+
+.meal-lunch {
+  mat-expansion-panel-header.mat-expanded {
+    background-color: light-dark(#c0dd9741, rgba(139, 195, 74, 0.14));
+  }
+
+  .meal-header {
+    mat-icon {
+      color: light-dark(#3B6D11, #AED581);
+      background-color: light-dark(#C0DD97, rgba(139, 195, 74, 0.24));
+    }
+  }
+}
+
+.meal-dinner {
+  mat-expansion-panel-header.mat-expanded {
+    background-color: light-dark(#daecff, rgba(66, 165, 245, 0.14));
+  }
+
+  .meal-header {
+    mat-icon {
+      background-color: light-dark(#E6F1FB, rgba(66, 165, 245, 0.22));
+      color: light-dark(#185FA5, #64B5F6);
+    }
+  }
+}
+
+.meal-snack {
+  mat-expansion-panel-header.mat-expanded {
+    background-color: light-dark(#fff5f6, rgba(236, 64, 122, 0.12));
+  }
+
+  .meal-header {
+    mat-icon {
+      background-color: light-dark(#FBEAF0, rgba(236, 64, 122, 0.22));
+      color: light-dark(#993556, #F48FB1);
+    }
+  }
+}

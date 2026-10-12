@@ -7,6 +7,7 @@
     <mat-spinner strokeWidth="8" diameter="80"></mat-spinner>
   </div>
 } @else if (patient(); as p) {
+  @let g = goals()!;
   <div class="patient-detail-view">
     <div class="profile-header">
       <div class="avatar">
@@ -33,8 +34,11 @@
       <mat-tab label="Perfil">
         <app-personal-data-card [user]="p"></app-personal-data-card>
       </mat-tab>
-      <mat-tab label="Alimentos">
-        <app-patient-foods-tab [patientId]="p.id!"></app-patient-foods-tab>
+      <mat-tab label="Refeições">
+        <app-patient-meals-tab
+          [patientId]="p.id!"
+          [goals]="g"
+          (goalsChange)="goals.set($event)"></app-patient-meals-tab>
       </mat-tab>
       <mat-tab label="Histórico de IA">
         <app-ai-history-tab [patientId]="p.id!"></app-ai-history-tab>

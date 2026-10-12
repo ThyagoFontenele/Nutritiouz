@@ -7,3 +7,9 @@ mat-form-field {
   margin-bottom: 0.5rem;
   color: var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.6));
 }
+
+.meal-types-error {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--mat-sys-error);
+}

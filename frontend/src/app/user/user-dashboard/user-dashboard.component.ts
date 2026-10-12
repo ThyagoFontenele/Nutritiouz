@@ -13,6 +13,7 @@ import { AppContext } from '../../app-context';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { UserMealService } from '../user-meal.service';
+import { UserGoalsService } from '../user-goals.service';
 import { DayTotals } from './day-totals';
 
 Chart.register(...registerables);
@@ -38,8 +39,11 @@ export class UserDashboardComponent implements OnInit {
   readonly #userMealService = inject(UserMealService);
   readonly #snackbar = inject(SnackbarService);
   readonly #breakpointObserver = inject(BreakpointObserver);
+  readonly #userGoalsService = inject(UserGoalsService);
 
-  readonly dailyGoal = this.#app.user?.caloriesBurned ?? 0;
+  /** Meta do nutricionista quando existe; senão, a estimativa do paciente. */
+  readonly #nutritionistGoal = signal<number | null>(null);
+  readonly dailyGoal = computed(() => this.#nutritionistGoal() ?? this.#app.user?.caloriesBurned ?? 0);
 
   readonly preset = signal<RangePreset>(7);
   readonly loading = signal(false);
@@ -79,7 +83,7 @@ export class UserDashboardComponent implements OnInit {
   });
 
   readonly avgDailyBalance = computed(() => {
-    const goal = this.dailyGoal;
+    const goal = this.dailyGoal();
     const n = this.daysWithMeals();
     if (goal <= 0 || n === 0) {
       return 0;
@@ -92,7 +96,7 @@ export class UserDashboardComponent implements OnInit {
 
   readonly chartData = computed<ChartConfiguration['data']>(() => {
     const days = this.days();
-    const goal = this.dailyGoal;
+    const goal = this.dailyGoal();
     const datasets: ChartConfiguration['data']['datasets'] = [
       {
         type: 'bar',
@@ -112,7 +116,7 @@ export class UserDashboardComponent implements OnInit {
     if (goal > 0) {
       datasets.push({
         type: 'line',
-        label: 'Meta',
+        label: 'Limite',
         data: days.map(() => goal),
         borderColor: 'rgba(220, 38, 38, 0.9)',
         borderWidth: 2,
@@ -158,6 +162,10 @@ export class UserDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.#userGoalsService.getMyGoals().subscribe({
+      next: goals => this.#nutritionistGoal.set(goals.dailyCalories),
+      error: () => this.#nutritionistGoal.set(null),
+    });
   }
 
   abs(value: number): number {

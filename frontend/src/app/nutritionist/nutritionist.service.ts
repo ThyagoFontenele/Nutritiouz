@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment';
 import { User } from '../user/user';
 import { UserMeal } from '../user/user-meal';
 import { Food } from '../shared/food';
+import { NutritionGoals } from '../shared/nutrition-goals';
 import { AiFeedback, AiFeedbackPayload, AiHistoryEntry } from '../shared/ai-history.model';
 import {
   Consultation,
@@ -77,6 +78,19 @@ export class NutritionistService {
 
   deletePatientFood(patientId: number, foodId: number): Observable<void> {
     return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods/${foodId}`);
+  }
+
+  getPatientGoals(patientId: number): Observable<NutritionGoals> {
+    return this.#httpClient.get<NutritionGoals>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/goals`);
+  }
+
+  /**
+   * Substitui todos os limites do paciente: o objeto vai sempre completo, então
+   * campo nulo ou refeição ausente remove aquele limite. Sem `dailyCalories`,
+   * que o backend calcula a partir das refeições e devolve na resposta.
+   */
+  savePatientGoals(patientId: number, goals: Omit<NutritionGoals, 'dailyCalories'>): Observable<NutritionGoals> {
+    return this.#httpClient.put<NutritionGoals>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/goals`, goals);
   }
 
   listPatientAiHistory(patientId: number): Observable<AiHistoryEntry[]> {

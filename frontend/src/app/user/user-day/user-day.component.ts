@@ -9,7 +9,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { CustomSpinnerComponent } from '../../shared/custom-spinner/custom-spinner.component';
 import { UserMealService } from '../user-meal.service';
 import { SnackbarService } from '../../shared/snackbar.service';
-import { MatAccordion, MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
+import { MatAccordion } from '@angular/material/expansion';
 import { MatDialog } from '@angular/material/dialog';
 import { UserMealFormComponent } from '../shared/user-meal-form/user-meal-form.component';
 import { FoodPickerDialogComponent } from '../shared/food-picker-dialog/food-picker-dialog.component';
@@ -18,7 +18,7 @@ import { AppContext } from '../../app-context';
 import { DatapickerChipComponent } from '../../shared/datapicker-chip/datapicker-chip.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
-import { MealType } from '../../shared/meal-type';
+import { MealType, mealTypeLabel } from '../../shared/meal-type';
 import { ConfirmationDialogComponent } from '../../shared/confirmation-dialog/confirmation-dialog.component';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { LoginService } from '../../login/login.service';
@@ -37,6 +37,13 @@ import { Food } from '../../shared/food';
 import { FoodReplaceDialogComponent, FoodReplaceDialogResult } from '../../shared/food-replace-dialog/food-replace-dialog.component';
 import { FoodCalorieSwapDialogComponent, FoodCalorieSwapDialogResult } from '../../shared/food-calorie-swap-dialog/food-calorie-swap-dialog.component';
 import { AiFeedbackNotificationService } from '../../shared/ai-feedback-notification.service';
+import { MealCardComponent } from '../../shared/meal-card/meal-card.component';
+import { NutritionGoals, mealCalorieGoal } from '../../shared/nutrition-goals';
+import { UserGoalsService } from '../user-goals.service';
+import { UserMeal } from '../user-meal';
+
+/** Card exibido no dia: uma refeição registrada ou uma vazia que tem meta. */
+type MealCardView = Pick<UserMeal, 'id' | 'type' | 'label' | 'calories' | 'foods'>;
 
 @Component({
   selector: 'app-user-day',
@@ -45,7 +52,6 @@ import { AiFeedbackNotificationService } from '../../shared/ai-feedback-notifica
     MatIconModule,
     CustomSpinnerComponent,
     MatCardModule,
-    MatExpansionModule,
     MatAccordion,
     MatButtonModule,
     MatMenuModule,
@@ -55,6 +61,7 @@ import { AiFeedbackNotificationService } from '../../shared/ai-feedback-notifica
     NutritiouzToolbarComponent,
     FoodCardComponent,
     NutrientItemComponent,
+    MealCardComponent,
     RouterLink,
   ],
   templateUrl: './user-day.component.html',
@@ -72,10 +79,29 @@ export class UserDayComponent implements OnInit {
   readonly #loginService = inject(LoginService);
   readonly #userMealService = inject(UserMealService);
   readonly #aiService = inject(AiService);
+  readonly #userGoalsService = inject(UserGoalsService);
   // Público: o template lê os signals para decidir o ícone e o badge.
   readonly feedbackNotification = inject(AiFeedbackNotificationService);
 
-  dailyBurned = this.#app.user!.caloriesBurned ?? 0;
+  readonly #caloriesBurned = this.#app.user!.caloriesBurned ?? 0;
+  /** Metas do nutricionista; `null` enquanto carrega ou sem nutricionista. */
+  readonly goals = signal<NutritionGoals | null>(null);
+  /** A meta do nutricionista tem prioridade sobre a estimativa do paciente. */
+  readonly dailyGoal = computed(() => this.goals()?.dailyCalories ?? this.#caloriesBurned);
+
+  /**
+   * Refeições registradas mais as que têm meta e ainda estão vazias, para o
+   * paciente ver o que o nutricionista planejou. Uma por tipo, em ordem.
+   */
+  readonly displayMeals = computed<MealCardView[]>(() => {
+    const meals: MealCardView[] = [...this.mealStore.meals()];
+    for (const goal of this.goals()?.meals ?? []) {
+      if (!meals.some(meal => meal.type === goal.mealType)) {
+        meals.push({ type: goal.mealType, label: mealTypeLabel(goal.mealType), calories: 0, foods: [] });
+      }
+    }
+    return meals.sort((a, b) => a.type - b.type);
+  });
   readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
   readonly isAnalyzingPhoto = signal(false);
   readonly isAiMenuOpen = signal(false);
@@ -100,34 +126,6 @@ export class UserDayComponent implements OnInit {
 
   closeAiMenu(): void {
     this.isAiMenuOpen.set(false);
-  }
-
-  getMealIcon(type: MealType): string {
-    switch (type) {
-      case MealType.Breakfast:
-        return 'coffee';
-      case MealType.Lunch:
-        return 'meal_lunch';
-      case MealType.Dinner:
-        return 'meal_dinner';
-      case MealType.Snack:
-      default:
-        return 'cookie';
-    }
-  }
-
-  getMealClass(type: MealType): string {
-    switch (type) {
-      case MealType.Breakfast:
-        return 'meal-breakfast';
-      case MealType.Lunch:
-        return 'meal-lunch';
-      case MealType.Dinner:
-        return 'meal-dinner';
-      case MealType.Snack:
-      default:
-        return 'meal-snack';
-    }
   }
 
   goToProfile(): void {
@@ -161,9 +159,22 @@ export class UserDayComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadMeals(this.selectedDate());
+    this.loadGoals();
     // Esta é a tela inicial do paciente e a única com o badge, então recalcular
     // aqui cobre tanto abrir o app quanto voltar da tela de feedback.
     this.feedbackNotification.refresh();
+  }
+
+  /** Sem meta (ou se a busca falhar) o dia segue como antes, sem as metas. */
+  loadGoals(): void {
+    this.#userGoalsService.getMyGoals().subscribe({
+      next: goals => this.goals.set(goals),
+      error: () => this.goals.set(null),
+    });
+  }
+
+  mealGoal(type: MealType): number | null {
+    return mealCalorieGoal(this.goals(), type);
   }
 
   loadMeals(day?: string): void {
@@ -193,24 +204,24 @@ export class UserDayComponent implements OnInit {
 
   /**
    * Abre a seleção em lote de alimentos já cadastrados. Como o botão vive dentro
-   * do header do expansion panel, o stopPropagation/preventDefault evita que o
-   * clique também togglee o painel — e o panel.open() garante que ele fique
-   * aberto para o usuário ver o resultado.
+   * do header do card, o stopPropagation/preventDefault evita que o clique
+   * também togglee o card — e o card.open() garante que ele fique aberto para o
+   * usuário ver o resultado.
    */
-  openFoodPickerForMeal(event: MouseEvent, mealType: MealType, panel: MatExpansionPanel): void {
+  openFoodPickerForMeal(event: MouseEvent, mealType: MealType, card: MealCardComponent): void {
     event.stopPropagation();
     event.preventDefault();
-    panel.open();
+    card.open();
     this.dialog.open(FoodPickerDialogComponent, {
       width: '520px',
       data: { mealType, day: this.selectedDate() }
     });
   }
 
-  openFoodDialogForMeal(event: MouseEvent, mealType: MealType, panel: MatExpansionPanel): void {
+  openFoodDialogForMeal(event: MouseEvent, mealType: MealType, card: MealCardComponent): void {
     event.stopPropagation();
     event.preventDefault();
-    panel.open();
+    card.open();
     this.dialog.open(UserMealFormComponent, { 
       data: {
         mealType,
