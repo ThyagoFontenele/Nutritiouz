@@ -11,6 +11,10 @@ const (
 	MealTypeDinner    MealType = 4
 )
 
+// MealTypeCount é quantos tipos de refeição existem. Atualize junto com o enum:
+// o limite de calorias do dia só existe quando todas têm limite.
+const MealTypeCount = 4
+
 // MealTypeList é usado nos DTOs para carregar várias tags de refeição. Existe
 // porque MealType é uint8: um []MealType é um []byte, e o encoding/json serializa
 // []byte como string base64 — não como array de números. Este tipo força a

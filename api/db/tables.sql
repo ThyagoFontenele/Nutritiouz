@@ -178,3 +178,30 @@ CREATE TABLE nutritiouz.AiHistoryFeedback (
     FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE,
     INDEX idx_ahf_nutritionist (nutritionist_id)
 );
+
+-- Valores diários de macronutrientes definidos pelo nutricionista, uma linha
+-- por paciente. NULL = não definido (o app esconde). O limite de calorias do dia
+-- não é gravado: é a soma dos limites das quatro refeições.
+CREATE TABLE nutritiouz.PatientNutritionGoal (
+    patient_id      int      NOT NULL,
+    nutritionist_id int      NOT NULL,
+    protein         int      NULL,
+    carbs           int      NULL,
+    fats            int      NULL,
+    updated_at      datetime NOT NULL,
+    PRIMARY KEY (patient_id),
+    FOREIGN KEY (patient_id) REFERENCES User(id) ON DELETE CASCADE,
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE
+);
+
+-- Limite de kcal por refeição do paciente, no máximo um por tipo de refeição.
+-- Com as quatro preenchidas, a soma vira o limite de calorias do dia.
+CREATE TABLE nutritiouz.PatientMealCalorieGoal (
+    patient_id      int     NOT NULL,
+    meal_type       tinyint NOT NULL,
+    nutritionist_id int     NOT NULL,
+    calories        int     NOT NULL,
+    PRIMARY KEY (patient_id, meal_type),
+    FOREIGN KEY (patient_id) REFERENCES User(id) ON DELETE CASCADE,
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE
+);

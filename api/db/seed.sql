@@ -105,12 +105,31 @@ INSERT INTO nutritiouz.MealFood (meal_id, food_id, quantity) VALUES
   (19, 5, 1), (20, 3, 1), (21, 3, 1);   -- -6
 
 -- ---------------------------------------------------------------------------
--- Alimentos prescritos pelo nutri ao João (aba "Alimentos" do paciente).
+-- Alimentos prescritos pelo nutri ao João (aba "Refeições" do paciente).
+-- As tags de FoodMealType decidem em qual card de refeição cada um aparece.
 -- ---------------------------------------------------------------------------
 INSERT INTO nutritiouz.NutritionistPatientFood (id, nutritionist_id, patient_id, food_id, created_at) VALUES
   (1, 1, 1, 3, NOW()),
   (2, 1, 1, 4, NOW()),
   (3, 1, 1, 6, NOW());
+
+INSERT INTO nutritiouz.FoodMealType (food_id, meal_type) VALUES
+  (3, 2),
+  (4, 2), (4, 4),
+  (6, 4);
+
+-- ---------------------------------------------------------------------------
+-- Limites do nutri para o João: macros do dia e kcal de cada refeição. Com as
+-- quatro refeições preenchidas, o limite do dia é a soma: 2000 kcal.
+-- ---------------------------------------------------------------------------
+INSERT INTO nutritiouz.PatientNutritionGoal (patient_id, nutritionist_id, protein, carbs, fats, updated_at) VALUES
+  (1, 1, 140, 220, 60, NOW());
+
+INSERT INTO nutritiouz.PatientMealCalorieGoal (patient_id, meal_type, nutritionist_id, calories) VALUES
+  (1, 1, 1, 450),
+  (1, 2, 1, 750),
+  (1, 3, 1, 200),
+  (1, 4, 1, 600);
 
 -- ---------------------------------------------------------------------------
 -- Histórico de uso de IA do João (aba "Histórico de IA" do paciente).
