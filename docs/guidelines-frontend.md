@@ -35,10 +35,14 @@ frontend/src/app/
 ├── user/                      # Rotas e serviços do usuário final
 │   ├── user-day/              # Tela principal (meals do dia)
 │   ├── user-profile/
+│   ├── user-goals.service.ts  # GET /user/goals — limites que o nutricionista definiu
 │   └── user.service.ts
 ├── nutritionist/              # Rotas e serviços do nutricionista
 │   ├── patient-list/
-│   ├── patient-detail/
+│   ├── patient-detail/        # Ficha do paciente (abas Perfil, Refeições, Histórico de IA)
+│   │   ├── patient-meals-tab/             # Aba Refeições: macros diários + 4 cartões de refeição
+│   │   ├── calorie-goal-dialog/           # Limite de calorias do dia ou de uma refeição
+│   │   └── nutritionist-food-form/        # Prescrever/editar alimento
 │   └── nutritionist.service.ts
 └── shared/                    # Componentes e serviços compartilhados
     ├── user-meal.store.ts     # Store de signals para refeições
@@ -46,6 +50,9 @@ frontend/src/app/
     ├── audio-recorder.service.ts  # Gravação do ditado (MediaRecorder)
     ├── image-resize.ts        # Reduz a foto antes do upload
     ├── portion-scaler.ts      # Recalcula macros ao mudar o peso
+    ├── nutrition-goals.ts     # NutritionGoals (limites do nutricionista) + helpers por refeição
+    ├── meal-card/             # Cartão de refeição (diário do paciente e aba Refeições)
+    ├── nutrient-item/         # Macro do dia; mostra "Xg / Yg" quando há valor do nutricionista
     ├── nutritiouz-toolbar/
     ├── confirmation-dialog/
     ├── food-ai-result-dialog/
@@ -102,7 +109,12 @@ Localizado em `app/shared/user-meal.store.ts`. Store **signal-based** com:
 
 **Regra:** não duplique estado de refeições em componentes — sempre leia/escreva via store.
 
-### 4.3 Quando criar um novo store
+### 4.3 Limites de calorias e macros do nutricionista (`NutritionGoals`)
+Modelo em `app/shared/nutrition-goals.ts`: `dailyCalories` (limite de calorias do dia — somente leitura, calculado pelo backend como a soma dos limites das quatro refeições; `null` se alguma não tem limite), `protein`, `carbs`, `fats` (valores diários de macronutrientes; `null` = não definido) e `meals` (limite de calorias por refeição; refeição ausente = sem limite). Na UI o termo é sempre "limite de calorias", nunca "meta" — "meta" fica para o objetivo e a estimativa do próprio paciente. Não há store:
+- **Nutricionista:** `PatientDetailComponent` carrega paciente e limites juntos (`forkJoin`) e guarda os limites num signal `goals` passado à aba Refeições (`patient-meals-tab`), o único lugar onde eles são editados: os macros e o limite de cada refeição. O limite do dia não é editável: o cabeçalho mostra "Limite de calorias: X kcal por dia" quando `dailyCalories` não é nulo, senão o aviso "Defina o limite das 4 refeições para definir o limite diário - X kcal." (com a soma das refeições já definidas; sem nenhuma, sem o " - X kcal"). Cada salvamento envia o objeto **inteiro** (`PUT` substitui tudo) e usa o `dailyCalories` da resposta — use `withMealCalorieGoal` para trocar só uma refeição; o `dailyCalories` enviado é ignorado pelo backend.
+- **Paciente:** `UserGoalsService.getMyGoals()`. O limite de calorias do dia, quando existe (as quatro refeições com limite), substitui `caloriesBurned` como teto do anel de calorias (`user-day`, `user-dashboard` — indicador "Limite X kcal" e linha "Limite" — e o `patient-meal-history` do nutricionista). Valor não definido **não aparece**: nada de "0g" ou placeholder.
+
+### 4.4 Quando criar um novo store
 Crie um store somente quando:
 1. O estado for compartilhado por **dois ou mais componentes não relacionados por rota**.
 2. Houver derivações computadas que façam sentido reutilizar.

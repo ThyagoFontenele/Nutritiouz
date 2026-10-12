@@ -18,7 +18,7 @@
 | Ator | Descrição | Casos de uso |
 |---|---|---|
 | **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" ao ficar vinculada a um nutricionista — por aceitar o convite dele (CDU-13) ou por ter a conta cadastrada por ele (CDU-25) —, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23, CDU-24, CDU-26 a CDU-28 |
-| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-07, CDU-14 a CDU-22, CDU-25, CDU-29 |
+| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos, define limites de calorias e valores de macronutrientes, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-07, CDU-14 a CDU-22, CDU-25, CDU-29, CDU-30 |
 | **Visitante** | Pessoa não autenticada. Especialização abstrata: existe apenas até concluir o cadastro ou a autenticação. | CDU-01, CDU-02, CDU-03 |
 
 ### 1.2 Ator secundário (sistema externo)
@@ -50,17 +50,17 @@
 | CDU-03 | Autenticar-se no sistema | Visitante | RF-04, RF-06, RF-07, RF-10 |
 | CDU-04 | Manter perfil nutricional | Usuário | RF-08, RF-09 |
 | CDU-05 | Registrar alimento em refeição | Usuário | RF-11, RF-12, RF-14, RF-15 |
-| CDU-06 | Consultar diário alimentar | Usuário | RF-13, RF-17, RF-18 |
+| CDU-06 | Consultar diário alimentar | Usuário | RF-13, RF-17, RF-18, RF-92 |
 | CDU-07 | Estimar macronutrientes com IA | Usuário | RF-19 |
 | CDU-08 | Remover alimento de refeição | Usuário | RF-16 |
 | CDU-09 | Solicitar substituição de alimento | Usuário | RF-20, RF-21, RF-24, RF-25, RF-26 |
 | CDU-10 | Escolher o melhor alimento entre candidatos | Usuário | RF-22, RF-24, RF-25, RF-26 |
 | CDU-11 | Calcular equivalência calórica | Usuário | RF-23, RF-25, RF-26 |
-| CDU-12 | Acompanhar progresso no dashboard | Usuário | RF-29 a RF-34 |
+| CDU-12 | Acompanhar progresso no dashboard | Usuário | RF-29 a RF-34, RF-93 |
 | CDU-13 | Responder convite de nutricionista | Usuário | RF-36, RF-37 |
 | CDU-14 | Convidar paciente | Nutricionista | RF-35 |
 | CDU-15 | Consultar pacientes | Nutricionista | RF-39, RF-40 |
-| CDU-16 | Prescrever alimentos ao paciente | Nutricionista | RF-41, RF-42, RF-38 |
+| CDU-16 | Prescrever alimentos ao paciente | Nutricionista | RF-41, RF-42, RF-38, RF-91 |
 | CDU-17 | Auditar histórico de IA do paciente | Nutricionista | RF-43 |
 | CDU-18 | Registrar consulta | Nutricionista | RF-44 |
 | CDU-19 | Editar consulta em andamento | Nutricionista | RF-45 |
@@ -73,13 +73,14 @@
 | CDU-26 | Registrar refeição por foto | Usuário | RF-78 |
 | CDU-27 | Registrar refeição por descrição ou ditado | Usuário | RF-79, RF-80 |
 | CDU-28 | Revisar e gravar os alimentos propostos pela IA | Usuário | RF-77, RF-81, RF-82 |
-| CDU-29 | Consultar o histórico de refeições do paciente | Nutricionista | RF-85 |
+| CDU-29 | Consultar o histórico de refeições do paciente | Nutricionista | RF-85, RF-93 |
+| CDU-30 | Definir limites de calorias e macronutrientes do paciente | Nutricionista | RF-89, RF-90, RF-91 |
 
 **Relacionamentos entre casos de uso**
 
 - CDU-05 `«extend»` CDU-07 — a estimativa de macros é acionável opcionalmente durante o registro.
 - CDU-09, CDU-10 e CDU-11 `«extend»` CDU-05 — o resultado aceito abre o registro pré-preenchido.
-- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20, CDU-21 e CDU-22.
+- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20, CDU-21, CDU-22 e CDU-30.
 - CDU-20 `«include»` a geração de resumo pela IA, com fluxo alternativo de degradação.
 - CDU-13 é pré-condição de CDU-15, CDU-16, CDU-17 e CDU-18 do lado do nutricionista. CDU-25 é a outra origem possível do mesmo vínculo, para quem ainda não tem conta.
 - CDU-25 é alternativa a CDU-14 seguido de CDU-13: reaproveita a tela de CDU-01 e dispensa convite e aceite.
@@ -237,13 +238,13 @@
 | **Ator primário** | Usuário |
 | **Objetivo** | Visualizar as refeições e os totais nutricionais de uma data. |
 | **Pré-condições** | Sessão ativa. |
-| **Requisitos** | RF-13, RF-17, RF-18 · RN-10, RN-19 |
+| **Requisitos** | RF-13, RF-17, RF-18, RF-92 · RN-10, RN-19, RN-40, RN-41 |
 
 **Fluxo principal**
 
 1. Ao abrir a tela inicial, o sistema carrega as refeições da data corrente do servidor.
 2. As refeições são exibidas em acordeão, ordenadas por tipo, com seus alimentos, pesos, quantidades e macros.
-3. O sistema exibe os totais de calorias, proteínas, carboidratos e gorduras do dia, ponderados pela quantidade, e a meta calórica do usuário.
+3. O sistema exibe os totais de calorias, proteínas, carboidratos e gorduras do dia, ponderados pela quantidade, e o teto do anel de calorias — o limite de calorias do dia (soma dos limites das quatro refeições definidos pelo nutricionista), quando todas têm limite, senão a meta calórica do usuário. Os valores diários de macronutrientes ("Xg / Yg") e o limite de calorias de cada refeição ("X / Y kcal", em vermelho quando ultrapassado) definidos pelo nutricionista aparecem ao lado do consumido; refeição com limite aparece mesmo sem registro.
 4. O usuário pode selecionar outra data pelo seletor; o diário é recarregado.
 
 **Fluxos alternativos**
@@ -406,9 +407,9 @@
 | Campo | Conteúdo |
 |---|---|
 | **Ator primário** | Usuário |
-| **Objetivo** | Visualizar a evolução do consumo calórico em relação à meta. |
+| **Objetivo** | Visualizar a evolução do consumo calórico em relação ao limite do dia. |
 | **Pré-condições** | Sessão ativa. |
-| **Requisitos** | RF-29 a RF-32, RF-34 |
+| **Requisitos** | RF-29 a RF-32, RF-34, RF-93 · RN-40 |
 
 **Fluxo principal**
 
@@ -416,8 +417,8 @@
 2. O sistema calcula o intervalo a partir da data corrente do servidor e solicita os totais diários.
 3. O backend agrega calorias e macronutrientes por dia em uma única consulta SQL, com produto pela quantidade.
 4. O cliente completa com zero os dias sem registro, preservando a série contínua.
-5. São exibidos: total e média de calorias — a média considerando apenas dias com registro —, totais de macronutrientes e saldo calórico médio diário em relação à meta.
-6. Em viewports com no mínimo 800 px, é exibido o gráfico de barras com linha tracejada da meta; dias acima da meta são destacados em vermelho.
+5. São exibidos: total e média de calorias — a média considerando apenas dias com registro —, o limite do dia ("Limite 2000 kcal": a soma dos limites das quatro refeições definidos pelo nutricionista, quando todas têm limite, senão a meta calórica do usuário), totais de macronutrientes e saldo calórico médio diário em relação a esse limite.
+6. Em viewports com no mínimo 800 px, é exibido o gráfico de barras com a linha tracejada "Limite"; dias acima do limite são destacados em vermelho.
 7. O usuário pode alternar para a janela de 30 dias, repetindo o carregamento.
 
 **Fluxos alternativos**
@@ -669,7 +670,7 @@
 1. Ao autenticar-se, o nutricionista é direcionado à lista de pacientes.
 2. O sistema lista os usuários vinculados por meio da tabela de vínculo.
 3. Ao selecionar um paciente, o sistema verifica o vínculo e carrega seus dados pessoais e nutricionais.
-4. A ficha apresenta o cartão de dados, o cartão de resumo geral (CDU-21) e as abas de alimentos prescritos e de histórico de IA.
+4. A ficha apresenta o cartão de resumo geral (CDU-21) e as abas Perfil (cartão de dados), Refeições (CDU-16 e os limites de calorias e macronutrientes, CDU-30) e Histórico de IA.
 
 **Fluxos alternativos**
 
@@ -688,13 +689,13 @@
 | **Objetivo** | Ver o que o paciente efetivamente comeu, dia a dia, para orientar a consulta. |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Nenhuma: somente leitura. |
-| **Requisitos** | RF-85 · RN-14, RN-38 |
+| **Requisitos** | RF-85, RF-93 · RN-14, RN-38, RN-40 |
 
 **Fluxo principal**
 
 1. Na ficha do paciente, o nutricionista aciona o histórico de refeições.
 2. O sistema verifica o vínculo e carrega as refeições do dia corrente, no mesmo formato do diário do paciente.
-3. O sistema exibe o anel de calorias contra a meta **do paciente**, os totais de macronutrientes e o acordeão das quatro refeições, sem ações de IA, registro, edição ou remoção.
+3. O sistema exibe o anel de calorias contra a referência **do paciente** (o limite de calorias do dia — soma dos limites das quatro refeições —, quando houver, senão a meta calórica do paciente), os totais de macronutrientes e o acordeão das quatro refeições, sem ações de IA, registro, edição ou remoção.
 4. O nutricionista escolhe outra data no calendário; o sistema recarrega as refeições daquele dia.
 
 **Fluxos alternativos**
@@ -713,11 +714,11 @@
 | **Objetivo** | Manter a lista de alimentos recomendados a um paciente. |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Alimento criado, alterado ou desvinculado; alimentos prescritos passam a aparecer na busca do paciente. |
-| **Requisitos** | RF-41, RF-42, RF-38, RF-19, RF-77, RF-84 · RN-09, RN-14, RN-37 |
+| **Requisitos** | RF-41, RF-42, RF-38, RF-19, RF-77, RF-84, RF-91 · RN-09, RN-14, RN-37, RN-43 |
 
 **Fluxo principal — cadastrar**
 
-1. Na aba de alimentos, o nutricionista aciona a inclusão.
+1. Na aba Refeições, o nutricionista aciona a inclusão pelo **+** do cartão de uma refeição, que já vem marcada no formulário.
 2. Informa nome, peso e macronutrientes — opcionalmente estimados por IA (CDU-07) — e marca as refeições em que o alimento se encaixa. Ao mudar o peso de um alimento escolhido na busca, os macros são recalculados proporcionalmente.
 3. O sistema verifica o vínculo com o paciente e valida nome preenchido e peso positivo.
 4. Cria o alimento com autoria do nutricionista e o vincula ao paciente na tabela-ponte.
@@ -730,8 +731,8 @@
 
 **Fluxo alternativo — remover**
 
-1. O nutricionista confirma a remoção em diálogo.
-2. O sistema remove o vínculo com o paciente.
+1. O nutricionista remove o alimento de um cartão de refeição e confirma em diálogo.
+2. Se o alimento estiver marcado para outras refeições, o sistema retira apenas aquela marcação e o fluxo termina (RN-43). Se era a última, o sistema remove o vínculo com o paciente.
 3. O alimento só é apagado se não estiver vinculado a outro paciente **nem** presente em qualquer refeição — preservando o histórico alimentar já registrado pelo paciente.
 
 **Fluxo alternativo — reaproveitar**
@@ -743,6 +744,33 @@
 - **A1 — Nome vazio ou peso não positivo:** retorno `400`.
 - **A2 — Alimento não pertencente à relação nutricionista–paciente:** retorno `404`.
 - **A3 — Busca com menos de três caracteres:** retorno `400`.
+
+---
+
+### CDU-30 — Definir limites de calorias e macronutrientes do paciente
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Definir os valores diários de macronutrientes e o limite de calorias de cada refeição do paciente; a soma dos limites das quatro refeições forma o limite de calorias do dia. |
+| **Pré-condições** | Paciente vinculado. |
+| **Pós-condições** | Limites gravados e exibidos no diário, no dashboard do paciente e no histórico de refeições (CDU-06, CDU-12, CDU-29). |
+| **Requisitos** | RF-89, RF-90, RF-91 · RN-14, RN-40, RN-41, RN-42, RN-44 |
+
+**Fluxo principal**
+
+1. Ao abrir a ficha, o sistema carrega o paciente e seus limites juntos.
+2. Na aba Refeições, informa os valores diários de proteínas, carboidratos e gorduras, em gramas, e salva.
+3. No cartão de uma refeição, aciona o ícone de alvo (*Limite de calorias*), informa na janela "Limite de calorias do Almoço" (por exemplo) o limite daquela refeição e salva ("Limite salvo"); a janela avisa que, com as quatro refeições preenchidas, a soma vira o limite do dia. O cabeçalho do cartão passa a mostrar o limite ("700 kcal por dia"). As calorias dos alimentos prescritos não são somadas: são opções para o paciente, não o que ele tem que comer.
+4. O nutricionista repete o passo 3 para as demais refeições. Enquanto faltar limite em alguma, o cabeçalho da aba, ao lado do título "Refeições", mostra "Defina o limite das 4 refeições para definir o limite diário - 1800 kcal.", com a soma das refeições que já têm limite (sem nenhuma, a parte " - X kcal" é omitida), e o paciente segue com a própria estimativa. Com as quatro definidas, mostra "Limite de calorias: 2000 kcal por dia" — o limite do dia, calculado pelo backend (RN-44).
+5. A cada salvamento, o sistema verifica o vínculo, valida os valores, substitui o conjunto inteiro de limites numa transação e devolve o limite do dia recalculado; um limite do dia enviado pelo cliente é ignorado.
+
+**Fluxos alternativos**
+
+- **A1 — Remover um limite:** o nutricionista esvazia o campo dos macros ou usa **Remover limite** na janela da refeição ("Limite removido"); o valor passa a "não definido" e deixa de ser exibido ao paciente. Se era um dos quatro limites de refeição, o limite do dia deixa de existir e o paciente volta a usar a própria estimativa (RN-44).
+- **A2 — Valor fora dos limites ou refeição repetida:** retorno `400` (RN-41); nada é gravado.
+- **A3 — Paciente não vinculado a este nutricionista:** retorno `404`.
+- **A4 — Desvínculo:** os limites daquele par são removidos (RN-42).
 
 ---
 
@@ -981,6 +1009,10 @@
 | RF-81, RF-82 | CDU-28 |
 | RF-84 | CDU-16, CDU-24 |
 | RF-85 | CDU-29 |
+| RF-89, RF-90 | CDU-30 |
+| RF-91 | CDU-16, CDU-30 |
+| RF-92 | CDU-06 |
+| RF-93 | CDU-12, CDU-29 |
 
 ---
 
@@ -1050,6 +1082,12 @@ artigo e para a construção de uma suíte de testes.
 | T-57 | Nutricionista abre o histórico de refeições de paciente de outro profissional | CDU-29 | `404`, indistinguível de paciente inexistente |
 | T-58 | Nutricionista navega para um dia sem registros do paciente | CDU-29 | Refeições vazias e totais zerados, sem ações de edição |
 | T-59 | Nutricionista escolhe "Arroz branco 150 g" na busca e muda o peso para 100 g | CDU-16 | Calorias e macros do formulário recalculados para dois terços dos valores de 150 g, ainda editáveis |
+| T-60 | Nutricionista remove do cartão do almoço um alimento marcado para almoço e jantar | CDU-16 | Alimento continua prescrito, só no cartão do jantar |
+| T-61 | Limite de 0 kcal ou dois limites para a mesma refeição enviados direto à API | CDU-30 | `400`; limites anteriores preservados |
+| T-62 | Paciente com limite nas quatro refeições (limite do dia de 2000 kcal) atualiza o próprio peso | CDU-30, CDU-06 | Limite do dia mantido no anel; só a estimativa muda |
+| T-63 | Desvínculo de paciente com limites | CDU-30 | Limites removidos; o diário volta a usar a estimativa do paciente e não mostra valores de macros nem limites de refeição |
+| T-64 | Nutricionista define limite em só três refeições (somando 1800 kcal) | CDU-30, CDU-06 | `dailyCalories` nulo; a aba mostra "Defina o limite das 4 refeições para definir o limite diário - 1800 kcal." e o anel do paciente usa a estimativa; ao definir a quarta, o limite do dia vira a soma das quatro |
+| T-65 | `PUT .../goals` enviado direto à API com `dailyCalories: 5000` e limite nas quatro refeições | CDU-30 | `dailyCalories` da resposta é a soma das refeições; o valor enviado é ignorado |
 
 ---
 

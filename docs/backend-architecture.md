@@ -45,6 +45,7 @@ api/
 │   ├── nutritionist-handler.go
 │   ├── nutritionist-auth-handler.go
 │   ├── nutritionist-food-handler.go
+│   ├── nutrition-goal-handler.go   # limites do nutricionista (macros, kcal por refeição; kcal do dia = soma)
 │   └── patient-handler.go
 ├── schemas/                 # Modelos GORM + DTOs de resposta
 │   ├── user.go
@@ -56,6 +57,7 @@ api/
 │   ├── nutritionist-patient.go
 │   ├── nutritionist-patient-food.go
 │   ├── patient-invite.go
+│   ├── patient-nutrition-goal.go   # PatientNutritionGoal, PatientMealCalorieGoal, NutritionGoalsDTO
 │   ├── login.go
 │   └── user-*-type.go       # enums
 ├── validators/              # Validação de payloads de entrada
@@ -178,6 +180,7 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | DELETE | `/user` | `RequireAuth` |
 | GET | `/user/weight-history` | `RequireAuth` |
 | PUT | `/user/weight` | `RequireAuth` — só peso e meta calórica |
+| GET | `/user/goals` | `RequireAuth` — limites de calorias e macros que o nutricionista definiu para o paciente logado, no formato `NutritionGoalsDTO` (com `dailyCalories` calculado) |
 | GET | `/user/invites` | `RequireAuth` |
 | PUT | `/user/invites/:id` | `RequireAuth` |
 | GET | `/user/nutritionist` | `RequireAuth` |
@@ -256,14 +259,33 @@ resposta traz `replacedFoodId`.
 | DELETE | `/nutritionist/patients/:id` | `RequireNutritionistAuth` |
 | POST | `/nutritionist/invite` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` |
-| POST | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` |
-| PUT | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
+| POST | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` — `mealTypes` com ao menos uma refeição (1..4), senão `400` |
+| PUT | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` — mesma regra de `mealTypes` do `POST` |
 | DELETE | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/foods/search` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/patients/:id/goals` | `RequireNutritionistAuth` — limites do paciente, com `dailyCalories` calculado; sem nada gravado, tudo `null` e `meals: []` |
+| PUT | `/nutritionist/patients/:id/goals` | `RequireNutritionistAuth` — substitui **todos** os limites numa transação e devolve o DTO com `dailyCalories` recalculado (o enviado é ignorado); `400` para macro fora de 1..1000 g, refeição fora de 1..10000 kcal ou tipo de refeição inválido ou repetido |
 | GET | `/nutritionist/patients/:id/meals` | `RequireNutritionistAuth` — refeições do paciente num dia (`?day=YYYY-MM-DD`), no mesmo formato de `GET /meal`; somente leitura |
 | GET | `/nutritionist/patients/:id/ai-history` | `RequireNutritionistAuth` |
 | PUT | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
 | DELETE | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
+
+**Limites de calorias e macros do nutricionista.** `GET`/`PUT /nutritionist/patients/:id/goals` e
+`GET /user/goals` trocam o mesmo `NutritionGoalsDTO`: `{ dailyCalories, protein,
+carbs, fats, meals: [{ mealType, calories }] }`, com `null` (ou refeição ausente)
+para valor não definido. O `PUT` sempre recebe o objeto inteiro — `validateNutritionGoals`
+confere só os macros (1..1000 g) e as refeições (tipo 1..4, sem repetição, 1..10000 kcal),
+e então faz *upsert* em `PatientNutritionGoal` (só macros), apaga as linhas de
+`PatientMealCalorieGoal` do paciente e insere as enviadas. O limite de calorias do dia
+(`dailyCalories`) é **somente leitura e derivado**: não é gravado nem aceito no `PUT`
+(o valor enviado é ignorado); `dailyCaloriesFromMeals` o calcula a cada leitura e na
+resposta do `PUT` como a soma dos limites das quatro refeições, e devolve `null` se
+alguma refeição não tem limite. Quando existe, tem prioridade sobre
+`User.caloriesBurned` na tela; como vem de tabelas à parte, o paciente editar peso ou
+perfil não o afeta.
+O desvínculo (`unlinkPatient`, chamado por `DELETE /user/nutritionist` e
+`DELETE /nutritionist/patients/:id`) apaga os limites do par na mesma transação; por
+isso `GET /user/goals` não precisa conferir o vínculo.
 
 ### Nutritionist — Consultations
 | Método | Rota | Middleware |

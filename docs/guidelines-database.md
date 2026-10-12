@@ -64,6 +64,10 @@ O domínio tem dois atores principais (`User` e `Nutritionist`) e gira em torno 
 `UserFood` tem ainda uma bridge N:N com o enum de refeições, `FoodMealType`
 (ver 3.11): as tags que o nutricionista atribui a cada alimento. E `User` tem
 1:N com `UserWeightHistory` (ver 3.12), o histórico de peso do paciente.
+Os valores diários de macronutrientes que o nutricionista define ficam em `PatientNutritionGoal` (ver 3.13,
+1:1 com `User`) e os limites de calorias por refeição em `PatientMealCalorieGoal` (ver 3.14, até uma por refeição),
+ambas com FK para `User` e `Nutritionist`. O limite de calorias do dia não é gravado: é a
+soma dos limites das quatro refeições.
 
 ---
 
@@ -183,8 +187,9 @@ estourar a violação de índice.
 O vínculo é criado ao aceitar um convite e desfeito por
 `DELETE /user/nutritionist` (paciente) ou `DELETE /nutritionist/patients/:id`
 (nutricionista). Desvincular apaga junto as linhas de
-`NutritionistPatientFood` daquele par; `Consultation` é preservada como
-histórico.
+`NutritionistPatientFood` daquele par e os limites do paciente
+(`PatientNutritionGoal` e `PatientMealCalorieGoal`); `Consultation` é
+preservada como histórico.
 
 ### 3.8 `PatientInvite`
 Convites enviados por nutricionistas a usuários (por e-mail).
@@ -245,15 +250,23 @@ Quatro decisões de modelagem que valem registro:
   utf8mb3 e não guarda emoji, que é justamente o tipo de coisa que aparece em
   texto livre.
 
-Esta é a **única tabela do schema com `updated_at`**. O desvio é deliberado: a tela
-do paciente mostra a data do feedback, e depois de uma edição `created_at` estaria
-mentindo.
+Esta é uma das **duas tabelas do schema com `updated_at`** (a outra é
+`PatientNutritionGoal`, 3.13). O desvio é deliberado: a tela do paciente mostra a
+data do feedback, e depois de uma edição `created_at` estaria mentindo.
 
 ### 3.11 `FoodMealType`
 Tags de refeição de um alimento — em quais refeições (café, almoço, lanche, jantar)
 o alimento se encaixa. O nutricionista as define ao prescrever; ordenam o registro
 em lote do paciente (alimentos com a tag da refeição-alvo vêm primeiro), mas não o
 restringem. A tag **não** é exibida ao paciente.
+
+Do lado do nutricionista, as tags decidem em qual cartão da aba **Refeições** da
+ficha do paciente o alimento prescrito aparece: um alimento com várias tags aparece
+em vários cartões. Todo alimento prescrito precisa de ao menos uma tag: a API recusa
+criar ou editar sem nenhuma (`validatePrescribedMealTypes`). Só alimentos prescritos
+antes dessa regra podem estar sem tag; esses caem no bloco "Sem refeição". Tirar o
+alimento de um cartão remove só aquela tag; se era a última, a prescrição inteira é
+apagada. Alimentos registrados pelo paciente seguem sem tag.
 
 | Coluna | Tipo | Notas |
 |---|---|---|
@@ -299,6 +312,60 @@ Decisões de modelagem:
   a data da migração, e não a do cadastro — o peso atual pode ter sido editado
   depois do cadastro sem deixar rastro.
 
+### 3.13 `PatientNutritionGoal`
+Valores diários de macronutrientes que o nutricionista define para o paciente,
+**uma linha por paciente**. Toda coluna de valor é opcional: NULL quer dizer
+"não definido", e o app do paciente esconde o valor. Não há coluna de limite de
+calorias do dia — ele é derivado dos limites por refeição (3.14).
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `patient_id` | INT, PK, FK → `User.id` | ON DELETE CASCADE |
+| `nutritionist_id` | INT, FK → `Nutritionist.id` | ON DELETE CASCADE |
+| `protein` | INT, NULL | gramas/dia |
+| `carbs` | INT, NULL | gramas/dia |
+| `fats` | INT, NULL | gramas/dia |
+| `updated_at` | DATETIME | gravado em UTC pelo handler |
+
+Decisões de modelagem:
+
+- **Só o valor atual, sem histórico.** Dias passados mostram os valores vigentes.
+- **Gravada junto com `PatientMealCalorieGoal`.** `PUT /nutritionist/patients/:id/goals`
+  substitui todos os limites numa transação (`saveNutritionGoals`,
+  `api/handler/nutrition-goal-handler.go`): *upsert* desta linha, apaga os limites por
+  refeição e insere os enviados.
+- **Apagada no desvínculo** (`unlinkPatient` → `deleteNutritionGoals`), junto com os
+  limites por refeição, para os valores não sobreviverem ao fim do acompanhamento.
+
+### 3.14 `PatientMealCalorieGoal`
+Limite de calorias de uma refeição do paciente, **no máximo um por tipo de refeição**.
+Refeição sem linha = sem limite.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `patient_id` | INT, FK → `User.id` | ON DELETE CASCADE, PK composta |
+| `meal_type` | TINYINT | enum `MealType` (1..4), PK composta |
+| `nutritionist_id` | INT, FK → `Nutritionist.id` | ON DELETE CASCADE |
+| `calories` | INT | kcal da refeição |
+
+A PK composta `(patient_id, meal_type)` impede dois limites para a mesma refeição. Os
+intervalos aceitos (tipo 1..4, 1..10000 kcal; 1..1000 g nos macros de 3.13) e a checagem de tipo duplicado
+ficam em `validateNutritionGoals`, que responde `400`.
+
+Decisões de modelagem:
+
+- **O limite de calorias do dia é derivado, não gravado.** É a soma das quatro linhas
+  do paciente e só existe quando as quatro refeições têm limite; com alguma faltando,
+  não há limite do dia e o paciente segue com a própria estimativa. A soma é feita
+  em `dailyCaloriesFromMeals` (`api/handler/nutrition-goal-handler.go`) a cada leitura
+  e gravação e sai na API como `dailyCalories`, somente leitura. Assim o limite do dia
+  nunca diverge dos limites por refeição.
+- **Separado de `User.calories_burned`.** O limite do dia, quando existe, tem
+  prioridade sobre a estimativa do paciente no diário, no dashboard e no histórico de
+  refeições visto pelo nutricionista. O paciente atualizar peso ou perfil mexe só em
+  `calories_burned` e nunca afeta os limites.
+- **Só o valor atual, sem histórico.** Dias passados mostram o limite vigente.
+
 ---
 
 ## 4. Convenções de Nomenclatura
@@ -330,6 +397,8 @@ Decisões de modelagem:
 | `NutritionistPatientFood` | `schemas.NutritionistPatientFood` | `api/schemas/nutritionist-patient-food.go` |
 | `FoodMealType` | `schemas.FoodMealType` | `api/schemas/food-meal-type.go` |
 | `UserWeightHistory` | `schemas.UserWeightHistory` | `api/schemas/user-weight-history.go` |
+| `PatientNutritionGoal` | `schemas.PatientNutritionGoal` | `api/schemas/patient-nutrition-goal.go` |
+| `PatientMealCalorieGoal` | `schemas.PatientMealCalorieGoal` | `api/schemas/patient-nutrition-goal.go` |
 
 Os nomes das tabelas estão centralizados como constantes em `api/db/tables.go`. **Use sempre essas constantes** — nunca strings literais.
 
@@ -414,6 +483,7 @@ antes do `ALTER` falhar — ver `001-one-nutritionist-per-user.sql` como modelo.
 - `NutritionistPatient (user_id)` — UNIQUE, garante 1 nutricionista por usuário
 - `NutritionistPatientFood (nutritionist_id)`, `(patient_id)`, `(food_id)` — listagens cruzadas
 - `UserWeightHistory (user_id, created_at)` — histórico do paciente e o registro do dia
+- `PatientNutritionGoal (patient_id)` e `PatientMealCalorieGoal (patient_id, meal_type)` — PKs, cobrem a leitura dos limites do paciente
 
 **Antes de adicionar um novo índice:**
 - Verifique se a query realmente está lenta (EXPLAIN).
