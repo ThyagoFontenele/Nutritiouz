@@ -4,11 +4,16 @@ import { MatIconModule } from '@angular/material/icon';
 
 import { MealType } from '../meal-type';
 
+/** Quanto, em kcal, o total pode passar do limite da refeição antes de ficar vermelho. */
+export const MEAL_LIMIT_TOLERANCE = 50;
+
 /**
  * Card de uma refeição: o paciente o usa no diário e o nutricionista na aba
- * Refeições. O header mostra o ícone, o nome e as kcal registradas; com meta
- * definida mostra "X / Y kcal". Sem `calories` (aba do nutricionista, onde os
- * alimentos são opções e não somam) mostra só a meta, ou nada sem meta. Os
+ * Refeições. O header mostra o ícone, o nome e as kcal registradas; com limite
+ * definido mostra "X / Y kcal", em vermelho quando passa do limite em mais de
+ * MEAL_LIMIT_TOLERANCE. Sem `calories` (aba
+ * do nutricionista, onde os alimentos são opções e não somam) mostra só o
+ * limite, ou nada sem limite. Os
  * botões do header entram pelo slot `[mealCardActions]` e o corpo pelo
  * conteúdo padrão.
  *
@@ -24,16 +29,16 @@ import { MealType } from '../meal-type';
 export class MealCardComponent {
   type = input.required<MealType>();
   label = input.required<string>();
-  /** Kcal registradas; `null` esconde o total e deixa só a meta. */
+  /** Kcal registradas; `null` esconde o total e deixa só o limite. */
   calories = input<number | null>(null);
   targetCalories = input<number | null>(null);
 
   private readonly panel = viewChild.required(MatExpansionPanel);
 
-  readonly overTarget = computed(() => {
+  readonly overLimit = computed(() => {
     const target = this.targetCalories();
     const calories = this.calories();
-    return target !== null && calories !== null && calories > target;
+    return target !== null && calories !== null && calories - target > MEAL_LIMIT_TOLERANCE;
   });
 
   readonly icon = computed(() => {

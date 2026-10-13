@@ -10,7 +10,7 @@
               <span class="meal-calories">{{ targetCalories() }} kcal por dia</span>
             }
           } @else if (targetCalories() !== null) {
-            <span class="meal-calories" [class.over-target]="overTarget()">
+            <span class="meal-calories" [class.over-limit]="overLimit()">
               {{ calories() }} / {{ targetCalories() }} kcal
             </span>
           } @else {

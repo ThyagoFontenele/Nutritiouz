@@ -26,11 +26,10 @@ describe('MealCardComponent', () => {
     expect(caloriesText()).toBe('320 kcal');
   });
 
-  it('mostra kcal e meta quando a meta existe', () => {
+  it('mostra kcal e limite quando o limite existe', () => {
     fixture.componentRef.setInput('targetCalories', 600);
     fixture.detectChanges();
     expect(caloriesText()).toBe('320 / 600 kcal');
-    expect(fixture.componentInstance.overTarget()).toBeFalse();
   });
 
   it('sem calories mostra só a meta', () => {
@@ -46,10 +45,22 @@ describe('MealCardComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.meal-calories')).toBeNull();
   });
 
-  it('marca quando passa da meta', () => {
-    fixture.componentRef.setInput('targetCalories', 300);
+  function isOverLimit(calories: number, target: number): boolean {
+    fixture.componentRef.setInput('calories', calories);
+    fixture.componentRef.setInput('targetCalories', target);
     fixture.detectChanges();
-    expect(fixture.componentInstance.overTarget()).toBeTrue();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.over-target')).not.toBeNull();
+    const marked = (fixture.nativeElement as HTMLElement).querySelector('.meal-calories')!.classList.contains('over-limit');
+    expect(marked).toBe(fixture.componentInstance.overLimit());
+    return marked;
+  }
+
+  it('fica vermelho só mais de 50 kcal acima do limite', () => {
+    expect(isOverLimit(650, 600)).toBeFalse();
+    expect(isOverLimit(651, 600)).toBeTrue();
+  });
+
+  it('abaixo do limite fica sem cor', () => {
+    expect(isOverLimit(0, 600)).toBeFalse();
+    expect(isOverLimit(400, 600)).toBeFalse();
   });
 });

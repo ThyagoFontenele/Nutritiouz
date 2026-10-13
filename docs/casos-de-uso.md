@@ -244,7 +244,7 @@
 
 1. Ao abrir a tela inicial, o sistema carrega as refeições da data corrente do servidor.
 2. As refeições são exibidas em acordeão, ordenadas por tipo, com seus alimentos, pesos, quantidades e macros.
-3. O sistema exibe os totais de calorias, proteínas, carboidratos e gorduras do dia, ponderados pela quantidade, e o teto do anel de calorias — o limite de calorias do dia (soma dos limites das quatro refeições definidos pelo nutricionista), quando todas têm limite, senão a meta calórica do usuário. Os valores diários de macronutrientes ("Xg / Yg") e o limite de calorias de cada refeição ("X / Y kcal", em vermelho quando ultrapassado) definidos pelo nutricionista aparecem ao lado do consumido; refeição com limite aparece mesmo sem registro.
+3. O sistema exibe os totais de calorias, proteínas, carboidratos e gorduras do dia, ponderados pela quantidade, e o teto do anel de calorias — o limite de calorias do dia (soma dos limites das quatro refeições definidos pelo nutricionista), quando todas têm limite, senão a meta calórica do usuário. Os valores diários de macronutrientes ("Xg / Yg") e o limite de calorias de cada refeição ("X / Y kcal", em vermelho quando passa do limite em mais de 50 kcal) definidos pelo nutricionista aparecem ao lado do consumido; refeição com limite aparece mesmo sem registro.
 4. O usuário pode selecionar outra data pelo seletor; o diário é recarregado.
 
 **Fluxos alternativos**
