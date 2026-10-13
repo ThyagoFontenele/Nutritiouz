@@ -1,0 +1,119 @@
+<div class="meals-tab">
+  <mat-card appearance="outlined" class="macro-card">
+    <mat-card-header>
+      <mat-card-title>Macronutrientes diários</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form class="macro-form" [formGroup]="macroForm" (ngSubmit)="saveMacros()">
+        <mat-form-field appearance="outline">
+          <mat-label>Proteínas</mat-label>
+          <input matInput type="number" inputmode="numeric" formControlName="protein">
+          <span matTextSuffix>g</span>
+          <mat-error>Entre 1 e 1000 g</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Carboidratos</mat-label>
+          <input matInput type="number" inputmode="numeric" formControlName="carbs">
+          <span matTextSuffix>g</span>
+          <mat-error>Entre 1 e 1000 g</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Gorduras</mat-label>
+          <input matInput type="number" inputmode="numeric" formControlName="fats">
+          <span matTextSuffix>g</span>
+          <mat-error>Entre 1 e 1000 g</mat-error>
+        </mat-form-field>
+        <button
+          mat-flat-button
+          type="submit"
+          class="save-button"
+          [disabled]="macroForm.pristine || macroForm.invalid || savingGoals()">
+          Salvar
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="meals-header">
+    <div class="meals-title">
+      <span class="mat-title-medium">Refeições</span>
+      @if (goals().dailyCalories !== null) {
+        <span class="daily-goal mat-body-medium">Limite de calorias: {{ goals().dailyCalories }} kcal por dia</span>
+      }
+    </div>
+
+    @if (goals().dailyCalories === null) {
+      <span class="daily-goal-hint mat-body-small">
+        Defina o limite das {{ mealTypesCount }} refeições para definir o limite diário@if (mealGoalsTotal() > 0) { - {{ mealGoalsTotal() }} kcal}.
+      </span>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="loading-spinner">
+      <mat-spinner strokeWidth="6" diameter="60"></mat-spinner>
+    </div>
+  } @else {
+    <mat-accordion multi>
+      @for (meal of meals(); track meal.type) {
+        <app-meal-card
+          #card
+          [type]="meal.type"
+          [label]="meal.label"
+          [targetCalories]="meal.target">
+          <div mealCardActions class="meal-card-actions">
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="savingGoals()"
+              (click)="openMealGoalDialog($event, meal)"
+              [attr.aria-label]="'Limite de calorias do ' + meal.label"
+              title="Limite de calorias">
+              <mat-icon class="material-symbols-outlined">target</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="openAddDialog($event, meal.type, card)"
+              [attr.aria-label]="'Adicionar alimento em ' + meal.label"
+              title="Adicionar alimento">
+              <mat-icon class="material-symbols-outlined">add</mat-icon>
+            </button>
+          </div>
+
+          <div class="meal-foods">
+            @if (meal.foods.length === 0) {
+              <p class="mat-body-medium empty-meal">Nenhum alimento nesta refeição</p>
+            } @else {
+              @for (food of meal.foods; track food.id) {
+                <app-food-card
+                  [food]="food"
+                  [editable]="true"
+                  (editFood)="openEditDialog($event)"
+                  (deleteFood)="confirmRemove($event, meal.type)"
+                ></app-food-card>
+              }
+            }
+          </div>
+        </app-meal-card>
+      }
+    </mat-accordion>
+
+    @if (untaggedFoods().length > 0) {
+      <div class="untagged">
+        <span class="mat-title-small">Sem refeição</span>
+        <span class="mat-body-small hint">Edite o alimento e marque uma refeição para ele aparecer num card.</span>
+        <div class="foods-list">
+          @for (food of untaggedFoods(); track food.id) {
+            <app-food-card
+              [food]="food"
+              [editable]="true"
+              (editFood)="openEditDialog($event)"
+              (deleteFood)="confirmRemove($event, null)"
+            ></app-food-card>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,28 @@
+<mat-expansion-panel [class]="mealClass()">
+  <mat-expansion-panel-header>
+    <mat-panel-title>
+      <div class="meal-header">
+        <mat-icon class="material-symbols-outlined mr-2">{{ icon() }}</mat-icon>
+        <div>
+          <p>{{ label() }}</p>
+          @if (calories() === null) {
+            @if (targetCalories() !== null) {
+              <span class="meal-calories">{{ targetCalories() }} kcal por dia</span>
+            }
+          } @else if (targetCalories() !== null) {
+            <span class="meal-calories" [class.over-limit]="overLimit()">
+              {{ calories() }} / {{ targetCalories() }} kcal
+            </span>
+          } @else {
+            <span class="meal-calories">{{ calories() }} kcal</span>
+          }
+        </div>
+      </div>
+    </mat-panel-title>
+    <mat-panel-description>
+      <ng-content select="[mealCardActions]"></ng-content>
+    </mat-panel-description>
+  </mat-expansion-panel-header>
+
+  <ng-content></ng-content>
+</mat-expansion-panel>

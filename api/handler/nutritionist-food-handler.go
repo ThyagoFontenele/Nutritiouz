@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -98,6 +99,21 @@ func sanitizeMealTypes(in []schemas.MealType) ([]schemas.MealType, bool) {
 	return out, true
 }
 
+// validatePrescribedMealTypes valida as refeições de um alimento prescrito: é
+// obrigatório marcar ao menos uma, porque é a refeição que põe o alimento num
+// card da aba Refeições. Só o nutricionista passa por aqui; os alimentos que o
+// paciente registra seguem sem tag.
+func validatePrescribedMealTypes(in []schemas.MealType) ([]schemas.MealType, error) {
+	mealTypes, ok := sanitizeMealTypes(in)
+	if !ok {
+		return nil, errors.New("invalid meal type")
+	}
+	if len(mealTypes) == 0 {
+		return nil, errors.New("at least one meal type is required")
+	}
+	return mealTypes, nil
+}
+
 // replaceFoodMealTypes substitui o conjunto de tags de um alimento pelas fornecidas
 // (apaga as antigas e insere as novas). Usado tanto na criação quanto na edição.
 func replaceFoodMealTypes(foodID uint, mealTypes []schemas.MealType) error {
@@ -152,9 +168,9 @@ func CreatePatientFoodHandler(ctx *gin.Context) {
 		return
 	}
 
-	mealTypes, ok := sanitizeMealTypes(request.MealTypes)
-	if !ok {
-		sendError(ctx, http.StatusBadRequest, "invalid meal type")
+	mealTypes, err := validatePrescribedMealTypes(request.MealTypes)
+	if err != nil {
+		sendError(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
 
@@ -241,9 +257,9 @@ func UpdatePatientFoodHandler(ctx *gin.Context) {
 		return
 	}
 
-	mealTypes, ok := sanitizeMealTypes(request.MealTypes)
-	if !ok {
-		sendError(ctx, http.StatusBadRequest, "invalid meal type")
+	mealTypes, err := validatePrescribedMealTypes(request.MealTypes)
+	if err != nil {
+		sendError(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
 

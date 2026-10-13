@@ -1,0 +1,77 @@
+.meals-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 24px;
+}
+
+.macro-card {
+  mat-card-header {
+    padding-bottom: 12px;
+  }
+}
+
+.macro-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+
+  mat-form-field {
+    flex: 1 1 140px;
+  }
+}
+
+.save-button {
+  border-radius: 0.75rem;
+}
+
+.meals-header {
+  display: flex;
+  flex-direction: column;
+}
+
+.meals-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.daily-goal,
+.daily-goal-hint {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.untagged {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.meal-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.empty-meal {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.foods-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}

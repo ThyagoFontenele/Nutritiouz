@@ -1,0 +1,29 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+<mat-dialog-content class="content">
+  <mat-form-field appearance="outline" class="calories-field">
+    <mat-label>{{ data.fieldLabel }}</mat-label>
+    <input
+      matInput
+      type="number"
+      inputmode="numeric"
+      [formControl]="calories"
+      (keydown.enter)="save()"
+      cdkFocusInitial>
+    <span matTextSuffix>kcal</span>
+    @if (calories.hasError('required')) {
+      <mat-error>Informe as calorias.</mat-error>
+    } @else if (calories.hasError('min') || calories.hasError('max')) {
+      <mat-error>Informe um valor entre 1 e 10000 kcal.</mat-error>
+    }
+  </mat-form-field>
+
+  <p class="hint mat-body-small">{{ data.hint }}</p>
+</mat-dialog-content>
+<mat-dialog-actions>
+  @if (data.calories !== null) {
+    <button mat-button type="button" class="remove-button" (click)="remove()">Remover limite</button>
+  }
+  <span class="spacer"></span>
+  <button mat-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button type="button" (click)="save()">Salvar</button>
+</mat-dialog-actions>

@@ -50,11 +50,15 @@ docker-compose up -d
 ```
 
 Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem:
-1. `api/db/tables.sql` → cria as 13 tabelas
+1. `api/db/tables.sql` → cria as 15 tabelas
 2. `api/db/seed.sql` → popula o cenário de demonstração
 
 > Não há `AutoMigrate` no backend nem execução de SQL pela aplicação: a criação das
 > tabelas depende exclusivamente destes init-scripts do container.
+>
+> Banco criado antes dos limites de calorias do nutricionista: aplicar
+> `api/db/migrations/005-patient-nutrition-goals.sql` (ou recriar com o comando abaixo, que
+> também traz os limites do João no seed).
 
 **Para recriar/re-semear** (ex.: rodou o demo e quer estado limpo):
 
@@ -109,6 +113,10 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 
 ### Fluxo do usuário/paciente (login: `joao@demo.com`)
 1. **Diário do dia** — refeições já registradas (café/almoço/jantar), anel de calorias e macros.
+   O João tem limites do nutricionista no seed nas quatro refeições (450 + 750 + 200 + 600):
+   o anel vai até **2000 kcal** (limite de calorias do dia, a soma delas), cada macro aparece
+   como "Xg / Yg" e cada refeição mostra "X / Y kcal" no cabeçalho — o Lanche aparece mesmo
+   sem nada registrado, porque tem limite.
 2. **Adicionar alimento** — buscar um alimento e usar **IA → cálculo de macros** (`/ai/food/macro`).
 3. **Funções de IA** (botão IA):
    - **Sugestão** do melhor alimento (`/ai/food/suggestion`)
@@ -121,7 +129,8 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 5. **Registro por texto e voz** (botão IA → *Descrever refeição*) — ditar *"almocei arroz, feijão e um
    filé de frango"*, mostrar o texto transcrito no campo, corrigir algo e enviar. Cai na mesma
    revisão do passo 4.
-6. **Dashboard** — gráfico dos últimos 7/30 dias, médias e saldo calórico.
+6. **Dashboard** — gráfico dos últimos 7/30 dias, médias e saldo calórico. O indicador
+   "Limite 2000 kcal" e a linha tracejada "Limite" seguem o limite do dia (soma das refeições).
 
 > Os passos 4 e 5 só aparecem em datas editáveis (hoje e ontem). Câmera e microfone no
 > **celular** exigem HTTPS: ver seção 10. No desktop, *Tirar foto* abre o seletor de arquivos,
@@ -130,7 +139,17 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 ### Fluxo do nutricionista (login: `nutri@demo.com`)
 7. **Lista de pacientes** → abrir **João**.
 8. **Card de resumo de consulta** (resumo gerado por IA da última consulta).
-9. Aba **Alimentos** — alimentos prescritos (CRUD), com as tags de refeição.
+9. Aba **Refeições** — o plano alimentar nos mesmos cartões do diário do paciente: valores
+   diários de macros no topo e os quatro cartões com os alimentos prescritos de cada refeição
+   (pelas tags) e o limite de calorias de cada uma (o almoço mostra "750 kcal por dia").
+   Os alimentos não somam calorias: são opções para o paciente. Mostrar o alvo do cartão
+   (abre "Limite de calorias do Almoço", com **Remover limite**), o **+** (prescrever já
+   marcado para aquela refeição) e remover um alimento de um cartão só. Ao lado de
+   **Refeições** aparece "Limite de calorias: 2000 kcal por dia" — não é digitado: é a soma
+   dos limites das quatro refeições. Alterar o limite de uma refeição e mostrar que o limite
+   do dia e o anel do João acompanham; remover o limite de uma refeição e mostrar o aviso
+   ("Defina o limite das 4 refeições para definir o limite diário - ... kcal.") e o João
+   voltando à própria estimativa.
 10. **Histórico de refeições** — o diário do João, dia a dia, em modo leitura (inclui o que foi
     registrado por foto e voz nos passos 4 e 5).
 11. Aba **Histórico de IA** — o que o paciente consultou na IA (transparência para o nutri).
@@ -165,15 +184,19 @@ foi dada, e não fica só no lado do nutri.
 usados, registro por foto, por texto e por voz (com revisão antes de gravar),
 cálculo/substituição/sugestão/equivalência por IA, dashboard, cadastro/login (usuário e
 nutri), convite de paciente, cadastro de paciente pelo nutri, prescrição de alimentos com tags
-de refeição, histórico de refeições do paciente, consulta com resumo por IA, histórico de IA do
+de refeição, limites do nutricionista (kcal por refeição, cuja soma é o limite do dia, e macros) exibidos no
+diário do paciente, histórico de refeições do paciente, consulta com resumo por IA, histórico de IA do
 paciente, feedback do nutricionista sobre as interações com a IA (com aviso e tela de leitura
 no lado do paciente).
 
 **Descrever com cuidado:**
-- "Plano alimentar" = **lista de alimentos prescritos** por paciente, não um plano de refeições
-  estruturado.
-- Dashboard usa `caloriesBurned` como meta diária — é uma **aproximação** pela fórmula de
+- "Plano alimentar" = **alimentos prescritos** distribuídos pelas quatro refeições (tags), com
+  limites de calorias e valores de macros. Não é um cardápio por dia nem restringe o que o
+  paciente registra.
+- Limite do dia: a soma dos limites das quatro refeições definidos pelo nutricionista, quando
+  todas têm limite; senão `caloriesBurned`, a meta calórica estimada, uma **aproximação** pela fórmula de
   Mifflin-St Jeor, não uma medida.
+- Os limites **não têm histórico**: dias passados mostram o limite atual.
 - O **histórico de IA não inclui o cálculo de macros** (`GetFoodMacroHandler` não grava histórico;
   apenas sugestão/substituição/equivalência são registradas) — logo, macro não recebe feedback.
 - A tela de feedback do paciente é **somente leitura**. Não é um chat: o paciente não responde.

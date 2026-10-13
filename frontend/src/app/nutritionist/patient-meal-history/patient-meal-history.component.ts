@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -54,18 +54,24 @@ export class PatientMealHistoryComponent implements OnInit {
   readonly patientName = signal<string>('');
   readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
   // Alvo do anel de calorias — vem do paciente (na tela original é o do usuário
-  // logado, via AppContext.user).
-  dailyBurned = 0;
+  // logado, via AppContext.user). A meta do nutricionista vence a estimativa.
+  readonly #caloriesBurned = signal(0);
+  readonly #dailyCaloriesGoal = signal<number | null>(null);
+  readonly dailyBurned = computed(() => this.#dailyCaloriesGoal() ?? this.#caloriesBurned());
 
   ngOnInit(): void {
     this.#nutritionistService.getPatient(this.#patientId).subscribe({
       next: patient => {
         this.patientName.set(patient.name ?? '');
-        this.dailyBurned = patient.caloriesBurned ?? 0;
+        this.#caloriesBurned.set(patient.caloriesBurned ?? 0);
       },
       error: () => {
         this.#snackbar.open('Erro ao carregar dados do paciente.');
       },
+    });
+
+    this.#nutritionistService.getPatientGoals(this.#patientId).subscribe({
+      next: goals => this.#dailyCaloriesGoal.set(goals.dailyCalories),
     });
 
     this.loadMeals(this.selectedDate());

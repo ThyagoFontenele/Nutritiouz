@@ -22,8 +22,8 @@
       <mat-card class="kpi-card">
         <div class="kpi-label">Média diária</div>
         <div class="kpi-value">{{ avgCalories() }} <span class="kpi-unit">kcal</span></div>
-        @if (dailyGoal > 0) {
-          <div class="kpi-sub">Meta {{ dailyGoal }} kcal</div>
+        @if (dailyGoal() > 0) {
+          <div class="kpi-sub">Limite {{ dailyGoal() }} kcal</div>
         }
       </mat-card>
 
@@ -33,7 +33,7 @@
         <div class="kpi-sub">{{ daysWithMeals() }} de {{ preset() }} dias com refeições</div>
       </mat-card>
 
-      @if (dailyGoal > 0 && daysWithMeals() > 0) {
+      @if (dailyGoal() > 0 && daysWithMeals() > 0) {
         <mat-card
           class="kpi-card"
           [class.kpi-positive]="avgDailyBalance() > 0"

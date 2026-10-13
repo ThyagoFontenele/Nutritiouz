@@ -14,4 +14,6 @@ const (
 	AiHistoryFeedback       = "AiHistoryFeedback"
 	FoodMealType            = "FoodMealType"
 	UserWeightHistory       = "UserWeightHistory"
+	PatientNutritionGoal    = "PatientNutritionGoal"
+	PatientMealCalorieGoal  = "PatientMealCalorieGoal"
 )

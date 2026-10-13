@@ -47,6 +47,7 @@ nutrição** — nenhum dos quais é oferecido pelos principais concorrentes de 
 | **Alimento** | Item nutricional com nome, peso de referência e macronutrientes (`UserFood`). |
 | **Macronutrientes** | Calorias, proteínas, carboidratos e gorduras. |
 | **Meta calórica** | Gasto energético diário estimado, usado como referência de consumo (`caloriesBurned`). |
+| **Limite de calorias** | Valor em kcal que o nutricionista define para cada refeição do paciente. O limite do dia não é definido diretamente: é a soma dos limites das quatro refeições e só existe quando todas têm limite; nesse caso substitui a meta calórica estimada como referência de consumo (RN-40, RN-44). |
 | **Vínculo** | Relação nutricionista–paciente, criada por aceite de convite ou quando o próprio nutricionista cadastra a conta do paciente (RN-29). |
 | **Consulta** | Registro clínico-nutricional de um atendimento (`Consultation`). |
 | **Prompt** | Instrução textual enviada ao modelo de linguagem. |
@@ -83,7 +84,7 @@ O sistema é composto por três elementos executáveis e um serviço externo:
 1. **Frontend** — SPA Angular 21 com componentes *standalone*, Angular Material e Tailwind CSS 4.
 2. **Backend** — API REST em Go 1.23 (Gin + GORM), organizada em camadas
    (`router` → `middleware` → `handler` → `validators`/`schemas` → banco).
-3. **Banco de dados** — MySQL 8, com 13 tabelas e integridade referencial declarada.
+3. **Banco de dados** — MySQL 8, com 15 tabelas e integridade referencial declarada.
 4. **Serviço externo de IA** — APIs de *chat completions* (texto e imagem) e de transcrição de
    áudio da OpenAI, acessadas exclusivamente pelo backend, de modo que a chave de API nunca
    transita pelo cliente.
@@ -100,7 +101,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | Registro alimentar por foto, texto e voz, com revisão antes de gravar | Usuário / Paciente |
 | Acompanhamento de progresso calórico | Usuário / Paciente |
 | Vínculo nutricionista–paciente por convite ou cadastro pelo nutricionista | Ambos |
-| Prescrição de alimentos | Nutricionista |
+| Prescrição de alimentos, limites de calorias por refeição (cuja soma forma o limite do dia) e valores diários de macronutrientes | Nutricionista |
 | Registro e finalização de consultas com resumo por IA | Nutricionista |
 | Auditoria do histórico de IA do paciente | Nutricionista |
 
@@ -193,6 +194,8 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-86** | O sistema deve destacar, no anel de calorias do dia, o consumo que ultrapassa a meta calórica: o anel completo é sobreposto por uma segunda volta vermelha, a partir do topo, proporcional ao excesso (até o dobro da meta). | I | `CustomSpinnerComponent.overflowPercentage` |
 | **RF-87** | O sistema deve registrar o histórico de peso do paciente: o peso do cadastro abre o histórico e as alterações de peso feitas pelo paciente, no perfil ou no próprio histórico, geram registros com uma casa decimal, no máximo um por dia; salvar o mesmo peso não gera registro (RN-39). | E | `applyUserUpdate`, `applyWeightUpdate`, `saveDailyWeight`, tabela `UserWeightHistory` |
 | **RF-88** | O sistema deve apresentar ao paciente o histórico de peso — peso atual, peso inicial, variação desde o início colorida conforme o objetivo, gráfico da evolução e a lista de registros com a variação entre eles — e permitir atualizar o peso ali mesmo, numa janela que mostra a meta calórica recalculada, sem passar pela edição do perfil. | I | `UserWeightHistoryComponent`, `WeightUpdateDialogComponent`, `ListMyWeightHistoryHandler`, `UpdateMyWeightHandler` |
+| **RF-92** | O sistema deve apresentar ao paciente, no diário, os valores definidos pelo nutricionista: o limite de calorias do dia (soma dos limites das quatro refeições, RN-44) como teto do anel de calorias, os valores diários de macronutrientes ao lado do consumido ("Xg / Yg") e o limite de calorias de cada refeição no cartão da refeição ("X / Y kcal", em vermelho quando passa do limite em mais de 50 kcal), exibindo o cartão da refeição com limite mesmo sem nada registrado. Valores não definidos não são exibidos (RN-41). | E | `UserDayComponent`, `NutrientItemComponent`, `MealCardComponent`, `UserGoalsService`, `GetMyGoalsHandler` |
+| **RF-93** | O sistema deve usar o limite de calorias do dia — a soma dos limites das quatro refeições, quando todas têm limite (RN-44) — no dashboard do paciente (indicador "Limite 2000 kcal" e linha tracejada "Limite"; sem limite, ambos usam a meta calórica estimada pelo paciente) e no histórico de refeições visto pelo nutricionista (RN-40). | I | `UserDashboardComponent`, `PatientMealHistoryComponent` |
 
 ### 3.5 Vínculo nutricionista–paciente
 
@@ -212,10 +215,13 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-39** | O sistema deve listar ao nutricionista todos os seus pacientes vinculados. | E | `ListPatientsHandler` |
 | **RF-40** | O sistema deve apresentar a ficha de um paciente com seus dados pessoais e nutricionais. | E | `GetPatientHandler` |
 | **RF-41** | O sistema deve permitir ao nutricionista cadastrar, editar, listar e remover alimentos prescritos a um paciente específico. | E | `CreatePatientFoodHandler`, `UpdatePatientFoodHandler`, `ListPatientFoodsHandler`, `DeletePatientFoodHandler` |
-| **RF-84** | O sistema deve permitir ao nutricionista marcar cada alimento prescrito com as refeições em que ele se encaixa (café da manhã, almoço, lanche, jantar), exibindo essas tags na lista de alimentos do paciente. | I | `replaceFoodMealTypes`, `attachMealTypes`, tabela `FoodMealType` |
+| **RF-84** | O sistema deve exigir que o nutricionista marque cada alimento prescrito com ao menos uma das refeições em que ele se encaixa (café da manhã, almoço, lanche, jantar); as marcações decidem em qual cartão da aba Refeições o alimento aparece (RF-91, RN-45). | I | `validatePrescribedMealTypes`, `replaceFoodMealTypes`, `attachMealTypes`, tabela `FoodMealType` |
 | **RF-85** | O sistema deve permitir ao nutricionista consultar, em modo somente leitura e dia a dia, as refeições registradas pelo paciente, com os totais de calorias e macronutrientes e a meta calórica do paciente. | E | `ListPatientMealsHandler`, `PatientMealHistoryComponent` |
 | **RF-42** | O sistema deve permitir ao nutricionista buscar entre todos os alimentos que já prescreveu, a fim de reaproveitá-los. | D | `SearchNutritionistFoodsHandler` |
 | **RF-43** | O sistema deve apresentar ao nutricionista o histórico das interações do paciente com os recursos de IA, normalizado em um formato único independentemente do tipo de recurso originalmente utilizado. | E | `ListPatientAiHistoryHandler`, `mapAiHistoryRow` |
+| **RF-89** | O sistema deve calcular o limite de calorias do dia do paciente como a soma dos limites de calorias das quatro refeições (RF-91), apenas quando todas têm limite, distinto da meta calórica estimada pelo próprio paciente, e mostrá-lo ao nutricionista no cabeçalho da aba Refeições da ficha do paciente ("Limite de calorias: 2000 kcal por dia"); enquanto faltar limite em alguma refeição, não há limite do dia — o paciente usa a própria estimativa — e o cabeçalho pede que as quatro refeições sejam definidas, mostrando quanto as refeições com limite já somam (RN-40, RN-44). | E | `dailyCaloriesFromMeals`, `PatientMealsTabComponent`, `GetPatientGoalsHandler`, tabela `PatientMealCalorieGoal` |
+| **RF-90** | O sistema deve permitir ao nutricionista definir valores diários de macronutrientes — proteínas, carboidratos e gorduras, em gramas —, cada um opcional (RN-41). | I | `PatientMealsTabComponent.saveMacros`, `UpdatePatientGoalsHandler`, tabela `PatientNutritionGoal` |
+| **RF-91** | O sistema deve apresentar ao nutricionista, na aba Refeições da ficha do paciente, sempre os quatro cartões de refeição (café da manhã, almoço, lanche, jantar) com os alimentos prescritos marcados para cada uma (opções para o paciente, sem somar calorias) e o limite de calorias da refeição quando definido ("700 kcal por dia"), e permitir em cada cartão definir ou remover o limite de calorias da refeição — a soma dos quatro limites forma o limite do dia (RF-89) — e prescrever um alimento já marcado para ela; remover um alimento de um cartão retira só aquela refeição (RN-43). | E | `PatientMealsTabComponent`, `MealCardComponent`, `CalorieGoalDialogComponent`, tabela `PatientMealCalorieGoal` |
 
 ### 3.7 Consultas
 
@@ -299,6 +305,12 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RN-37** | As tags de refeição **ordenam, mas não restringem**, a seleção em lote do paciente: para a refeição-alvo vêm primeiro os alimentos que o nutricionista marcou para ela, depois os que o paciente já registrou nela, depois os demais. As tags não são exibidas ao paciente. | `FoodPickerDialogComponent.#rankFor`, `attachUsedMealTypes` |
 | **RN-38** | O histórico de refeições visto pelo nutricionista é somente leitura e reaproveita o formato de resposta do diário do paciente; o acesso segue RN-14 (paciente não vinculado responde "não encontrado"). | `ListPatientMealsHandler` |
 | **RN-39** | O peso pode ser alterado a qualquer momento, mas o histórico guarda no máximo um registro por dia (virada à meia-noite de Brasília, RN-19): a primeira alteração do dia cria o registro e as seguintes só o atualizam com o último peso. Corrigir o peso no mesmo dia do cadastro atualiza o peso inicial. | `saveDailyWeight`, `dayBounds` |
+| **RN-40** | O limite de calorias do dia (RN-44), quando existe, tem prioridade sobre a meta calórica estimada pelo paciente (`User.caloriesBurned`), mas vem dos limites das refeições, guardados à parte: o paciente atualizar peso ou perfil nunca o sobrescreve. Os limites guardam apenas o valor vigente, sem histórico — dias passados são exibidos com o limite atual. | `PatientMealCalorieGoal`, `UserDayComponent`, `UserDashboardComponent` |
+| **RN-41** | Todo valor definido pelo nutricionista (limites de calorias das refeições e valores diários de macronutrientes) é opcional e independente: valor nulo ou refeição sem limite significa "não definido", e o que não foi definido não é exibido ao paciente. Valores aceitos: macros de 1 a 1 000 g; refeições de tipo 1 a 4, sem repetição, com limite de 1 a 10 000 kcal. O limite do dia não é aceito na gravação — um `dailyCalories` enviado é ignorado e recalculado (RN-44). Cada gravação substitui o conjunto inteiro de valores, numa transação. | `validateNutritionGoals`, `saveNutritionGoals` |
+| **RN-42** | O desfazimento do vínculo remove os limites de calorias e os valores de macronutrientes definidos por aquele nutricionista, na mesma transação, como o feedback (RN-25). | `unlinkPatient`, `deleteNutritionGoals` |
+| **RN-43** | Remover um alimento prescrito de um cartão da aba Refeições retira apenas aquela refeição das marcações do alimento; se era a única, a prescrição é removida (RN-09). Alimentos sem marcação (só os prescritos antes de RN-45) ficam num bloco "Sem refeição". | `PatientMealsTabComponent.confirmRemove` |
+| **RN-44** | O nutricionista não define o limite de calorias do dia: ele é a soma dos limites das quatro refeições (café da manhã, almoço, lanche, jantar) e só existe quando todas têm limite. Com alguma refeição sem limite, não há limite do dia e o paciente segue com a própria estimativa (`User.caloriesBurned`) no anel, no dashboard e no histórico visto pelo nutricionista. O backend calcula o valor a cada leitura e gravação e o devolve como `dailyCalories`, somente leitura; não é gravado. Na aba Refeições, o cabeçalho mostra "Limite de calorias: 2000 kcal por dia" ou, enquanto faltar refeição, "Defina o limite das 4 refeições para definir o limite diário - 1800 kcal.", com a soma das refeições que já têm limite (sem nenhuma, a parte " - X kcal" é omitida). | `dailyCaloriesFromMeals`, `PatientMealsTabComponent` |
+| **RN-45** | Todo alimento prescrito pelo nutricionista tem ao menos uma refeição marcada: criar ou editar sem nenhuma é recusado com `400` ("at least one meal type is required"), e no formulário a última refeição marcada não pode ser desmarcada. Os alimentos registrados pelo paciente não têm essa exigência. | `validatePrescribedMealTypes`, `NutritionistFoodFormComponent.isOnlySelectedMealType` |
 
 ---
 
@@ -416,6 +428,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/user` | PUT | Usuário | RF-08, RF-87 |
 | `/api/user/weight-history` | GET | Usuário | RF-88 |
 | `/api/user/weight` | PUT | Usuário | RF-87, RF-88 |
+| `/api/user/goals` | GET | Usuário | RF-92, RF-93 |
 | `/api/user` | DELETE | Usuário | RF-09 |
 | `/api/nutritionist` | POST | Público | RF-03 |
 | `/api/auth/signIn` | POST | Público | RF-04 |
@@ -446,6 +459,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/nutritionist/patients/:id/foods` | GET / POST | Nutricionista | RF-41, RF-84 |
 | `/api/nutritionist/patients/:id/foods/:foodId` | PUT / DELETE | Nutricionista | RF-41, RF-84 |
 | `/api/nutritionist/patients/:id/meals` | GET | Nutricionista | RF-85 |
+| `/api/nutritionist/patients/:id/goals` | GET / PUT | Nutricionista | RF-89, RF-90, RF-91, RF-93 |
 | `/api/nutritionist/foods/search` | GET | Nutricionista | RF-42 |
 | `/api/nutritionist/patients/:id/ai-history` | GET | Nutricionista | RF-43 |
 | `/api/nutritionist/patients/:id/consultations` | GET / POST | Nutricionista | RF-44, RF-50 |
@@ -472,8 +486,10 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `NutritionistPatientFood` | RF-38, RF-41, RF-42 |
 | `Consultation` | RF-44 a RF-51 |
 | `AiHistoryFeedback` | RF-52 a RF-57 |
-| `FoodMealType` | RF-59, RF-84 |
+| `FoodMealType` | RF-59, RF-84, RF-91 |
 | `UserWeightHistory` | RF-87, RF-88 |
+| `PatientNutritionGoal` | RF-90, RF-92 |
+| `PatientMealCalorieGoal` | RF-89, RF-91, RF-92, RF-93 |
 
 ### 7.3 Requisitos de IA × artefatos de *prompt*
 

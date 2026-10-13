@@ -12,6 +12,8 @@ export type NutrientType = 'protein' | 'carbs' | 'fats';
 export class NutrientItemComponent {
   type = input.required<NutrientType>();
   value = input.required<number>();
+  /** Meta diária em gramas definida pelo nutricionista; `null` esconde a meta. */
+  goal = input<number | null>(null);
 
   readonly label = computed(() => {
     switch (this.type()) {
