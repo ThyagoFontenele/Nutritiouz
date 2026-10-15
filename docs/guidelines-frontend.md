@@ -41,10 +41,11 @@ frontend/src/app/
 ├── nutritionist/              # Rotas e serviços do nutricionista
 │   ├── patient-list/
 │   ├── patient-detail/        # Ficha do paciente (abas Perfil, Refeições, Histórico de IA)
-│   │   ├── patient-meals-tab/             # Aba Refeições: macros diários + 4 cartões de refeição
+│   │   ├── patient-meals-tab/             # Aba Refeições: 4 cartões de refeição, card Alimentos + macros diários
 │   │   ├── calorie-goal-dialog/           # Limite de calorias do dia ou de uma refeição
 │   │   ├── meal-note-dialog/              # Anotação de como montar uma refeição
 │   │   └── nutritionist-food-form/        # Prescrever/editar alimento
+│   ├── patient-foods/         # Alimentos do paciente: lista com tags e filtro por refeição
 │   └── nutritionist.service.ts
 └── shared/                    # Componentes e serviços compartilhados
     ├── user-meal.store.ts     # Store de signals para refeições
@@ -54,7 +55,7 @@ frontend/src/app/
     ├── portion-scaler.ts      # Recalcula macros ao mudar o peso
     ├── nutrition-goals.ts     # NutritionGoals (limites do nutricionista) + helpers por refeição
     ├── meal-note.ts           # MealNote (anotação de como montar a refeição) + helpers
-    ├── meal-card/             # Cartão de refeição (diário do paciente e aba Refeições)
+    ├── meal-card/             # Cartão de refeição (diário do paciente; aba Refeições com expandable=false)
     ├── nutrient-item/         # Macro do dia; mostra "Xg / Yg" quando há valor do nutricionista
     ├── nutritiouz-toolbar/
     ├── confirmation-dialog/
@@ -114,12 +115,12 @@ Localizado em `app/shared/user-meal.store.ts`. Store **signal-based** com:
 
 ### 4.3 Limites de calorias e macros do nutricionista (`NutritionGoals`)
 Modelo em `app/shared/nutrition-goals.ts`: `dailyCalories` (limite de calorias do dia — somente leitura, calculado pelo backend como a soma dos limites das quatro refeições; `null` se alguma não tem limite), `protein`, `carbs`, `fats` (valores diários de macronutrientes; `null` = não definido) e `meals` (limite de calorias por refeição; refeição ausente = sem limite). Na UI o termo é sempre "limite de calorias", nunca "meta" — "meta" fica para o objetivo e a estimativa do próprio paciente. Não há store:
-- **Nutricionista:** `PatientDetailComponent` carrega paciente e limites juntos (`forkJoin`) e guarda os limites num signal `goals` passado à aba Refeições (`patient-meals-tab`), o único lugar onde eles são editados: os macros e o limite de cada refeição. O limite do dia não é editável: o cabeçalho mostra "Limite de calorias: X kcal por dia" quando `dailyCalories` não é nulo, senão o aviso "Defina o limite das 4 refeições para definir o limite diário - X kcal." (com a soma das refeições já definidas; sem nenhuma, sem o " - X kcal"). Cada salvamento envia o objeto **inteiro** (`PUT` substitui tudo) e usa o `dailyCalories` da resposta — use `withMealCalorieGoal` para trocar só uma refeição; o `dailyCalories` enviado é ignorado pelo backend.
+- **Nutricionista:** `PatientDetailComponent` carrega paciente e limites juntos (`forkJoin`) e guarda os limites num signal `goals` passado à aba Refeições (`patient-meals-tab`), o único lugar onde eles são editados: os macros e o limite de cada refeição. O limite do dia não é editável: o cabeçalho mostra "Limite de calorias: X kcal por dia" quando `dailyCalories` não é nulo, senão o aviso "Defina o limite das 4 refeições para definir o limite diário - X kcal." (com a soma das refeições já definidas; sem nenhuma, sem o " - X kcal"). Cada salvamento envia o objeto **inteiro** (`PUT` substitui tudo) e usa o `dailyCalories` da resposta — use `withMealCalorieGoal` para trocar só uma refeição; o `dailyCalories` enviado é ignorado pelo backend. A aba é só configuração: os cards (`app-meal-card` com `[expandable]="false"`, painel desabilitado sem seta) mostram o limite e os botões de limite e anotação, sem corpo. Os alimentos prescritos ficam em `nutritionist/patient-foods/` (`/nutritionist/patients/:id/foods`), aberta pelo card **Alimentos**, entre as refeições e os macros (que vêm por último, opcionais): a lista inteira com as tags (`showMealTypes`) e o filtro por chips; com um chip só marcado, **Adicionar** já abre o form com aquela refeição. A ficha guarda a aba aberta em `?tab=` (`profile`, `meals`, `ai-history`), e o voltar da tela de alimentos passa `[backQueryParams]="{ tab: 'meals' }"` ao `nutritiouz-toolbar`.
 - **Paciente:** `UserGoalsService.getMyGoals()`. O limite de calorias do dia, quando existe (as quatro refeições com limite), substitui `caloriesBurned` como teto do anel de calorias (`user-day`, `user-dashboard` — indicador "Limite X kcal" e linha "Limite" — e o `patient-meal-history` do nutricionista). Valor não definido **não aparece**: nada de "0g" ou placeholder.
 
 ### 4.4 Anotações das refeições (`MealNote`)
 Modelo em `app/shared/meal-note.ts`: `{ mealType, notes }`, texto livre de até `MEAL_NOTE_MAX_LENGTH` (2000) caracteres sobre como o paciente deve montar a refeição; refeição ausente = sem anotação. Independe dos limites e tem endpoints próprios, então também não há store:
-- **Nutricionista:** a aba Refeições carrega a lista (`listPatientMealNotes`) junto com os alimentos. O botão `sticky_note_2` no header de cada card abre a `meal-note-dialog`, que fecha com `{ notes }` (vazio = remover) e salva **só aquela refeição** (`savePatientMealNote`, `PUT` por refeição) — use `withMealNote` para atualizar a lista local. Com anotação o ícone fica preenchido e na cor primária.
+- **Nutricionista:** a aba Refeições carrega a lista (`listPatientMealNotes`) ao abrir. O botão `sticky_note_2` no header de cada card abre a `meal-note-dialog`, que fecha com `{ notes }` (vazio = remover) e salva **só aquela refeição** (`savePatientMealNote`, `PUT` por refeição) — use `withMealNote` para atualizar a lista local. Com anotação o ícone fica preenchido e na cor primária.
 - **Paciente:** `UserGoalsService.getMyMealNotes()` no `user-day`. Só a refeição com anotação ganha o ícone `sticky_note_2` no header do card, em qualquer dia (fica fora do `@if` da janela de edição), e uma refeição sem registro mas com anotação ganha um card vazio, como acontece com o limite. O clique abre a `meal-note-view-dialog`, só leitura. O texto é sempre interpolado (`{{ }}` com `white-space: pre-line`), nunca `innerHTML`.
 
 ### 4.5 Quando criar um novo store

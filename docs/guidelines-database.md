@@ -261,13 +261,12 @@ o alimento se encaixa. O nutricionista as define ao prescrever; ordenam o regist
 em lote do paciente (alimentos com a tag da refeição-alvo vêm primeiro), mas não o
 restringem. A tag **não** é exibida ao paciente.
 
-Do lado do nutricionista, as tags decidem em qual cartão da aba **Refeições** da
-ficha do paciente o alimento prescrito aparece: um alimento com várias tags aparece
-em vários cartões. Todo alimento prescrito precisa de ao menos uma tag: a API recusa
-criar ou editar sem nenhuma (`validatePrescribedMealTypes`). Só alimentos prescritos
-antes dessa regra podem estar sem tag; esses caem no bloco "Sem refeição". Tirar o
-alimento de um cartão remove só aquela tag; se era a última, a prescrição inteira é
-apagada. Alimentos registrados pelo paciente seguem sem tag.
+Do lado do nutricionista, as tags aparecem em cada alimento da tela **Alimentos do
+paciente** e filtram a lista pelos chips de refeição: um alimento com várias tags
+aparece em todos os filtros delas. Todo alimento prescrito precisa de ao menos uma
+tag: a API recusa criar ou editar sem nenhuma (`validatePrescribedMealTypes`). Só
+alimentos prescritos antes dessa regra podem estar sem tag; esses só aparecem com a
+lista sem filtro. Alimentos registrados pelo paciente seguem sem tag.
 
 | Coluna | Tipo | Notas |
 |---|---|---|

@@ -30,7 +30,7 @@
       </button>
     </div>
 
-    <mat-tab-group>
+    <mat-tab-group [selectedIndex]="selectedTab()" (selectedIndexChange)="onTabChange($event)">
       <mat-tab label="Perfil">
         <app-personal-data-card [user]="p"></app-personal-data-card>
       </mat-tab>

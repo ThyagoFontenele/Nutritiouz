@@ -143,12 +143,15 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 ### Fluxo do nutricionista (login: `nutri@demo.com`)
 7. **Lista de pacientes** → abrir **João**.
 8. **Card de resumo de consulta** (resumo gerado por IA da última consulta).
-9. Aba **Refeições** — o plano alimentar nos mesmos cartões do diário do paciente: valores
-   diários de macros no topo e os quatro cartões com os alimentos prescritos de cada refeição
-   (pelas tags) e o limite de calorias de cada uma (o almoço mostra "750 kcal por dia").
-   Os alimentos não somam calorias: são opções para o paciente. Mostrar o alvo do cartão
-   (abre "Limite de calorias do Almoço", com **Remover limite**), o **+** (prescrever já
-   marcado para aquela refeição) e remover um alimento de um cartão só. Ao lado de
+9. Aba **Refeições** — a configuração geral do plano: no topo, os quatro cartões de refeição,
+   os mesmos do diário mas sem expandir, com o limite de calorias de cada uma (o almoço mostra
+   "750 kcal por dia"); depois o cartão **Alimentos do paciente** e, por fim, os valores
+   diários de macros, opcionais.
+   Abrir **Alimentos**: a lista dos alimentos prescritos com as tags de refeição e os chips
+   que filtram por refeição. São opções para o paciente, não uma refeição montada. Marcar só
+   **Almoço** e mostrar que **Adicionar** já vem com o almoço marcado; voltar pela seta e
+   mostrar que cai de novo na aba Refeições. Mostrar o alvo do cartão
+   (abre "Limite de calorias do Almoço", com **Remover limite**). Ao lado de
    **Refeições** aparece "Limite de calorias: 2000 kcal por dia" — não é digitado: é a soma
    dos limites das quatro refeições. Alterar o limite de uma refeição e mostrar que o limite
    do dia e o anel do João acompanham; remover o limite de uma refeição e mostrar o aviso

@@ -5,10 +5,30 @@
   padding-top: 24px;
 }
 
+// O `mat-card` global limita a largura em --width-md; aqui os cards acompanham
+// a largura da aba, como os cards das refeições.
+.macro-card,
+.foods-card {
+  width: 100%;
+}
+
 .macro-card {
   mat-card-header {
     padding-bottom: 12px;
   }
+}
+
+.optional-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  vertical-align: middle;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .macro-form {
@@ -26,6 +46,37 @@
   border-radius: 0.75rem;
 }
 
+.foods-card-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.foods-card-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.foods-card-icon {
+  flex-shrink: 0;
+  color: var(--mat-sys-primary);
+}
+
+.foods-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 600px) {
+  .foods-card-content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .meals-header {
   display: flex;
   flex-direction: column;
@@ -41,12 +92,6 @@
 .daily-goal,
 .daily-goal-hint {
   color: var(--mat-sys-on-surface-variant);
-}
-
-.untagged {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .hint {
@@ -69,21 +114,4 @@
     'wght' 400,
     'GRAD' 0,
     'opsz' 24;
-}
-
-.empty-meal {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.foods-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.loading-spinner {
-  display: flex;
-  justify-content: center;
-  margin-top: 32px;
 }

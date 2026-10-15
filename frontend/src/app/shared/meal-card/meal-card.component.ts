@@ -15,7 +15,8 @@ export const MEAL_LIMIT_TOLERANCE = 50;
  * do nutricionista, onde os alimentos são opções e não somam) mostra só o
  * limite, ou nada sem limite. Os
  * botões do header entram pelo slot `[mealCardActions]` e o corpo pelo
- * conteúdo padrão.
+ * conteúdo padrão. Com `expandable` em `false` (aba do nutricionista, que só
+ * configura a refeição) o card não abre e fica só o header.
  *
  * Funciona dentro de um `<mat-accordion>` do componente pai: o painel acha o
  * accordion pelo injector do elemento hospedeiro.
@@ -32,6 +33,7 @@ export class MealCardComponent {
   /** Kcal registradas; `null` esconde o total e deixa só o limite. */
   calories = input<number | null>(null);
   targetCalories = input<number | null>(null);
+  expandable = input(true);
 
   private readonly panel = viewChild.required(MatExpansionPanel);
 
