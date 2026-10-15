@@ -18,7 +18,7 @@
 | Ator | Descrição | Casos de uso |
 |---|---|---|
 | **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" ao ficar vinculada a um nutricionista — por aceitar o convite dele (CDU-13) ou por ter a conta cadastrada por ele (CDU-25) —, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23, CDU-24, CDU-26 a CDU-28, CDU-33 |
-| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos e as substituições entre eles, define limites de calorias e valores de macronutrientes, anota como montar cada refeição, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-07, CDU-14 a CDU-22, CDU-25, CDU-29 a CDU-32 |
+| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos e as substituições entre eles, define limites de calorias e valores de macronutrientes, anota como montar cada refeição, registra consultas, avalia as recomendações que a IA deu a eles e conversa com eles pelo chat. | CDU-02, CDU-03, CDU-07, CDU-14 a CDU-22, CDU-25, CDU-29 a CDU-32, CDU-34 |
 | **Visitante** | Pessoa não autenticada. Especialização abstrata: existe apenas até concluir o cadastro ou a autenticação. | CDU-01, CDU-02, CDU-03 |
 
 ### 1.2 Ator secundário (sistema externo)
@@ -36,6 +36,7 @@
 | Assistência por IA | ● | — | ● |
 | Acompanhamento | ● | — | — |
 | Vínculo | ● (responde) | ● (convida) | — |
+| Chat | ● | ● | — |
 | Gestão de Pacientes | — | ● | — |
 | Consultas | — | ● | ● (resumo) |
 
@@ -67,7 +68,7 @@
 | CDU-20 | Finalizar consulta e gerar resumo | Nutricionista | RF-46 a RF-49 |
 | CDU-21 | Consultar histórico de consultas | Nutricionista | RF-50, RF-51 |
 | CDU-22 | Avaliar e comentar as interações de IA do paciente | Nutricionista | RF-52, RF-53, RF-54 |
-| CDU-23 | Ler o feedback do nutricionista | Usuário / Paciente | RF-55, RF-56, RF-57 |
+| CDU-23 | Conversar com o nutricionista | Usuário / Paciente | RF-55, RF-56, RF-57, RF-98, RF-99, RF-101, RF-102 |
 | CDU-24 | Registrar vários alimentos já cadastrados de uma vez | Usuário | RF-58, RF-59 |
 | CDU-25 | Cadastrar paciente já vinculado | Nutricionista | RF-60, RF-61 |
 | CDU-26 | Registrar refeição por foto | Usuário | RF-78 |
@@ -78,18 +79,20 @@
 | CDU-31 | Anotar como o paciente deve montar cada refeição | Nutricionista | RF-94 |
 | CDU-32 | Definir substituições entre os alimentos do paciente | Nutricionista | RF-96 |
 | CDU-33 | Substituir um alimento da refeição | Usuário / Paciente | RF-97 |
+| CDU-34 | Conversar com o paciente | Nutricionista | RF-98 a RF-102 |
 
 **Relacionamentos entre casos de uso**
 
 - CDU-05 `«extend»` CDU-07 — a estimativa de macros é acionável opcionalmente durante o registro.
 - CDU-09, CDU-10 e CDU-11 `«extend»` CDU-05 — o resultado aceito abre o registro pré-preenchido.
-- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20, CDU-21, CDU-22, CDU-30, CDU-31 e CDU-32.
+- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20, CDU-21, CDU-22, CDU-30, CDU-31, CDU-32 e CDU-34.
 - CDU-16 é pré-condição de CDU-32: só alimentos prescritos ao paciente são ligados como substituição. CDU-32 é pré-condição de CDU-33, que `«extend»` CDU-06 — a troca sai do cartão do alimento no diário.
 - CDU-20 `«include»` a geração de resumo pela IA, com fluxo alternativo de degradação.
 - CDU-13 é pré-condição de CDU-15, CDU-16, CDU-17 e CDU-18 do lado do nutricionista. CDU-25 é a outra origem possível do mesmo vínculo, para quem ainda não tem conta.
 - CDU-25 é alternativa a CDU-14 seguido de CDU-13: reaproveita a tela de CDU-01 e dispensa convite e aceite.
 - CDU-22 `«extend»` CDU-17 — o histórico de IA, antes somente leitura, passa a aceitar avaliação e comentário.
-- CDU-22 é pré-condição de CDU-23: sem feedback registrado, a tela do paciente fica vazia.
+- CDU-23 e CDU-34 são os dois lados da mesma conversa: o que um envia, edita ou exclui aparece ao vivo no outro.
+- CDU-22 alimenta CDU-23 e CDU-34: cada feedback registrado aparece como item da conversa, nos dois lados.
 - CDU-26 e CDU-27 `«include»` CDU-28 — a IA só propõe; nada é gravado sem a revisão do usuário.
 - CDU-26 e CDU-27 **não** alimentam CDU-17 nem CDU-22: essas interações não são gravadas no histórico de IA, então o nutricionista não as audita nem avalia.
 
@@ -1033,30 +1036,72 @@
 
 ---
 
-### CDU-23 — Ler o feedback do nutricionista
+### CDU-23 — Conversar com o nutricionista
 
 | Campo | Conteúdo |
 |---|---|
 | **Ator primário** | Usuário / Paciente |
-| **Objetivo** | Saber o que o nutricionista achou de cada resposta que a IA lhe deu. |
+| **Objetivo** | Trocar mensagens com o nutricionista e saber o que ele achou de cada resposta que a IA lhe deu. |
 | **Pré-condições** | Nutricionista vinculado. |
-| **Pós-condições** | Todo o feedback pendente fica marcado como lido. |
-| **Requisitos** | RF-55, RF-56, RF-57 · RN-25, RNF-46, RNF-48 |
+| **Pós-condições** | As mensagens do nutricionista e o feedback pendentes ficam marcados como lidos; as mensagens enviadas, editadas ou excluídas pelo paciente aparecem assim para o nutricionista. |
+| **Requisitos** | RF-55, RF-56, RF-57, RF-98, RF-99, RF-101, RF-102 · RN-25, RN-49, RN-50, RN-51, RNF-46, RNF-48, RNF-77 |
+
+> Antes do chat, este caso era "Ler o feedback do nutricionista", numa tela somente
+> leitura (`/feedback-nutricionista`). A tela virou o chat; o feedback continua nele, como item
+> da conversa.
 
 **Fluxo principal**
 
-1. Havendo feedback não lido, a barra superior da tela principal exibe um indicador abaixo do ícone do nutricionista.
-2. O paciente aciona o ícone e o sistema lista, em ordem cronológica crescente, apenas as interações que receberam feedback.
-3. Cada item apresenta a solicitação feita à IA, a resposta gerada e, abaixo, a avaliação, o comentário quando houver e a data.
-4. A abertura da tela marca todo o pendente como lido em uma única operação, e o indicador desaparece.
-5. Os itens que eram novidade permanecem destacados durante a visita, para que o paciente perceba o que chegou.
+1. Havendo mensagem do nutricionista ou feedback não lido, o ícone de chat da barra superior da tela principal exibe um ponto vermelho.
+2. O paciente aciona o ícone e o sistema abre o chat (`/chat-nutricionista`), com o nome do nutricionista no topo e a conversa em ordem cronológica crescente: as mensagens dos dois e, como itens próprios, as interações com a IA que receberam feedback (solicitação, resposta, avaliação e comentário), posicionadas pela data da última edição do feedback.
+3. A conversa é separada por dia ("Hoje", "Ontem" ou a data); um separador "Novas" marca o primeiro item não lido, e a tela abre rolada até ele.
+4. A abertura marca todo o pendente — mensagens e feedback — como lido em uma única operação, e o ponto desaparece. O nutricionista não é avisado da leitura.
+5. O paciente escreve no campo da parte de baixo e envia pelo botão (ou Enter, em teclado físico). O sistema descarta os espaços das pontas, grava a mensagem e só então a mostra na conversa.
+6. Enquanto a tela está aberta, o que o nutricionista envia, edita ou exclui — e o feedback que ele grava ou remove — aparece sem recarregar a página.
 
 **Fluxos alternativos**
 
-- **A1 — Nenhum feedback:** estado vazio explicativo, sem lista e sem carregamento indefinido.
-- **A2 — Sem nutricionista vinculado:** o ícone não é exibido e a listagem responde vazia.
+- **A1 — Conversa vazia:** estado vazio explicativo, sem lista e sem carregamento indefinido.
+- **A2 — Sem nutricionista vinculado:** o ícone não é exibido; a conversa responde vazia e o envio é recusado com `404`.
 - **A3 — Falha na marcação de leitura:** a leitura não é registrada e o indicador reaparece na próxima carga, sem aviso ao paciente.
-- **A4 — Feedback removido pelo nutricionista:** o item deixa a lista, inclusive se já havia sido lido.
+- **A4 — Feedback removido pelo nutricionista:** o item deixa a conversa, inclusive se já havia sido lido.
+- **A5 — Editar a própria mensagem:** pelo menu da mensagem, **Editar** carrega o texto no campo; ao salvar, a mensagem passa a exibir "editada" para os dois lados. Editar não volta a mensagem a não lida.
+- **A6 — Excluir a própria mensagem:** pelo menu da mensagem, **Excluir** pede confirmação; confirmada, a mensagem some da conversa para os dois lados, de forma definitiva.
+- **A7 — Mensagem de outro autor ou de outra conversa (enviada direto à API):** retorno `404`; nada muda.
+- **A8 — Mensagem vazia ou acima de 2 000 caracteres:** o botão de enviar fica desabilitado e o campo não aceita mais texto; enviada direto à API, `400`.
+- **A9 — Conexão em tempo real caída:** o navegador reconecta sozinho; quando desiste (401/404), o cliente tenta de novo após 2, 5, 10 e 30 s. Cada reconexão recarrega a conversa, recuperando o que chegou nesse meio-tempo.
+- **A10 — Vínculo desfeito com o chat aberto:** a conversa recarrega e fica indisponível. As mensagens ficam guardadas, mas inacessíveis aos dois lados; se o mesmo par voltar a se vincular, a conversa reaparece (RN-25).
+- **A11 — Falha ao enviar, editar ou excluir:** notificação de erro; a conversa mostra apenas o que o servidor confirmou.
+
+---
+
+### CDU-34 — Conversar com o paciente
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Trocar mensagens com um paciente vinculado, com o feedback que deu sobre a IA no contexto da conversa. |
+| **Pré-condições** | Paciente vinculado a este nutricionista. |
+| **Pós-condições** | As mensagens do paciente ficam marcadas como lidas; as mensagens enviadas, editadas ou excluídas pelo nutricionista aparecem assim para o paciente. |
+| **Requisitos** | RF-98 a RF-102 · RN-14, RN-49, RN-50, RN-51, RNF-48, RNF-77 |
+
+**Fluxo principal**
+
+1. Na ficha do paciente (CDU-15), ao lado do nome, o botão de chat mostra a quantidade de mensagens do paciente ainda não lidas.
+2. O nutricionista aciona o botão e o sistema abre o chat com aquele paciente numa tela própria (`/nutritionist/patients/:id/chat`), com o nome do paciente no topo.
+3. A conversa é a mesma que o paciente vê (CDU-23): mensagens dos dois e o feedback que o nutricionista deu na aba Histórico de IA (CDU-22), cada um como item da conversa, em ordem cronológica, com separadores de dia e "Novas".
+4. A abertura marca as mensagens do paciente como lidas. O paciente não é avisado da leitura.
+5. O nutricionista escreve e envia; edita ou exclui as próprias mensagens como no CDU-23 (A5, A6).
+6. Enquanto a tela está aberta, o que o paciente envia, edita ou exclui aparece sem recarregar a página.
+
+**Fluxos alternativos**
+
+- **A1 — Conversa vazia:** estado vazio que lembra que o feedback do Histórico de IA também aparece ali.
+- **A2 — Paciente de outro nutricionista ou inexistente:** retorno `404`, indistinguível de paciente inexistente.
+- **A3 — Avaliar uma resposta da IA:** não é feito no chat. O nutricionista usa a aba Histórico de IA (CDU-22), e o feedback gravado entra na conversa dos dois lados.
+- **A4 — Mensagem do paciente (enviada direto à API para edição ou exclusão):** retorno `404`; nada muda.
+- **A5 — Mensagem vazia ou acima de 2 000 caracteres:** como no CDU-23 (A8).
+- **A6 — Conexão em tempo real caída:** como no CDU-23 (A9).
 
 ---
 
@@ -1110,6 +1155,8 @@
 | RF-95 | CDU-06, CDU-31 |
 | RF-96 | CDU-32 |
 | RF-97 | CDU-33 |
+| RF-98, RF-99, RF-101, RF-102 | CDU-23, CDU-34 |
+| RF-100 | CDU-34 |
 
 ---
 
@@ -1151,10 +1198,10 @@ artigo e para a construção de uma suíte de testes.
 | T-29 | Reenvio repetido do mesmo feedback | CDU-22 | Sempre um registro por nutricionista e interação |
 | T-30 | Edição de feedback já lido pelo paciente | CDU-22 | Registro volta a não lido e o indicador reaparece |
 | T-31 | Falha de rede ao salvar feedback | CDU-22 | Erro informado, nova tentativa oferecida e estado anterior preservado |
-| T-32 | Abertura da tela com três feedbacks não lidos | CDU-23 | Todos marcados como lidos numa só operação; indicador desaparece |
-| T-33 | Paciente sem nenhum feedback | CDU-23 | Estado vazio explicativo |
+| T-32 | Abertura do chat com três feedbacks e uma mensagem do nutricionista não lidos | CDU-23 | Todos marcados como lidos numa só operação; indicador desaparece |
+| T-33 | Paciente sem nenhum feedback nem mensagem | CDU-23 | Estado vazio explicativo |
 | T-34 | Paciente sem nutricionista vinculado | CDU-23 | Ícone ausente na barra superior |
-| T-35 | Desvínculo com feedback existente | CDU-13, CDU-23 | Feedback do par removido junto com as prescrições |
+| T-35 | Desvínculo com feedback existente | CDU-13, CDU-23 | Feedback do par removido junto com as prescrições (as mensagens do chat ficam; ver T-84) |
 | T-36 | Confirmação repetida do mesmo lote, sem alterar quantidades | CDU-24 | Nenhum erro e nenhuma linha duplicada em `MealFood` |
 | T-37 | Lote com um identificador de alimento de outro usuário | CDU-24 | `404`; nada gravado e refeição não criada |
 | T-38 | Alimento prescrito, desprescrito e ainda presente em refeição | CDU-24 | Continua listado no catálogo, sem a marca de nutricionista |
@@ -1197,6 +1244,14 @@ artigo e para a construção de uma suíte de testes.
 | T-75 | Paciente com 2 porções de carne no almoço troca pelo peixe | CDU-33 | "Alimento substituído"; o almoço tem 2 porções de peixe no lugar da carne e os totais do dia mudam |
 | T-76 | Troca da carne pelo peixe com 1 porção de peixe já no almoço | CDU-33 | O peixe fica numa linha só, com 3 porções; a carne sai |
 | T-77 | Nutricionista remove a prescrição do peixe, ou desfaz o vínculo | CDU-32, CDU-33 | As substituições do peixe, ou todas as do paciente, somem; `GET /api/user/food-substitutes` não as devolve |
+| T-78 | Paciente envia uma mensagem com o chat do nutricionista aberto em outro navegador | CDU-23, CDU-34 | A mensagem aparece no chat do nutricionista sem recarregar a página |
+| T-79 | Nutricionista abre a ficha do paciente com duas mensagens dele não lidas e então o chat | CDU-34 | O botão de chat mostra 2; aberto o chat, as mensagens ficam lidas e o paciente não recebe aviso de leitura |
+| T-80 | Mensagem com só espaços, ou com 2 001 caracteres, enviada direto à API | CDU-23, CDU-34 | `400`; nada gravado |
+| T-81 | Paciente edita a própria mensagem | CDU-23 | Texto trocado e marca "editada" nos dois lados; o badge do nutricionista não volta a contar a mensagem já lida |
+| T-82 | `PUT` ou `DELETE` de mensagem do outro lado, ou de outra conversa, direto à API | CDU-23, CDU-34 | `404`; mensagem intacta |
+| T-83 | Nutricionista grava feedback numa interação na aba Histórico de IA com o chat do paciente aberto | CDU-22, CDU-23 | O item do feedback entra na conversa do paciente sem recarregar; editado depois, vai para o fim da conversa |
+| T-84 | Desvínculo com mensagens no chat e novo vínculo do mesmo par | CDU-23, CDU-34 | Após o desvínculo o chat fica indisponível aos dois (`404` no nutricionista, conversa vazia no paciente); com o novo vínculo, as mensagens antigas reaparecem e o feedback não |
+| T-85 | Nutricionista abre o chat de paciente de outro profissional | CDU-34 | `404`, indistinguível de paciente inexistente |
 
 ---
 

@@ -203,7 +203,7 @@ flowchart TB
   API -. "lê na inicialização" .-> SSM
   API -. "logs" .-> CW
   API -- "recuperação de senha, convite" --> SES
-  API -- "push (convite, feedback)" --> FCM
+  API -- "push (convite, chat)" --> FCM
   FCM -.-> APP
   API -- "chat completions, JSON schema" --> LLM
   LOJAS -. "distribuição" .-> APP
@@ -268,7 +268,7 @@ para recursos do dispositivo.
 | `@capacitor/keyboard` | Redimensionar a *view* quando o teclado cobre um `mat-dialog` com campo de entrada | 2 |
 | `@capacitor/network` | Detectar ausência de rede; exibir banner; desabilitar ações de IA | 2 |
 | Armazenamento seguro (Keychain / Android Keystore, ex.: `capacitor-secure-storage-plugin`) | Guardar o *refresh token* | 2 |
-| `@capacitor/push-notifications` | Receber push de convite e de feedback do nutricionista | 4 |
+| `@capacitor/push-notifications` | Receber push de convite e de mensagem ou feedback do nutricionista no chat | 4 |
 | `@capacitor/local-notifications` | Lembretes de registro de refeição, agendados no dispositivo, sem servidor | 4 |
 | `@capacitor/camera` | **Só se necessário**: substituto do `<input capture>` caso a validação em dispositivo mostre falha na abertura da câmera pela WebView | 2 |
 
@@ -509,6 +509,7 @@ Além das tabelas novas, `UserAiHistory` e `Consultation` ganham as colunas `mod
 | Fuso horário | Cliente envia data local (`?day=` já existe) e cabeçalho `X-Timezone` (IANA); servidor remove o −3 h fixo | Corrige RN-19; o app torna o problema visível |
 | CORS | `FRONTEND_ORIGINS` (lista) incluindo `capacitor://localhost` e `https://localhost`; requisições Bearer sem `AllowCredentials` | Resolve D-02 |
 | Timeouts de IA | Limitar o tempo total de retry a ~20 s em rotas interativas (hoje 15 s × 3 tentativas pode passar de 45 s) | Redes móveis tornam a espera perceptível |
+| Tempo real do chat | Manter o SSE já implementado (`GET .../chat/stream`, hub em memória por par). No app com Bearer, o `EventSource` nativo não envia cabeçalho `Authorization`: usar SSE sobre `fetch` (ex.: `@microsoft/fetch-event-source`) em vez de token na URL. Caddy, CloudFront e App Runner na frente precisam repassar o stream sem *buffer*, sem tempo limite de escrita e com tempo ocioso acima do *ping* de 25 s (validar o limite de duração de requisição do App Runner) | O cookie do Web já funciona; token em query string vaza em logs |
 
 ---
 
@@ -596,14 +597,21 @@ sequenceDiagram
 
 | Canal | Tecnologia | Eventos | Observações |
 |---|---|---|---|
-| Push | **Firebase Cloud Messaging** (HTTP v1, conta de serviço) | Convite recebido; feedback do nutricionista sobre uma interação de IA | Cobre Android e iOS (via APNs). Amazon SNS Mobile Push foi descartado por ser camada adicional sem benefício. Tabela `DeviceToken`; tokens `UNREGISTERED` são removidos |
+| Push | **Firebase Cloud Messaging** (HTTP v1, conta de serviço) | Convite recebido; mensagem nova no chat ou feedback do nutricionista sobre uma interação de IA | Cobre Android e iOS (via APNs). Amazon SNS Mobile Push foi descartado por ser camada adicional sem benefício. Tabela `DeviceToken`; tokens `UNREGISTERED` são removidos |
 | Lembretes | `@capacitor/local-notifications` | Lembrete de registro de refeição por horário | Agendado no dispositivo; funciona offline; sem servidor |
 | E-mail | **Amazon SES** | Recuperação de senha; convite para quem ainda não tem conta (evolução de RF-35) | Domínio verificado; saída da *sandbox* do SES exige solicitação |
 
-Fluxo do feedback: o nutricionista grava o feedback (RF-52) → o handler consulta os
-`DeviceToken` do paciente → envia via FCM → o app, ao abrir pela notificação, navega para a
-tela de feedback (RF-56), que marca tudo como lido (RF-57). O *badge* atual por *polling*
-(RF-55) permanece como fallback.
+Fluxo do push: o nutricionista envia uma mensagem no chat (RF-98) ou grava o feedback (RF-52)
+→ o handler consulta os `DeviceToken` do paciente → envia via FCM → o app, ao abrir pela
+notificação, navega para o chat (RF-56), que marca tudo como lido (RF-57). Hoje, sem push, o
+chat aberto se atualiza em tempo real por SSE (RF-102), e o *badge* da tela principal (RF-55)
+é recalculado a cada carga dela; esse cálculo permanece como fallback. O envio do push pode
+sair do mesmo ponto em que o handler publica no hub do chat.
+
+O hub do chat (`api/chat/hub.go`) é um pub/sub **em memória**, por par: basta enquanto a API
+roda em uma instância. Com mais de uma réplica, uma mensagem gravada numa instância não avisa
+quem está conectado à outra; o hub passa a ser **Redis pub/sub** (ElastiCache), sem mudar
+quem publica nem quem assina — mesmo critério do *rate limit* em memória (seção 14).
 
 Custos ocultos: **Apple Developer Program** (US$ 99/ano) e chave APNs para push em iOS;
 projeto Firebase gratuito para Android. *Deep links* do convite (Universal Links / App Links)
@@ -770,7 +778,7 @@ Todos são **propostos**, não implementados.
 | **RF-64** | O logout deve revogar o *refresh token* do dispositivo; o usuário deve poder encerrar todas as sessões, revogando a família. | E | Tabela `RefreshToken` (6.5) |
 | **RF-65** | O sistema deve permitir recuperação de senha por e-mail, com token de uso único e validade de 1 hora. | E | SES (9); exigência de loja (6.4) |
 | **RF-66** | O app deve registrar e atualizar o token de push do dispositivo e removê-lo no logout. | I | FCM, `DeviceToken` (9) |
-| **RF-67** | O sistema deve enviar notificação push ao paciente ao receber convite e ao receber feedback do nutricionista. | I | FCM (9) |
+| **RF-67** | O sistema deve enviar notificação push ao paciente ao receber convite e ao receber mensagem ou feedback do nutricionista no chat. | I | FCM (9) |
 | **RF-68** | O app deve permitir configurar lembretes locais de registro de refeição por horário. | D | Local notifications (9) |
 | **RF-69** | O app deve detectar ausência de rede, sinalizá-la ao usuário, desabilitar ações dependentes de IA e manter a leitura do último dia carregado. | I | Plugin Network (5.2) |
 | **RF-70** | A API deve expor a versão mínima suportada do app; o app deve exigir atualização quando estiver abaixo dela. | E | `/v1/meta` (7) |
@@ -1011,6 +1019,7 @@ nas fases 3 e 4.
 | **App Runner** | ECS Fargate + ALB | ALB e NAT dobram o custo sem necessidade; Fargate só com exigência de rede privada | Menos controle de rede |
 | **EC2 + Caddy na fase 1** | App Runner desde o início | A infraestrutura atual funciona; TLS é o único bloqueio e o Caddy o resolve em horas | Migração em duas etapas |
 | **Rate limit em memória** | Redis / ElastiCache | Uma instância; cache distribuído só faz sentido com mais de uma réplica | Limite por instância |
+| **Hub do chat em memória + SSE** | Redis pub/sub; WebSocket; *polling* | Uma instância; o servidor só precisa avisar que a conversa mudou (o cliente recarrega), o que SSE resolve sobre HTTP comum, com reconexão nativa no navegador; *polling* atrasaria a conversa ou multiplicaria requisições | Com mais de uma réplica, o hub vira Redis pub/sub |
 | **Vitest** | Karma | Karma está deprecado; Vitest é o executor padrão do Angular 21 | Migração dos specs existentes |
 | **Lembretes locais** | Push agendado no servidor (EventBridge) | Lembrete não precisa de servidor e funciona offline | Sem lembretes "inteligentes" a partir de dados do servidor |
 | **Migrations com goose** | golang-migrate / AutoMigrate | goose aceita os SQL existentes com `embed.FS` e adiciona tabela de versão; AutoMigrate esconde o DDL que hoje é canônico em `tables.sql` | Passo explícito de migração no deploy |
@@ -1047,7 +1056,7 @@ flowchart LR
 | **1 — API pronta para mobile** | Alias `/api/v1` e `/meta`; Bearer + refresh rotativo, `/auth/refresh`, logout com revogação; CORS multi-origem; recuperação de senha (SES); rate limit em login e `/ai/*`; `LLMProvider`, modelo por configuração, rastreabilidade no histórico, incluindo foto, texto e voz (RF-83); data e fuso do cliente | Fase 0 | 2–3 semanas |
 | **2 — App shell** | Rotas lazy por perfil; `app.routes.mobile.ts`, `environment.mobile.ts`, configuração `mobile`; `cap init` Android e iOS; plugins App, StatusBar, SplashScreen, Keyboard, Network, Secure Storage; permissões de câmera, galeria e microfone (RNF-76) e teste da foto e do ditado na WebView; interceptor Bearer com refresh transparente e logout em 401 definitivo; *safe areas*, botão voltar, teclado, banner offline; teste em dispositivo físico; medição da seção 14.1.6 como critério para seguir às fases 3 e 4 | Fase 1 | 2–3 semanas → **marco "app mínimo funcional"** |
 | **3 — Prontidão para lojas** | Páginas públicas de privacidade e exclusão; `Consent`; consentimento e disclaimer de IA no primeiro uso; idade mínima 18; ícones e *splash*; *Data Safety* / *App Privacy*; Android AAB → Internal Testing; iOS → TestFlight | Fase 2 | 1–2 semanas (paralela à 4) |
-| **4 — Engajamento** | FCM: `DeviceToken`, registro no app, envio em convite e feedback; lembretes locais | Fase 2 | 1–2 semanas |
+| **4 — Engajamento** | FCM: `DeviceToken`, registro no app, envio em convite, mensagem do chat e feedback; lembretes locais | Fase 2 | 1–2 semanas |
 | **5 — Plataforma** | `service/` incremental (auth, meal, ai); envelope de erro; `openapi.yaml`; *structured outputs*; quotas e `AiUsage`; cache de macros; EC2 → App Runner, RDS, SSM, alarmes; Vitest, Playwright, zoneless; anonimização na exclusão | Fase 0 | contínuo; nada bloqueia o app |
 | **6 — Futuro** | Receitas, *deep links* de convite, offline com fila idempotente, OpenTelemetry, Bedrock | Fase 2 | fora do TCC |
 

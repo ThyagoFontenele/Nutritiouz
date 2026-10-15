@@ -48,6 +48,7 @@ api/
 │   ├── nutrition-goal-handler.go   # limites do nutricionista (macros, kcal por refeição; kcal do dia = soma)
 │   ├── meal-note-handler.go        # anotações do nutricionista sobre como montar cada refeição
 │   ├── food-substitution-handler.go # substituições entre alimentos do paciente e a troca na refeição
+│   ├── chat-handler.go             # chat nutricionista ↔ paciente: timeline, não lidas, envio/edição/exclusão, stream SSE
 │   └── patient-handler.go
 ├── schemas/                 # Modelos GORM + DTOs de resposta
 │   ├── user.go
@@ -62,6 +63,8 @@ api/
 │   ├── patient-nutrition-goal.go   # PatientNutritionGoal, PatientMealCalorieGoal, NutritionGoalsDTO
 │   ├── patient-meal-note.go        # PatientMealNote, MealNoteDTO, MealNoteMaxLength
 │   ├── patient-food-substitution.go # PatientFoodSubstitution e os DTOs das substituições
+│   ├── chat-message.go             # ChatMessage, ChatMessageRequest, ChatUnreadResponse, ChatMessageMaxLength
+│   ├── chat-sender-type.go         # ChatSender (1=paciente, 2=nutricionista)
 │   ├── login.go
 │   └── user-*-type.go       # enums
 ├── validators/              # Validação de payloads de entrada
@@ -71,6 +74,8 @@ api/
 │   ├── client.go            # Wrapper do cliente OpenAI
 │   ├── prompt.go            # Templates de prompt
 │   └── retry.go             # Política de retentativa
+├── chat/
+│   └── hub.go               # Pub/sub em memória por par (nutricionista, paciente) para o stream SSE do chat
 └── db/
     ├── tables.go            # Nomes das tabelas como constantes
     └── tables.sql            # Schema SQL canônico
@@ -191,9 +196,13 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | PUT | `/user/invites/:id` | `RequireAuth` |
 | GET | `/user/nutritionist` | `RequireAuth` |
 | DELETE | `/user/nutritionist` | `RequireAuth` |
-| GET | `/user/ai-feedback` | `RequireAuth` |
-| GET | `/user/ai-feedback/unread` | `RequireAuth` |
-| POST | `/user/ai-feedback/read` | `RequireAuth` |
+| GET | `/user/chat` | `RequireAuth` — timeline do chat com o nutricionista (mensagens + feedback sobre a IA), em ordem cronológica; `[]` sem vínculo |
+| GET | `/user/chat/unread` | `RequireAuth` — `{ hasNutritionist, unreadCount }`: mensagens do nutricionista e feedback não lidos |
+| POST | `/user/chat/read` | `RequireAuth` — marca como lidos, numa transação, as mensagens recebidas e o feedback; `404` sem vínculo |
+| GET | `/user/chat/stream` | `RequireAuth` — stream SSE (ver "Tempo real (SSE)"); `404` sem vínculo |
+| POST | `/user/chat/messages` | `RequireAuth` — `{ text }` envia uma mensagem; `400` vazia ou acima de 2000 caracteres |
+| PUT | `/user/chat/messages/:messageId` | `RequireAuth` — `{ text }` edita uma mensagem **própria**; `404` se não é do par ou do paciente |
+| DELETE | `/user/chat/messages/:messageId` | `RequireAuth` — exclui (de fato) uma mensagem **própria**; mesma regra do `PUT` |
 
 **Histórico de peso, um registro por dia.** O cadastro (`POST /user` e
 `POST /nutritionist/patients`) grava o peso inicial em `UserWeightHistory`
@@ -280,6 +289,13 @@ resposta traz `replacedFoodId`.
 | GET | `/nutritionist/patients/:id/ai-history` | `RequireNutritionistAuth` |
 | PUT | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
 | DELETE | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
+| GET | `/nutritionist/patients/:id/chat` | `RequireNutritionistAuth` — timeline do chat com o paciente, no mesmo formato de `GET /user/chat` |
+| GET | `/nutritionist/patients/:id/chat/unread` | `RequireNutritionistAuth` — `{ hasNutritionist: true, unreadCount }`: só mensagens do paciente não lidas |
+| POST | `/nutritionist/patients/:id/chat/read` | `RequireNutritionistAuth` — marca como lidas as mensagens do paciente |
+| GET | `/nutritionist/patients/:id/chat/stream` | `RequireNutritionistAuth` — stream SSE do par |
+| POST | `/nutritionist/patients/:id/chat/messages` | `RequireNutritionistAuth` — `{ text }`, mesmas regras do lado do paciente |
+| PUT | `/nutritionist/patients/:id/chat/messages/:messageId` | `RequireNutritionistAuth` — edita uma mensagem **própria** |
+| DELETE | `/nutritionist/patients/:id/chat/messages/:messageId` | `RequireNutritionistAuth` — exclui uma mensagem **própria** |
 
 **Limites de calorias e macros do nutricionista.** `GET`/`PUT /nutritionist/patients/:id/goals` e
 `GET /user/goals` trocam o mesmo `NutritionGoalsDTO`: `{ dailyCalories, protein,
@@ -324,6 +340,28 @@ todas as do par (`deletePatientFoodSubstitutions`). Do lado do paciente, `GET
 ligação, apaga o alimento e grava o substituto com as mesmas porções — somando, até 999, se ele
 já estava na refeição.
 
+**Chat entre nutricionista e paciente.** Mensagens livres em `ChatMessage`, uma linha por
+mensagem, com o par (`nutritionist_id`, `patient_id`) e o `sender` (1=paciente,
+2=nutricionista). O par **nunca vem do corpo nem da query string**: do lado do paciente sai da
+sessão e de `findUserNutritionist`; do nutricionista, do `:id` da rota validado por
+`verifyPatientOwnership` (paciente alheio → `404`). A timeline (`listChatTimeline`) é montada no
+servidor e igual para os dois lados: junta as até 500 mensagens mais recentes do par com o
+feedback sobre a IA que o nutricionista deu (`listFeedbackEntries`, teto de 200), cada feedback
+posicionado pela data da **última edição** (`updated_at`), e ordena tudo cronologicamente. Cada
+item (`ChatItem`) tem `kind` (`message` ou `feedback`), `sender`, `text`, `edited` (quando
+`updated_at > created_at`), `entry` (a interação com a IA, só no feedback) e `unread`, relativo
+a quem vê. Não há paginação, anexos nem resposta a uma mensagem específica. `normalizeChatText`
+tira os espaços das pontas, recusa texto vazio e limita a 2000 caracteres (em runas). Editar e
+excluir passam por `ownMessageScope`, que exige id, par **e** `sender` de quem pede: qualquer
+outra combinação responde `404`, sem revelar se o id existe; a exclusão é física. `read_at`
+fica na própria linha (cada mensagem tem um só destinatário) e só alimenta o badge de quem
+recebe — **não há recibo de leitura**: `POST .../chat/read` não publica nada para o outro lado.
+No paciente, a contagem e a marcação de leitura somam o feedback sobre a IA não lido
+(`countPatientUnreadFeedback`, `markPatientFeedbackReadOn`, na mesma transação). O desvínculo
+**não** apaga as mensagens (ao contrário do feedback, apagado em `unlinkPatient`): elas ficam
+inacessíveis porque toda rota do chat exige o vínculo ativo, e reaparecem se o mesmo par voltar
+a se vincular.
+
 ### Nutritionist — Consultations
 | Método | Rota | Middleware |
 |---|---|---|
@@ -339,8 +377,47 @@ já estava na refeição.
 **Autorização de sub-recurso.** Verificar o dono do paciente não basta quando a rota
 carrega o id de um filho. `authorizeFeedbackWrite` checa as duas coisas — o paciente é
 deste nutricionista **e** a interação é daquele paciente — porque só a primeira deixaria
-um `:historyId` forjado alcançar o histórico de um paciente alheio. `loadConsultation`
-segue o mesmo princípio, escopando o `WHERE` nos três ids.
+um `:historyId` forjado alcançar o histórico de um paciente alheio. Ela devolve o par
+(`chat.PairKey`) já validado, que o upsert e a remoção do feedback usam para gravar e para
+publicar no hub do chat (o feedback aparece na conversa). `loadConsultation` segue o mesmo
+princípio, escopando o `WHERE` nos três ids; no chat, `ownMessageScope` escopa par, id e autor.
+
+### Tempo real (SSE)
+
+O chat atualiza ao vivo por **Server-Sent Events**: `GET /user/chat/stream` e
+`GET /nutritionist/patients/:id/chat/stream` (`streamChat`) mantêm a conexão aberta enquanto a
+tela do chat estiver aberta — **um stream por tela de chat aberta**; a home do paciente e o
+detalhe do paciente só calculam o badge na carga, sem stream.
+
+- **Hub em memória** (`chat/hub.go`): pub/sub por par (`PairKey`). Cada stream assina com um
+  canal de capacidade 1; `Publish` nunca bloqueia e avisos seguidos se fundem num só; o
+  `unsubscribe` é idempotente e roda quando a conexão termina. Publicam: criar, editar e excluir
+  mensagem, gravar ou apagar feedback sobre a IA e o desvínculo. Marcar como lido **não** publica.
+- **Protocolo:** `event: changed` sem dados — o cliente recarrega a timeline inteira (o mesmo
+  caminho cobre criação, edição, exclusão e feedback). A cada 25 s vai um comentário `: ping`,
+  que mantém a conexão viva em proxies e faz o servidor notar cedo um cliente que sumiu.
+- **Headers:** `Content-Type: text/event-stream`, `Cache-Control: no-cache` e
+  `X-Accel-Buffering: no` (sem ele um nginx na frente acumula a resposta e nada chega). Os
+  headers são enviados (`Flush`) logo ao abrir, porque o `EventSource` só dispara `open` quando
+  eles chegam.
+- **Fim da conexão:** pelo contexto da requisição, que o `net/http` cancela quando o cliente
+  desconecta. Não usa `ctx.Stream` do Gin (depende do `CloseNotifier`, deprecated). Nenhuma
+  conexão de banco fica presa: a autorização termina antes do loop.
+- **Cuidado:** depende de o servidor **não ter `WriteTimeout`** (`router.Run` não define um).
+  Se um timeout de escrita for configurado — no Go ou num proxy —, toda conexão SSE cai ao
+  atingir o prazo; o cliente reconecta, mas fica em ciclo.
+- **Escala:** o hub vive no processo. Com mais de uma instância da API, uma mensagem gravada
+  numa não avisaria quem está conectado na outra; aí o hub vira Redis pub/sub, sem mudar quem
+  publica ou assina.
+- **Cliente:** `shared/chat/chat-stream.ts` embrulha o `EventSource` num `Observable`. O
+  navegador reconecta sozinho em queda de rede e 5xx, mas desiste em 401/404; nesse caso o
+  front reconecta com espera de 2, 5, 10 e 30 s. Todo `open` (inclusive a reconexão) recarrega
+  a timeline, para recuperar o que passou com a conexão caída.
+- **Testes:** `chat/hub_test.go` (sem banco: entrega só ao mesmo par, fusão de avisos sem
+  bloquear, `unsubscribe` tirando a conexão e o par vazio) e `handler/chat-handler_test.go` (MySQL: normalização do texto, ordem da
+  timeline, escopo do par e `404` para outro nutricionista, não lidas por lado, edição e
+  exclusão só pelo autor, mensagens preservadas no desvínculo e o stream entregando `changed` e
+  saindo do hub ao desconectar).
 
 ---
 

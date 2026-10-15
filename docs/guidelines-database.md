@@ -70,7 +70,9 @@ ambas com FK para `User` e `Nutritionist`. O limite de calorias do dia não é g
 soma dos limites das quatro refeições. As anotações de como montar cada refeição ficam em
 `PatientMealNote` (ver 3.15, até uma por refeição), com as mesmas FKs. As substituições entre
 alimentos prescritos ficam em `PatientFoodSubstitution` (ver 3.16): pares de `UserFood`
-gravados nos dois sentidos, por paciente.
+gravados nos dois sentidos, por paciente. As mensagens do chat entre os dois ficam em
+`ChatMessage` (ver 3.17), com FK para `Nutritionist` e `User` mas **sem** FK para
+`NutritionistPatient`: a conversa é o par e sobrevive ao desvínculo.
 
 ---
 
@@ -254,8 +256,8 @@ Quatro decisões de modelagem que valem registro:
   utf8mb3 e não guarda emoji, que é justamente o tipo de coisa que aparece em
   texto livre.
 
-Esta é uma das **duas tabelas do schema com `updated_at`** (a outra é
-`PatientNutritionGoal`, 3.13). O desvio é deliberado: a tela do paciente mostra a
+Esta é uma das **poucas tabelas do schema com `updated_at`** (as outras são
+`PatientNutritionGoal`, 3.13, `PatientMealNote`, 3.15, e `ChatMessage`, 3.17). O desvio é deliberado: a tela do paciente mostra a
 data do feedback, e depois de uma edição `created_at` estaria mentindo.
 
 ### 3.11 `FoodMealType`
@@ -431,6 +433,41 @@ Decisões de modelagem:
 - **Apagada no desvínculo** (`unlinkPatient` → `deletePatientFoodSubstitutions`), junto com as
   prescrições que ela liga.
 
+### 3.17 `ChatMessage`
+Mensagem livre do chat entre o nutricionista e o paciente. O feedback sobre a IA continua em
+`AiHistoryFeedback` (3.10); a timeline do chat junta as duas tabelas na leitura.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | INT, PK, AI | |
+| `nutritionist_id` | INT, FK → `Nutritionist.id` | ON DELETE CASCADE |
+| `patient_id` | INT, FK → `User.id` | ON DELETE CASCADE |
+| `sender` | TINYINT | enum `ChatSender`: 1=paciente 2=nutricionista |
+| `body` | TEXT | até 2000 caracteres (runas), sem espaços nas pontas; validado no handler |
+| `read_at` | DATETIME, NULL | NULL = o destinatário ainda não leu |
+| `created_at` | DATETIME | gravado em UTC pelo handler |
+| `updated_at` | DATETIME | gravado em UTC pelo handler; maior que `created_at` = editada |
+
+`INDEX idx_cm_pair_created (nutritionist_id, patient_id, created_at)`. Criada pela migration
+`008-chat-messages.sql`.
+
+Decisões de modelagem:
+
+- **Sem FK para `NutritionistPatient`**, de propósito. As mensagens **ficam no banco depois do
+  desvínculo** (ao contrário do feedback sobre a IA, apagado em `unlinkPatient`) e ficam
+  inacessíveis porque toda leitura do chat exige o vínculo ativo; se o mesmo par voltar a se
+  vincular, a conversa reaparece. As FKs para `Nutritionist` e `User` só limpam as mensagens
+  quando uma das contas é excluída.
+- **`read_at` na própria linha**, como em `AiHistoryFeedback`: cada mensagem tem um único
+  destinatário (o lado oposto ao `sender`). Só alimenta o badge de quem recebe — não há recibo
+  de leitura para quem enviou. Editar **não** zera a coluna: corrigir uma mensagem não gera nova
+  notificação.
+- **Exclusão física**, sem *soft delete*: a mensagem apagada some para os dois lados.
+- **`body` é TEXT e não NVARCHAR** — mesmo motivo de `AiHistoryFeedback.comment`: emoji.
+- **Um índice para lista e contagem.** Toda leitura filtra pelo par e ordena por data; o índice
+  `(nutritionist_id, patient_id, created_at)` cobre a timeline (as 500 mais recentes) e a
+  contagem de não lidas.
+
 ---
 
 ## 4. Convenções de Nomenclatura
@@ -466,6 +503,7 @@ Decisões de modelagem:
 | `PatientMealCalorieGoal` | `schemas.PatientMealCalorieGoal` | `api/schemas/patient-nutrition-goal.go` |
 | `PatientMealNote` | `schemas.PatientMealNote` | `api/schemas/patient-meal-note.go` |
 | `PatientFoodSubstitution` | `schemas.PatientFoodSubstitution` | `api/schemas/patient-food-substitution.go` |
+| `ChatMessage` | `schemas.ChatMessage` | `api/schemas/chat-message.go` |
 
 Os nomes das tabelas estão centralizados como constantes em `api/db/tables.go`. **Use sempre essas constantes** — nunca strings literais.
 
@@ -484,6 +522,7 @@ Enums são `TINYINT` no banco e `uint8` em Go. Constantes em `api/schemas/`:
 | `UserDietType` | `user-diet-type.go` | — |
 | `InviteStatus` | `patient-invite.go` | 1=Pending, 2=Accepted, 3=Rejected |
 | `WeightEntrySource` | `user-weight-history.go` | 1=Initial, 2=PatientUpdate |
+| `ChatSender` | `chat-sender-type.go` | 1=Patient, 2=Nutritionist |
 
 **Regra:** ao adicionar um novo valor de enum, **nunca renumerar** os existentes — apenas adicionar o próximo número. Linhas antigas continuam válidas.
 
@@ -553,6 +592,7 @@ antes do `ALTER` falhar — ver `001-one-nutritionist-per-user.sql` como modelo.
 - `PatientNutritionGoal (patient_id)` e `PatientMealCalorieGoal (patient_id, meal_type)` — PKs, cobrem a leitura dos limites do paciente
 - `PatientMealNote (patient_id, meal_type)` — PK, cobre a leitura das anotações do paciente
 - `PatientFoodSubstitution (patient_id, food_id, substitute_id)` — PK, cobre a leitura das substituições de um alimento e a do paciente inteiro
+- `ChatMessage (nutritionist_id, patient_id, created_at)` — timeline do chat do par e contagem de não lidas
 
 **Antes de adicionar um novo índice:**
 - Verifique se a query realmente está lenta (EXPLAIN).

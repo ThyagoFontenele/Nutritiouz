@@ -1,5 +1,15 @@
 # Feature: Feedback do nutricionista sobre as interações com a IA
 
+> **Nota de evolução.** Esta é a especificação original, mantida como registro. A tela do
+> paciente descrita aqui (`/feedback-nutricionista`, somente leitura) **evoluiu para um chat**
+> entre nutricionista e paciente (`/chat-nutricionista` e `/nutritionist/patients/:id/chat`), em
+> que o feedback continua sendo dado na aba Histórico de IA e aparece como item da conversa, e o
+> paciente pode responder. As rotas `/user/ai-feedback*` foram substituídas por `/user/chat*`.
+> Comportamento atual: [`especificacao-requisitos.md`](../especificacao-requisitos.md) §3.8 e
+> §3.10, [`casos-de-uso.md`](../casos-de-uso.md) CDU-23 e CDU-34,
+> [`backend-architecture.md`](../backend-architecture.md) ("Chat entre nutricionista e paciente"
+> e "Tempo real (SSE)") e [`guidelines-database.md`](../guidelines-database.md) §3.17.
+
 > **Como usar este documento**
 > Você vai implementar esta feature no app Nutritiouz.
 > 1. Leia o documento inteiro antes de escrever qualquer código.

@@ -86,7 +86,7 @@ O sistema é composto por três elementos executáveis e um serviço externo:
 1. **Frontend** — SPA Angular 21 com componentes *standalone*, Angular Material e Tailwind CSS 4.
 2. **Backend** — API REST em Go 1.23 (Gin + GORM), organizada em camadas
    (`router` → `middleware` → `handler` → `validators`/`schemas` → banco).
-3. **Banco de dados** — MySQL 8, com 17 tabelas e integridade referencial declarada.
+3. **Banco de dados** — MySQL 8, com 18 tabelas e integridade referencial declarada.
 4. **Serviço externo de IA** — APIs de *chat completions* (texto e imagem) e de transcrição de
    áudio da OpenAI, acessadas exclusivamente pelo backend, de modo que a chave de API nunca
    transita pelo cliente.
@@ -106,6 +106,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | Prescrição de alimentos e das substituições entre eles, limites de calorias por refeição (cuja soma forma o limite do dia), valores diários de macronutrientes e anotações de como montar cada refeição | Nutricionista |
 | Registro e finalização de consultas com resumo por IA | Nutricionista |
 | Auditoria do histórico de IA do paciente | Nutricionista |
+| Chat entre nutricionista e paciente, com o feedback sobre a IA na conversa | Ambos |
 
 ### 2.3 Classes de usuário e características
 
@@ -249,9 +250,9 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-52** | O sistema deve permitir ao nutricionista avaliar cada interação do paciente com a IA como concordância ou discordância, comentá-la em texto livre, ou ambos. | E | `UpsertAiHistoryFeedbackHandler`, `AiFeedbackControlsComponent` |
 | **RF-53** | O sistema deve manter no máximo um feedback por nutricionista e interação, atualizando o existente em vez de criar um segundo. | E | `upsertAiFeedback`, índice `unique_feedback_per_interaction` |
 | **RF-54** | O sistema deve permitir ao nutricionista editar e remover o próprio feedback, devolvendo a interação ao estado sem avaliação e sem comentário. | E | `upsertAiFeedback`, `DeleteAiHistoryFeedbackHandler` |
-| **RF-55** | O sistema deve sinalizar ao paciente a existência de feedback não lido por meio de indicador visual na barra superior, exibido somente quando houver nutricionista vinculado. | E | `GetMyAiFeedbackUnreadHandler`, `AiFeedbackNotificationService` |
-| **RF-56** | O sistema deve apresentar ao paciente, em tela somente leitura e em ordem cronológica crescente, as interações com a IA que receberam feedback, acompanhadas da avaliação, do comentário quando houver e da data. | E | `ListMyAiFeedbackHandler`, `NutritionistFeedbackComponent` |
-| **RF-57** | O sistema deve marcar como lido, em lote, todo o feedback pendente do paciente ao abrir a tela de feedback. | E | `markPatientFeedbackRead` |
+| **RF-55** | O sistema deve sinalizar ao paciente a existência de mensagens do nutricionista ou de feedback não lidos por meio de indicador visual no ícone de chat da barra superior, exibido somente quando houver nutricionista vinculado. | E | `GetMyChatUnreadHandler`, `ChatNotificationService` |
+| **RF-56** | O sistema deve apresentar ao paciente, no chat com o nutricionista (seção 3.10) e em ordem cronológica crescente, as interações com a IA que receberam feedback, acompanhadas da avaliação, do comentário quando houver e da data, intercaladas com as mensagens. Antes do chat, era uma tela própria, somente leitura. | E | `ListMyChatHandler`, `NutritionistChatComponent`, `ChatThreadComponent` |
+| **RF-57** | O sistema deve marcar como lido, em lote e numa única operação, todo o feedback pendente e todas as mensagens do nutricionista ainda não lidas ao abrir o chat. | E | `markChatRead`, `markPatientFeedbackReadOn` |
 
 ### 3.9 Registro alimentar por foto, texto e voz
 
@@ -265,6 +266,20 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RF-80** | O sistema deve permitir ditar a descrição: gravar o áudio do microfone, transcrevê-lo e acrescentar o texto ao campo de descrição, onde ele pode ser corrigido antes do envio. | I | `FoodTranscribeHandler`, `AudioRecorderService` |
 | **RF-81** | O sistema deve apresentar, antes de qualquer gravação, uma revisão com a origem (a foto ou a descrição) e os alimentos identificados, na qual o usuário escolhe a refeição de destino, ajusta ou remove itens e confirma tudo em uma única operação; descartar a revisão não grava nada. | E | `FoodBatchResultDialogComponent` |
 | **RF-82** | O sistema deve gravar em lote, numa refeição, alimentos ainda não cadastrados (nome, peso e macronutrientes), reaproveitando a porção idêntica já existente (RN-32) e somando a quantidade quando o alimento já estiver na refeição. | I | `SaveNewMealFoodsHandler` |
+
+### 3.10 Chat entre nutricionista e paciente
+
+A tela de feedback do paciente evoluiu para uma conversa entre os dois lados do vínculo. O
+feedback sobre a IA continua sendo dado na aba Histórico de IA (RF-52 a RF-54) e aparece como
+item da conversa.
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-98** | O sistema deve permitir ao paciente e ao nutricionista vinculados trocar mensagens de texto livre numa conversa única do par, exibida em ordem cronológica com separadores de dia ("Hoje", "Ontem" ou a data) e um separador "Novas" antes do primeiro item não lido. Não há anexos, respostas a uma mensagem específica nem paginação (RN-49, RN-50). | I | `SendMyChatMessageHandler`, `SendPatientChatMessageHandler`, `ChatThreadComponent`, tabela `ChatMessage` |
+| **RF-99** | O sistema deve permitir a cada lado editar e excluir apenas as próprias mensagens, pelo menu da mensagem e, na exclusão, com confirmação; a mensagem editada exibe a marca "editada" e a excluída some para os dois lados (RN-51). | I | `UpdateMyChatMessageHandler`, `DeleteMyChatMessageHandler`, `UpdatePatientChatMessageHandler`, `DeletePatientChatMessageHandler`, `ChatThreadComponent` |
+| **RF-100** | O sistema deve oferecer ao nutricionista, na ficha do paciente, um botão de chat ao lado do nome, com a contagem de mensagens do paciente ainda não lidas, que abre o chat com aquele paciente numa tela própria; abri-la marca essas mensagens como lidas. | I | `PatientDetailComponent`, `PatientChatComponent`, `GetPatientChatUnreadHandler`, `MarkPatientChatReadHandler` |
+| **RF-101** | O sistema deve exibir, no chat dos dois lados, cada feedback do nutricionista sobre uma interação com a IA como item da conversa — com a solicitação, a resposta da IA, a avaliação e o comentário —, posicionado pela data da última edição do feedback. | I | `listChatTimeline`, `AiInteractionCardComponent` |
+| **RF-102** | O sistema deve atualizar o chat aberto em tempo real, sem recarregar a página, quando o outro lado envia, edita ou exclui uma mensagem, quando o feedback sobre a IA é gravado ou removido e quando o vínculo é desfeito (RNF-77). | I | `StreamMyChatHandler`, `StreamPatientChatHandler`, `chat.Hub`, `chatStream` |
 
 ---
 
@@ -296,7 +311,7 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RN-22** | Concordância e discordância são mutuamente exclusivas: a avaliação ocupa um único campo, e trocar de uma para a outra é uma só operação, sem passo intermediário de desmarcação. | coluna `AiHistoryFeedback.rating`, `toggleRating` |
 | **RN-23** | Feedback sem avaliação e sem comentário não existe: o registro é removido, de modo que "nunca avaliado" e "avaliado e depois limpo" sejam indistinguíveis. | `upsertAiFeedback` |
 | **RN-24** | Qualquer edição de um feedback já lido o devolve à condição de não lido, para que a correção volte a ser sinalizada ao paciente. | `upsertAiFeedback` (`read_at = NULL`) |
-| **RN-25** | O desfazimento do vínculo remove o feedback daquele par, pois é conteúdo exibido ao paciente e não registro clínico; as consultas, ao contrário, são preservadas. | `unlinkPatient` |
+| **RN-25** | O desfazimento do vínculo remove o feedback daquele par, pois é conteúdo exibido ao paciente e não registro clínico; as consultas, ao contrário, são preservadas. As mensagens do chat também são preservadas, mas ficam inacessíveis aos dois lados enquanto não houver vínculo (RN-49); se o mesmo par voltar a se vincular, a conversa reaparece. | `unlinkPatient` |
 | **RN-26** | Somente interações efetivamente registradas podem receber feedback; consultas de IA sem resposta válida não são persistidas e, portanto, não são avaliáveis. | `saveAIHistory` |
 | **RN-27** | O registro em lote é tudo-ou-nada: se qualquer alimento do lote não pertencer ao catálogo acessível ao usuário, nada é gravado e a refeição não é criada. | `saveMealFoodsBatch` |
 | **RN-28** | O catálogo de alimentos acessíveis ao usuário é definido pelo **uso** — alimentos presentes em alguma refeição sua — somado aos prescritos por seu nutricionista, e não por `UserFood.created_by`, que é um id polimórfico sem chave estrangeira. | `listAccessibleFoods` |
@@ -320,6 +335,9 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RN-46** | A anotação da refeição é texto livre de até 2 000 caracteres, no máximo uma por refeição (tipo 1 a 4) e independente do limite de calorias: uma refeição pode ter anotação sem limite e vice-versa. Os espaços das pontas são descartados e texto vazio remove a anotação; cada gravação altera só a refeição enviada. O texto é exibido como texto puro, preservando as quebras de linha, e sai no desfazimento do vínculo, como os limites (RN-42). | `normalizeMealNote`, `saveMealNote`, `deleteMealNotes` |
 | **RN-47** | A substituição definida pelo nutricionista liga dois alimentos prescritos ao mesmo paciente e é de mão dupla: ligar a carne ao peixe põe o peixe nas substituições da carne e a carne nas do peixe, e remover a ligação por qualquer um dos lados desfaz os dois. Vale só para aquele paciente, mesmo que o alimento também apareça para outro. Ligar um alimento não prescrito ao paciente é recusado com `404`, e ligar um alimento a ele mesmo, com `400`; religar um par já ligado não muda nada. Tirar a prescrição de um alimento apaga as substituições dele, e o desfazimento do vínculo apaga todas as do par (RN-42). | `sanitizeSubstituteIDs`, `addFoodSubstitutes`, `removeFoodSubstitute`, `deleteFoodSubstitutions`, `deletePatientFoodSubstitutions` |
 | **RN-48** | Na troca feita pelo paciente, o alimento sai da refeição e o substituto entra no lugar com as mesmas porções; se o substituto já estava na refeição, as porções se somam, até 999. A troca é uma transação só e só aceita um substituto que o nutricionista ligou àquele alimento para o próprio paciente (senão, `404`). Ela vale para o alimento como foi prescrito: uma porção com peso alterado pelo paciente vira outro alimento (RN-08) e não tem substituições. | `substituteMealFood`, `UserMealStore.replaceFood` |
+| **RN-49** | Só os dois lados do vínculo ativo leem ou escrevem no chat. O par vem da sessão e do vínculo, nunca do corpo da requisição; do lado do nutricionista, o paciente da rota é conferido por RN-14. Paciente sem nutricionista vê a conversa vazia e não pode enviar ("não encontrado"), e nutricionista com paciente alheio também recebe "não encontrado". | `patientChatPair`, `nutritionistChatPair`, `verifyPatientOwnership` |
+| **RN-50** | A mensagem do chat é texto puro de até 2 000 caracteres (contados em runas, como o contador da tela); os espaços das pontas são descartados e mensagem vazia é recusada com `400`. Quebras de linha são mantidas. A conversa carrega as 500 mensagens mais recentes do par, além do feedback (teto de 200, RNF-20). | `normalizeChatText`, `chatMessageListLimit` |
+| **RN-51** | Cada lado só edita ou exclui as próprias mensagens: a operação exige id, par e autor, e qualquer outra combinação responde "não encontrado", sem revelar se a mensagem existe. A exclusão é definitiva. Editar não volta a mensagem a "não lida" — ao contrário do feedback (RN-24) — e a marca "editada" aparece quando a data de edição é posterior à de envio. | `ownMessageScope`, `ChatItem.Edited` |
 
 ---
 
@@ -351,6 +369,7 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RNF-15** | A verificação de convites pendentes é não crítica e deve falhar silenciosamente. | `InviteNotificationService` |
 | **RNF-16** | O banco deve garantir integridade referencial por chaves estrangeiras, com remoção em cascata a partir das entidades-raiz. | `api/db/tables.sql` |
 | **RNF-73** | As operações de IA com entrada de mídia têm tempo limite próprio, acima dos 15 s do RNF-12: 45 s para a análise de foto e 30 s para a extração por texto e a transcrição, com até duas tentativas. | `foodPhotoTimeout`, `foodTextTimeout`, `ai.Retry(ctx, 2, ...)` |
+| **RNF-77** | O chat aberto deve se manter atualizado sem *polling*: o servidor avisa por *Server-Sent Events* que a conversa mudou e o cliente recarrega a timeline; a conexão envia um sinal de vida a cada 25 s e não pode estar sujeita a tempo limite de escrita no servidor; quando o navegador desiste de reconectar (401/404), o cliente tenta de novo após 2, 5, 10 e 30 s, recarregando a conversa a cada reconexão. | `streamChat`, `chat.Hub`, `chatStream` |
 
 ### 5.3 Desempenho e eficiência
 
@@ -403,9 +422,9 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | **RNF-43** | As respostas devem ser obtidas com temperatura baixa (0,2) e formato de resposta forçado a objeto JSON, reduzindo variabilidade e garantindo interpretabilidade programática. | `ChatRequest` |
 | **RNF-44** | Os valores estimados pela IA devem permanecer editáveis pelo usuário antes da persistência, mantendo-o como decisor final. | `user-meal-form.component.ts`, `FoodBatchResultDialogComponent` |
 | **RNF-45** | O resumo de consulta gerado por IA deve ser explicitamente destinado ao nutricionista, e não ao paciente, e sintetizar apenas informações fornecidas no contexto. | *prompt* `consultationSummarySystem` |
-| **RNF-46** | O juízo profissional sobre uma recomendação automatizada deve chegar ao paciente pelo mesmo canal em que a recomendação foi dada, fechando o ciclo de supervisão humana sobre a IA. | `ListMyAiFeedbackHandler`, `NutritionistFeedbackComponent` |
+| **RNF-46** | O juízo profissional sobre uma recomendação automatizada deve chegar ao paciente pelo mesmo canal em que a recomendação foi dada, fechando o ciclo de supervisão humana sobre a IA. | `listChatTimeline`, `NutritionistChatComponent` |
 | **RNF-47** | A escrita e a leitura de feedback devem ser autorizadas no servidor em duas etapas — o paciente pertence ao nutricionista e a interação pertence ao paciente — sem depender de ocultação de controles na interface. | `authorizeFeedbackWrite` |
-| **RNF-48** | O estado de leitura do feedback não deve ser exposto ao nutricionista: ele serve apenas para sinalizar novidade ao paciente. | `AiHistoryFeedbackResponse` (sem `read_at`) |
+| **RNF-48** | O estado de leitura do feedback não deve ser exposto ao nutricionista: ele serve apenas para sinalizar novidade ao paciente. O mesmo vale para as mensagens do chat, nos dois sentidos: não há recibo de leitura, a leitura só alimenta o indicador de quem recebe e não gera aviso ao outro lado. | `AiHistoryFeedbackResponse` (sem `read_at`), `ChatItem.Unread`, `respondChatRead` |
 | **RNF-75** | No registro por foto, texto e voz, o provedor de IA recebe apenas a mídia ou a descrição; o perfil nutricional do usuário (RF-24) não é enviado, minimizando os dados pessoais transferidos a terceiros. | `BuildMessagesFoodPhoto`, `BuildMessagesFoodText` |
 
 ---
@@ -483,9 +502,18 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/nutritionist/patients/:id/consultations/:consultationId/finalize` | POST | Nutricionista | RF-46, RF-47, RF-48, RF-49 |
 | `/api/nutritionist/patients/:id/consultation-summary` | GET | Nutricionista | RF-51 |
 | `/api/nutritionist/patients/:id/ai-history/:historyId/feedback` | PUT / DELETE | Nutricionista | RF-52, RF-53, RF-54 |
-| `/api/user/ai-feedback` | GET | Paciente | RF-56 |
-| `/api/user/ai-feedback/unread` | GET | Paciente | RF-55 |
-| `/api/user/ai-feedback/read` | POST | Paciente | RF-57 |
+| `/api/user/chat` | GET | Paciente | RF-56, RF-98, RF-101 |
+| `/api/user/chat/unread` | GET | Paciente | RF-55 |
+| `/api/user/chat/read` | POST | Paciente | RF-57 |
+| `/api/user/chat/stream` | GET | Paciente | RF-102 |
+| `/api/user/chat/messages` | POST | Paciente | RF-98 |
+| `/api/user/chat/messages/:messageId` | PUT / DELETE | Paciente | RF-99 |
+| `/api/nutritionist/patients/:id/chat` | GET | Nutricionista | RF-98, RF-100, RF-101 |
+| `/api/nutritionist/patients/:id/chat/unread` | GET | Nutricionista | RF-100 |
+| `/api/nutritionist/patients/:id/chat/read` | POST | Nutricionista | RF-100 |
+| `/api/nutritionist/patients/:id/chat/stream` | GET | Nutricionista | RF-102 |
+| `/api/nutritionist/patients/:id/chat/messages` | POST | Nutricionista | RF-98 |
+| `/api/nutritionist/patients/:id/chat/messages/:messageId` | PUT / DELETE | Nutricionista | RF-99 |
 
 ### 7.2 Requisitos × entidades persistidas
 
@@ -501,13 +529,14 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40, RF-60, RF-61 |
 | `NutritionistPatientFood` | RF-38, RF-41, RF-42, RF-96 |
 | `Consultation` | RF-44 a RF-51 |
-| `AiHistoryFeedback` | RF-52 a RF-57 |
+| `AiHistoryFeedback` | RF-52 a RF-57, RF-101 |
 | `FoodMealType` | RF-59, RF-84, RF-91 |
 | `UserWeightHistory` | RF-87, RF-88 |
 | `PatientNutritionGoal` | RF-90, RF-92 |
 | `PatientMealCalorieGoal` | RF-89, RF-91, RF-92, RF-93 |
 | `PatientMealNote` | RF-94, RF-95 |
 | `PatientFoodSubstitution` | RF-96, RF-97 |
+| `ChatMessage` | RF-55, RF-57, RF-98 a RF-100, RF-102 |
 
 ### 7.3 Requisitos de IA × artefatos de *prompt*
 
