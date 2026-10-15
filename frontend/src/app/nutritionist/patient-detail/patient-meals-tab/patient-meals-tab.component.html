@@ -1,55 +1,4 @@
 <div class="meals-tab">
-  <mat-card appearance="outlined" class="macro-card">
-    <mat-card-header>
-      <mat-card-title>Macronutrientes diários</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <form class="macro-form" [formGroup]="macroForm" (ngSubmit)="saveMacros()">
-        <mat-form-field appearance="outline">
-          <mat-label>Proteínas</mat-label>
-          <input matInput type="number" inputmode="numeric" formControlName="protein">
-          <span matTextSuffix>g</span>
-          <mat-error>Entre 1 e 1000 g</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Carboidratos</mat-label>
-          <input matInput type="number" inputmode="numeric" formControlName="carbs">
-          <span matTextSuffix>g</span>
-          <mat-error>Entre 1 e 1000 g</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Gorduras</mat-label>
-          <input matInput type="number" inputmode="numeric" formControlName="fats">
-          <span matTextSuffix>g</span>
-          <mat-error>Entre 1 e 1000 g</mat-error>
-        </mat-form-field>
-        <button
-          mat-flat-button
-          type="submit"
-          class="save-button"
-          [disabled]="macroForm.pristine || macroForm.invalid || savingGoals()">
-          Salvar
-        </button>
-      </form>
-    </mat-card-content>
-  </mat-card>
-
-  <mat-card appearance="outlined" class="foods-card">
-    <div class="foods-card-content">
-      <div class="foods-card-title">
-        <mat-icon class="material-symbols-outlined foods-card-icon">nutrition</mat-icon>
-        <div class="foods-card-text">
-          <span class="mat-title-medium">Alimentos do paciente</span>
-          <span class="mat-body-small hint">Opções que você cadastra para o paciente escolher ao registrar as refeições</span>
-        </div>
-      </div>
-      <a mat-stroked-button [routerLink]="['/nutritionist/patients', patientId(), 'foods']">
-        Alimentos
-        <mat-icon iconPositionEnd>chevron_right</mat-icon>
-      </a>
-    </div>
-  </mat-card>
-
   <div class="meals-header">
     <div class="meals-title">
       <span class="mat-title-medium">Refeições</span>
@@ -98,4 +47,58 @@
       </app-meal-card>
     }
   </mat-accordion>
+
+  <mat-card appearance="outlined" class="foods-card">
+    <div class="foods-card-content">
+      <div class="foods-card-title">
+        <mat-icon class="material-symbols-outlined foods-card-icon">nutrition</mat-icon>
+        <div class="foods-card-text">
+          <span class="mat-title-medium">Alimentos do paciente</span>
+          <span class="mat-body-small hint">Opções que você cadastra para o paciente escolher ao registrar as refeições</span>
+        </div>
+      </div>
+      <a mat-stroked-button [routerLink]="['/nutritionist/patients', patientId(), 'foods']">
+        Alimentos
+        <mat-icon iconPositionEnd>chevron_right</mat-icon>
+      </a>
+    </div>
+  </mat-card>
+
+  <mat-card appearance="outlined" class="macro-card">
+    <mat-card-header>
+      <mat-card-title>Macronutrientes diários</mat-card-title>
+      <mat-card-subtitle>
+        Defina a quantidade de nutrientes que seu paciente deve consumir por dia. Opcional: deixe em branco o que não quiser definir.
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form class="macro-form" [formGroup]="macroForm" (ngSubmit)="saveMacros()">
+        <mat-form-field appearance="outline">
+          <mat-label>Proteínas</mat-label>
+          <input matInput type="number" inputmode="numeric" formControlName="protein">
+          <span matTextSuffix>g</span>
+          <mat-error>Entre 1 e 1000 g</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Carboidratos</mat-label>
+          <input matInput type="number" inputmode="numeric" formControlName="carbs">
+          <span matTextSuffix>g</span>
+          <mat-error>Entre 1 e 1000 g</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Gorduras</mat-label>
+          <input matInput type="number" inputmode="numeric" formControlName="fats">
+          <span matTextSuffix>g</span>
+          <mat-error>Entre 1 e 1000 g</mat-error>
+        </mat-form-field>
+        <button
+          mat-flat-button
+          type="submit"
+          class="save-button"
+          [disabled]="macroForm.pristine || macroForm.invalid || savingGoals()">
+          Salvar
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
 </div>

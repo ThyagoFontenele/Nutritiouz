@@ -5,6 +5,13 @@
   padding-top: 24px;
 }
 
+// O `mat-card` global limita a largura em --width-md; aqui os cards acompanham
+// a largura da aba, como os cards das refeições.
+.macro-card,
+.foods-card {
+  width: 100%;
+}
+
 .macro-card {
   mat-card-header {
     padding-bottom: 12px;
