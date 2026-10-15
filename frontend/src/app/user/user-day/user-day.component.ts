@@ -282,18 +282,6 @@ export class UserDayComponent implements OnInit {
     });
   }
 
-  openFoodDialogForMeal(event: MouseEvent, mealType: MealType, card: MealCardComponent): void {
-    event.stopPropagation();
-    event.preventDefault();
-    card.open();
-    this.dialog.open(UserMealFormComponent, { 
-      data: {
-        mealType,
-        day: this.selectedDate()
-      }
-    });
-  }
-
   openFoodCandidatesDialog(): void {
     const dialogRef = this.dialog.open(FoodCandidatesDialogComponent, {
       width: '560px'
