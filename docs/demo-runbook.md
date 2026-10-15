@@ -58,7 +58,9 @@ Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem
 >
 > Banco criado antes dos limites de calorias do nutricionista: aplicar
 > `api/db/migrations/005-patient-nutrition-goals.sql` (ou recriar com o comando abaixo, que
-> também traz os limites do João no seed).
+> também traz os limites do João no seed). Banco criado antes das anotações das refeições:
+> aplicar `api/db/migrations/006-patient-meal-notes.sql` (o seed traz anotações no almoço e
+> no jantar do João).
 
 **Para recriar/re-semear** (ex.: rodou o demo e quer estado limpo):
 
@@ -116,7 +118,9 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
    O João tem limites do nutricionista no seed nas quatro refeições (450 + 750 + 200 + 600):
    o anel vai até **2000 kcal** (limite de calorias do dia, a soma delas), cada macro aparece
    como "Xg / Yg" e cada refeição mostra "X / Y kcal" no cabeçalho — o Lanche aparece mesmo
-   sem nada registrado, porque tem limite.
+   sem nada registrado, porque tem limite. O almoço e o jantar têm o ícone de nota: tocar nele
+   abre a anotação do nutricionista de como montar a refeição ("100g de proteína; 60g de arroz
+   ou macarrão; 50g de feijão...").
 2. **Adicionar alimento** — buscar um alimento e usar **IA → cálculo de macros** (`/ai/food/macro`).
 3. **Funções de IA** (botão IA):
    - **Sugestão** do melhor alimento (`/ai/food/suggestion`)
@@ -149,7 +153,9 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
    dos limites das quatro refeições. Alterar o limite de uma refeição e mostrar que o limite
    do dia e o anel do João acompanham; remover o limite de uma refeição e mostrar o aviso
    ("Defina o limite das 4 refeições para definir o limite diário - ... kcal.") e o João
-   voltando à própria estimativa.
+   voltando à própria estimativa. Mostrar também o ícone de nota do cartão (preenchido no
+   almoço e no jantar): escrever a anotação do café da manhã, uma linha por item, salvar e
+   mostrar o ícone aparecendo no café do João.
 10. **Histórico de refeições** — o diário do João, dia a dia, em modo leitura (inclui o que foi
     registrado por foto e voz nos passos 4 e 5).
 11. Aba **Histórico de IA** — o que o paciente consultou na IA (transparência para o nutri).
@@ -185,7 +191,7 @@ usados, registro por foto, por texto e por voz (com revisão antes de gravar),
 cálculo/substituição/sugestão/equivalência por IA, dashboard, cadastro/login (usuário e
 nutri), convite de paciente, cadastro de paciente pelo nutri, prescrição de alimentos com tags
 de refeição, limites do nutricionista (kcal por refeição, cuja soma é o limite do dia, e macros) exibidos no
-diário do paciente, histórico de refeições do paciente, consulta com resumo por IA, histórico de IA do
+diário do paciente, anotações do nutricionista de como montar cada refeição, histórico de refeições do paciente, consulta com resumo por IA, histórico de IA do
 paciente, feedback do nutricionista sobre as interações com a IA (com aviso e tela de leitura
 no lado do paciente).
 
@@ -196,7 +202,8 @@ no lado do paciente).
 - Limite do dia: a soma dos limites das quatro refeições definidos pelo nutricionista, quando
   todas têm limite; senão `caloriesBurned`, a meta calórica estimada, uma **aproximação** pela fórmula de
   Mifflin-St Jeor, não uma medida.
-- Os limites **não têm histórico**: dias passados mostram o limite atual.
+- Os limites **não têm histórico**: dias passados mostram o limite atual. O mesmo vale para as
+  anotações das refeições.
 - O **histórico de IA não inclui o cálculo de macros** (`GetFoodMacroHandler` não grava histórico;
   apenas sugestão/substituição/equivalência são registradas) — logo, macro não recebe feedback.
 - A tela de feedback do paciente é **somente leitura**. Não é um chat: o paciente não responde.

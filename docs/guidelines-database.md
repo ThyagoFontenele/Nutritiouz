@@ -67,7 +67,8 @@ O domínio tem dois atores principais (`User` e `Nutritionist`) e gira em torno 
 Os valores diários de macronutrientes que o nutricionista define ficam em `PatientNutritionGoal` (ver 3.13,
 1:1 com `User`) e os limites de calorias por refeição em `PatientMealCalorieGoal` (ver 3.14, até uma por refeição),
 ambas com FK para `User` e `Nutritionist`. O limite de calorias do dia não é gravado: é a
-soma dos limites das quatro refeições.
+soma dos limites das quatro refeições. As anotações de como montar cada refeição ficam em
+`PatientMealNote` (ver 3.15, até uma por refeição), com as mesmas FKs.
 
 ---
 
@@ -187,9 +188,9 @@ estourar a violação de índice.
 O vínculo é criado ao aceitar um convite e desfeito por
 `DELETE /user/nutritionist` (paciente) ou `DELETE /nutritionist/patients/:id`
 (nutricionista). Desvincular apaga junto as linhas de
-`NutritionistPatientFood` daquele par e os limites do paciente
-(`PatientNutritionGoal` e `PatientMealCalorieGoal`); `Consultation` é
-preservada como histórico.
+`NutritionistPatientFood` daquele par, os limites do paciente
+(`PatientNutritionGoal` e `PatientMealCalorieGoal`) e as anotações das
+refeições (`PatientMealNote`); `Consultation` é preservada como histórico.
 
 ### 3.8 `PatientInvite`
 Convites enviados por nutricionistas a usuários (por e-mail).
@@ -366,6 +367,31 @@ Decisões de modelagem:
   `calories_burned` e nunca afeta os limites.
 - **Só o valor atual, sem histórico.** Dias passados mostram o limite vigente.
 
+### 3.15 `PatientMealNote`
+Anotação do nutricionista sobre como o paciente deve montar uma refeição, em texto
+livre (ex.: "100g de proteína; 60g de arroz ou macarrão; 50g de feijão"), **no
+máximo uma por tipo de refeição**. Refeição sem linha = sem anotação.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `patient_id` | INT, FK → `User.id` | ON DELETE CASCADE, PK composta |
+| `meal_type` | TINYINT | enum `MealType` (1..4), PK composta |
+| `nutritionist_id` | INT, FK → `Nutritionist.id` | ON DELETE CASCADE |
+| `notes` | TEXT | até 2000 caracteres (`schemas.MealNoteMaxLength`), com quebras de linha |
+| `updated_at` | DATETIME | gravado em UTC pelo handler |
+
+Decisões de modelagem:
+
+- **Tabela própria, e não coluna em `PatientMealCalorieGoal`.** A anotação existe sem
+  limite de calorias e vice-versa: lá `calories` é NOT NULL e a contagem de linhas
+  define o limite do dia, e o `PUT /goals` substitui tudo. Aqui o `PUT` é por refeição
+  (`/meal-notes/:mealType`) e não mexe nos limites.
+- **`text`, não `nvarchar`.** `nvarchar` no MySQL 8 é utf8mb3 e não guarda emoji.
+- **Sem linha vazia.** O handler tira os espaços das pontas (`normalizeMealNote`) e,
+  se o texto ficar vazio, apaga a linha em vez de gravar `''`.
+- **Apagada no desvínculo** (`unlinkPatient` → `deleteMealNotes`), como os limites.
+- **Só o valor atual, sem histórico.**
+
 ---
 
 ## 4. Convenções de Nomenclatura
@@ -399,6 +425,7 @@ Decisões de modelagem:
 | `UserWeightHistory` | `schemas.UserWeightHistory` | `api/schemas/user-weight-history.go` |
 | `PatientNutritionGoal` | `schemas.PatientNutritionGoal` | `api/schemas/patient-nutrition-goal.go` |
 | `PatientMealCalorieGoal` | `schemas.PatientMealCalorieGoal` | `api/schemas/patient-nutrition-goal.go` |
+| `PatientMealNote` | `schemas.PatientMealNote` | `api/schemas/patient-meal-note.go` |
 
 Os nomes das tabelas estão centralizados como constantes em `api/db/tables.go`. **Use sempre essas constantes** — nunca strings literais.
 
@@ -484,6 +511,7 @@ antes do `ALTER` falhar — ver `001-one-nutritionist-per-user.sql` como modelo.
 - `NutritionistPatientFood (nutritionist_id)`, `(patient_id)`, `(food_id)` — listagens cruzadas
 - `UserWeightHistory (user_id, created_at)` — histórico do paciente e o registro do dia
 - `PatientNutritionGoal (patient_id)` e `PatientMealCalorieGoal (patient_id, meal_type)` — PKs, cobrem a leitura dos limites do paciente
+- `PatientMealNote (patient_id, meal_type)` — PK, cobre a leitura das anotações do paciente
 
 **Antes de adicionar um novo índice:**
 - Verifique se a query realmente está lenta (EXPLAIN).
