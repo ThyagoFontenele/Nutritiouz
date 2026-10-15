@@ -143,6 +143,8 @@
                     [mealType]="meal.type"
                     [editable]="isEditableDate()"
                     [date]="selectedDate()"
+                    [substitutable]="substitutesOf(food.id).length > 0"
+                    (substituteFood)="openSubstituteDialog(meal.id!, $event)"
                   ></app-food-card>
                 }
               }

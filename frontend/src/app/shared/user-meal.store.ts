@@ -162,6 +162,32 @@ export class UserMealStore {
     });
   }
 
+  /**
+   * Troca um alimento da refeição por outro, no mesmo lugar, espelhando
+   * `POST /meal/food/substitute`. Se o novo já estava na refeição, a linha
+   * antiga dele sai: a resposta já traz as porções somadas.
+   */
+  replaceFood(mealId: number, replacedFoodId: number, food: Food): void {
+    this.#state.update(state => ({
+      ...state,
+      meals: state.meals.map(meal => {
+        if (meal.id !== mealId) {
+          return meal;
+        }
+
+        const updated = {
+          ...meal,
+          foods: meal.foods
+            .filter(existing => existing.id !== food.id)
+            .map(existing => existing.id === replacedFoodId ? food : existing),
+        };
+        updated.calories = this.calculateMealCalories(updated);
+        return updated;
+      }),
+      error: null,
+    }));
+  }
+
   removeFood(mealId: number, foodId: number): void {
     this.#state.update(state => {
       const meals =  state.meals;

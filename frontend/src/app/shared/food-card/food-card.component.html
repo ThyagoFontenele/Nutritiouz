@@ -19,12 +19,24 @@
                 <app-nutrient-item type="fats" [value]="food().fats * quantity"></app-nutrient-item>
             </div>
             @if (editable()) {
-                <button
-                    matIconButton
-                    [matMenuTriggerFor]="menu"
-                    aria-label="Example icon-button with a menu">
-                    <mat-icon class="material-symbols-outlined">more_vert</mat-icon>
-                </button>
+                <div class="card-actions">
+                    @if (substitutable()) {
+                        <button
+                            matIconButton
+                            type="button"
+                            title="Substituir"
+                            [attr.aria-label]="'Substituir ' + food().name"
+                            (click)="substituteFood.emit(food())">
+                            <mat-icon class="material-symbols-outlined">swap_horiz</mat-icon>
+                        </button>
+                    }
+                    <button
+                        matIconButton
+                        [matMenuTriggerFor]="menu"
+                        aria-label="Example icon-button with a menu">
+                        <mat-icon class="material-symbols-outlined">more_vert</mat-icon>
+                    </button>
+                </div>
                 <mat-menu #menu="matMenu">
                     <button mat-menu-item (click)="openFoodDialog()">
                         <mat-icon class="material-symbols-outlined">edit</mat-icon>
@@ -37,5 +49,7 @@
                 </mat-menu>
             }
         </mat-card-footer>
+        <!-- Conteúdo extra de quem usa o card, como as substituições na lista do nutricionista. -->
+        <ng-content></ng-content>
     </div>
 </mat-card>

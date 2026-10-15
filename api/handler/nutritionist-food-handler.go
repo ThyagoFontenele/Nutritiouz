@@ -9,6 +9,7 @@ import (
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/ThyagoFontenele/Nutritiouz/services"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 func GetPatientHandler(ctx *gin.Context) {
@@ -73,6 +74,12 @@ func ListPatientFoodsHandler(ctx *gin.Context) {
 
 	if err := attachMealTypes(foods); err != nil {
 		logger.Errorf("error loading meal types: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error listing foods")
+		return
+	}
+
+	if err := attachSubstituteIDs(uint(patientID), foods); err != nil {
+		logger.Errorf("error loading food substitutes: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error listing foods")
 		return
 	}
@@ -318,8 +325,14 @@ func DeletePatientFoodHandler(ctx *gin.Context) {
 		return
 	}
 
-	// Delete bridge row
-	if err := db.Table(tables.NutritionistPatientFood).Delete(&npf).Error; err != nil {
+	// A ponte e as substituições saem juntas: o UserFood pode ficar (está em
+	// refeições), mas um alimento fora da prescrição não substitui nenhum outro.
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Table(tables.NutritionistPatientFood).Delete(&npf).Error; err != nil {
+			return err
+		}
+		return deleteFoodSubstitutions(tx, uint(patientID), uint(foodID))
+	}); err != nil {
 		logger.Errorf("error deleting nutritionist patient food: %v", err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error deleting food link")
 		return

@@ -78,6 +78,48 @@
   gap: 12px;
 }
 
+// Seção projetada no fim do food-card: as substituições do alimento.
+.substitutes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 0 0 8px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.substitutes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.substitutes-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.add-substitute {
+  flex-shrink: 0;
+}
+
+.substitute-chips {
+  --mdc-chip-container-height: 28px;
+
+  .mat-mdc-chip {
+    font-size: 0.8rem;
+  }
+}
+
 @media (max-width: 600px) {
   .patient-foods-view {
     padding: 1rem 8px;

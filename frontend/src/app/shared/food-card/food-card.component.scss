@@ -10,9 +10,13 @@ mat-card-footer {
     margin-right: 1rem;
   }
 
-  button {
+  .card-actions {
+    display: flex;
     align-self: flex-end;
     margin-left: auto;
+  }
+
+  button {
     border: none;
     background: none;
     cursor: pointer;

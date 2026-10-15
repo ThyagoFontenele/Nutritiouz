@@ -1,0 +1,48 @@
+.dialog-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.dialog-subtitle {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.caption {
+  margin: 0 0 4px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Bloco, e não flex: a margem do topo do card escapa da opção (colapso de
+// margem), então o contorno de seleção abraça só o card e a margem vira o
+// espaço entre as opções.
+.substitute-list {
+  width: min(88vw, 440px);
+}
+
+.substitute-option {
+  display: block;
+  border-radius: 12px;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  cursor: pointer;
+  transition: outline-color 120ms ease;
+
+  app-food-card {
+    display: block;
+  }
+
+  &:hover {
+    outline-color: var(--mat-sys-outline-variant);
+  }
+
+  &:focus-visible {
+    outline-color: var(--mat-sys-outline);
+  }
+
+  &.is-selected {
+    outline-color: var(--mat-sys-primary);
+  }
+}

@@ -32,6 +32,11 @@ type FoodDTO struct {
 	// tag do nutri é o que dá a ordem de 3 níveis no registro em lote. Ver
 	// attachUsedMealTypes.
 	UsedInMealTypes MealTypeList `json:"usedInMealTypes"`
+	// SubstituteIDs são os alimentos que o nutricionista ligou a este como
+	// substituições, só na lista de alimentos do paciente vista por ele. Ver
+	// attachSubstituteIDs. Fora do GORM: não é coluna, e os Scan para FoodDTO
+	// não devem tentar parseá-lo como relação.
+	SubstituteIDs []uint `gorm:"-" json:"substituteIds,omitempty"`
 }
 
 func (f *UserFood) ToResponse(quantity int) FoodDTO {

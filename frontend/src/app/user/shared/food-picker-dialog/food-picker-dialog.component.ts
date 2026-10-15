@@ -7,12 +7,15 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { Food } from '../../../shared/food';
+import {
+  foodSearchKey,
+  FoodSelectListComponent,
+  FoodSelectOption,
+} from '../../../shared/food-select-list/food-select-list.component';
 import { MealFoodsBatchItem } from '../../../shared/meal-foods-batch';
 import { MealType } from '../../../shared/meal-type';
 import { SnackbarService } from '../../../shared/snackbar.service';
@@ -40,11 +43,10 @@ const MAX_QUANTITY = 99;
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
-    MatFormFieldModule,
-    MatInputModule,
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    FoodSelectListComponent,
   ],
   templateUrl: './food-picker-dialog.component.html',
   styleUrl: './food-picker-dialog.component.scss',
@@ -59,6 +61,8 @@ export class FoodPickerDialogComponent {
   readonly #collator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
   readonly #foods = signal<PickerFood[]>([]);
 
+  readonly maxQuantity = MAX_QUANTITY;
+
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
@@ -72,13 +76,14 @@ export class FoodPickerDialogComponent {
 
   readonly hasFoods = computed(() => this.#foods().length > 0);
   readonly selectedCount = computed(() => this.selected().size);
+  readonly selectedIds = computed<ReadonlySet<number>>(() => new Set(this.selected().keys()));
 
   readonly mealLabel = computed(
     () => this.#mealStore.meals().find(meal => meal.type === this.#data.mealType)?.label ?? ''
   );
 
   readonly filtered = computed(() => {
-    const term = this.#normalize(this.search().trim());
+    const term = foodSearchKey(this.search().trim());
     const foods = term ? this.#foods().filter(item => item.searchKey.includes(term)) : this.#foods();
     const target = this.#data.mealType;
 
@@ -93,6 +98,15 @@ export class FoodPickerDialogComponent {
       return this.#collator.compare(a.food.name, b.food.name);
     });
   });
+
+  /** As linhas da lista, com o aviso de quem já estava na refeição. */
+  readonly options = computed<FoodSelectOption[]>(() =>
+    this.filtered().map(item => ({
+      id: item.id,
+      food: item.food,
+      hint: this.wasInMeal(item.id) ? 'na refeição' : undefined,
+    }))
+  );
 
   /**
    * Ordem do registro em lote, em 3 níveis para a refeição-alvo:
@@ -124,7 +138,7 @@ export class FoodPickerDialogComponent {
         const items: PickerFood[] = [];
         for (const food of foods) {
           if (food.id !== undefined) {
-            items.push({ id: food.id, food, searchKey: this.#normalize(food.name) });
+            items.push({ id: food.id, food, searchKey: foodSearchKey(food.name) });
           }
         }
 
@@ -180,10 +194,6 @@ export class FoodPickerDialogComponent {
     const next = new Map(this.selected());
     next.set(id, this.#clamp(current + delta));
     this.selected.set(next);
-  }
-
-  onSearch(event: Event): void {
-    this.search.set((event.target as HTMLInputElement).value);
   }
 
   clearSearch(): void {
@@ -262,13 +272,6 @@ export class FoodPickerDialogComponent {
 
     this.selected.set(selection);
     this.alreadyInMeal.set(inMeal);
-  }
-
-  #normalize(value: string): string {
-    return value
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .toLowerCase();
   }
 
   #clamp(quantity: number): number {

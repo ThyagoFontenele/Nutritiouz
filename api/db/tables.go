@@ -17,4 +17,5 @@ const (
 	PatientNutritionGoal    = "PatientNutritionGoal"
 	PatientMealCalorieGoal  = "PatientMealCalorieGoal"
 	PatientMealNote         = "PatientMealNote"
+	PatientFoodSubstitution = "PatientFoodSubstitution"
 )

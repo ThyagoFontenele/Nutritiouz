@@ -24,12 +24,14 @@ func initializeRoutes(router *gin.Engine) {
 		r.PUT("/user/weight", middleware.RequireAuth, handler.UpdateMyWeightHandler)
 		r.GET("/user/goals", middleware.RequireAuth, handler.GetMyGoalsHandler)
 		r.GET("/user/meal-notes", middleware.RequireAuth, handler.ListMyMealNotesHandler)
+		r.GET("/user/food-substitutes", middleware.RequireAuth, handler.ListMyFoodSubstitutesHandler)
 		//UserFood
 		r.GET("/food", middleware.RequireAuth, handler.ListUserFoodsHandler)
 		r.GET("/food/search", middleware.RequireAuth, handler.SearchUserFoodHandler)
 		r.POST("/meal/food", middleware.RequireAuth, handler.SaveMealFoodHandler)
 		r.POST("/meal/food/batch", middleware.RequireAuth, handler.SaveMealFoodsBatchHandler)
 		r.POST("/meal/food/batch/new", middleware.RequireAuth, handler.SaveNewMealFoodsHandler)
+		r.POST("/meal/food/substitute", middleware.RequireAuth, handler.SubstituteMealFoodHandler)
 		r.GET("/meal", middleware.RequireAuth, handler.ListMealsHandler)
 		r.GET("/meal/range", middleware.RequireAuth, handler.ListMealRangeHandler)
 		r.DELETE("/meal/food", middleware.RequireAuth, handler.RemoveFoodFromMealHandler)
@@ -55,6 +57,8 @@ func initializeRoutes(router *gin.Engine) {
 		r.POST("/nutritionist/patients/:id/foods", middleware.RequireNutritionistAuth, handler.CreatePatientFoodHandler)
 		r.PUT("/nutritionist/patients/:id/foods/:foodId", middleware.RequireNutritionistAuth, handler.UpdatePatientFoodHandler)
 		r.DELETE("/nutritionist/patients/:id/foods/:foodId", middleware.RequireNutritionistAuth, handler.DeletePatientFoodHandler)
+		r.POST("/nutritionist/patients/:id/foods/:foodId/substitutes", middleware.RequireNutritionistAuth, handler.AddPatientFoodSubstitutesHandler)
+		r.DELETE("/nutritionist/patients/:id/foods/:foodId/substitutes/:substituteId", middleware.RequireNutritionistAuth, handler.RemovePatientFoodSubstituteHandler)
 		r.GET("/nutritionist/foods/search", middleware.RequireNutritionistAuth, handler.SearchNutritionistFoodsHandler)
 		//Nutritionist Patient Goals
 		r.GET("/nutritionist/patients/:id/goals", middleware.RequireNutritionistAuth, handler.GetPatientGoalsHandler)

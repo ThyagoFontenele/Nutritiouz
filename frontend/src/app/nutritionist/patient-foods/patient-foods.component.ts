@@ -17,13 +17,24 @@ import { SnackbarService } from '../../shared/snackbar.service';
 import { FoodCardComponent } from '../../shared/food-card/food-card.component';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { MealType, MEAL_TYPE_OPTIONS } from '../../shared/meal-type';
+import {
+  FoodSubstitutesResponse,
+  linkSubstitutes,
+  unlinkSubstitutes,
+  withoutFood,
+} from '../../shared/food-substitution';
+import {
+  FoodSubstitutesDialogComponent,
+  FoodSubstitutesDialogData,
+} from './food-substitutes-dialog/food-substitutes-dialog.component';
 
 /**
  * Alimentos que o nutricionista cadastra para o paciente: opções que ele pode
  * escolher ao registrar as refeições, não uma refeição montada. Cada alimento
  * mostra as tags das refeições em que se encaixa, e os chips filtram a lista
- * por elas. Abre pelo card Alimentos da aba Refeições, e o voltar retorna para
- * essa aba.
+ * por elas. Cada um mostra também as substituições: outros alimentos da lista
+ * que o paciente pode usar no lugar dele, ligados nos dois sentidos. Abre pelo
+ * card Alimentos da aba Refeições, e o voltar retorna para essa aba.
  */
 @Component({
   selector: 'app-patient-foods',
@@ -59,6 +70,23 @@ export class PatientFoodsComponent implements OnInit {
     const filter = this.mealTypeFilter();
     if (filter.length === 0) return this.foods();
     return this.foods().filter(food => food.mealTypes?.some(type => filter.includes(type)));
+  });
+
+  readonly #collator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
+
+  /** id do alimento -> os alimentos ligados a ele, em ordem alfabética. */
+  readonly substitutesByFood = computed(() => {
+    const byId = new Map(this.foods().map(food => [food.id, food]));
+    const result = new Map<number, Food[]>();
+    for (const food of this.foods()) {
+      if (food.id === undefined || !food.substituteIds?.length) continue;
+      const substitutes = food.substituteIds
+        .map(id => byId.get(id))
+        .filter((substitute): substitute is Food => substitute !== undefined)
+        .sort((a, b) => this.#collator.compare(a.name, b.name));
+      result.set(food.id, substitutes);
+    }
+    return result;
   });
 
   ngOnInit(): void {
@@ -110,16 +138,47 @@ export class PatientFoodsComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe((updated: Food | null) => {
       if (updated) {
-        this.foods.update(foods => foods.map(f => f.id === updated.id ? updated : f));
+        // A resposta da edição não traz as substituições, que não mudam nela.
+        this.foods.update(foods => foods.map(f => f.id === updated.id ? { ...updated, substituteIds: f.substituteIds } : f));
       }
     });
   }
 
+  /** Só oferece os alimentos que ainda não estão ligados a este. */
+  openSubstitutesDialog(food: Food): void {
+    const linked = new Set(food.substituteIds ?? []);
+    const candidates = this.foods().filter(other => other.id !== food.id && other.id !== undefined && !linked.has(other.id));
+
+    const dialogRef = this.#dialog.open(FoodSubstitutesDialogComponent, {
+      width: '520px',
+      data: { patientId: this.#patientId, food, candidates } satisfies FoodSubstitutesDialogData,
+    });
+
+    dialogRef.afterClosed().subscribe((response?: FoodSubstitutesResponse) => {
+      if (response) {
+        this.foods.update(foods => linkSubstitutes(foods, food.id!, response.substituteIds));
+      }
+    });
+  }
+
+  removeSubstitute(food: Food, substitute: Food): void {
+    this.#nutritionistService.removePatientFoodSubstitute(this.#patientId, food.id!, substitute.id!).subscribe({
+      next: () => {
+        this.foods.update(foods => unlinkSubstitutes(foods, food.id!, substitute.id!));
+        this.#snackbar.open('Substituição removida');
+      },
+      error: () => this.#snackbar.open('Erro ao remover substituição'),
+    });
+  }
+
   confirmDelete(food: Food): void {
+    const substitutesNote = food.substituteIds?.length
+      ? '<p>As substituições ligadas a ele também saem.</p>'
+      : '';
     const dialogRef = this.#dialog.open(ConfirmationDialogComponent, {
       data: {
         title: 'Remover alimento',
-        message: `<p>Deseja remover <strong>${food.name}</strong> dos alimentos do paciente?</p>`,
+        message: `<p>Deseja remover <strong>${food.name}</strong> dos alimentos do paciente?</p>${substitutesNote}`,
         confirmText: 'Remover',
         closeText: 'Cancelar',
       },
@@ -131,7 +190,7 @@ export class PatientFoodsComponent implements OnInit {
 
       this.#nutritionistService.deletePatientFood(this.#patientId, food.id!).subscribe({
         next: () => {
-          this.foods.update(foods => foods.filter(f => f.id !== food.id));
+          this.foods.update(foods => withoutFood(foods, food.id!));
           this.#snackbar.open('Alimento removido');
         },
         error: () => this.#snackbar.open('Erro ao remover alimento'),
