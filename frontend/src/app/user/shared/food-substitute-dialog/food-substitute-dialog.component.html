@@ -1,0 +1,43 @@
+<h2 mat-dialog-title>Substituir "{{ data.food.name }}"</h2>
+
+<mat-dialog-content class="dialog-content">
+  <p class="caption mat-body-small">
+    Opções que seu nutricionista liberou para trocar por este alimento.
+    @if (portions > 1) {
+      A troca mantém as {{ portions }} porções.
+    }
+  </p>
+
+  <div class="substitute-list" role="radiogroup" aria-label="Substituições">
+    @for (food of options; track food.id) {
+      <div
+        class="substitute-option"
+        role="radio"
+        tabindex="0"
+        [class.is-selected]="selectedId() === food.id"
+        [attr.aria-checked]="selectedId() === food.id"
+        [attr.aria-label]="food.name"
+        (click)="select(food.id)"
+        (keydown.enter)="select(food.id)"
+        (keydown.space)="$event.preventDefault(); select(food.id)">
+        <app-food-card [food]="food" [editable]="false"></app-food-card>
+      </div>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="close()">Cancelar</button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    [disabled]="selectedId() === null || saving()"
+    (click)="confirm()">
+    @if (saving()) {
+      Substituindo...
+    } @else {
+      Substituir
+    }
+  </button>
+</mat-dialog-actions>

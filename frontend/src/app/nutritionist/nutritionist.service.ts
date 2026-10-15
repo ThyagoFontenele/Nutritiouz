@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment';
 import { User } from '../user/user';
 import { UserMeal } from '../user/user-meal';
 import { Food } from '../shared/food';
+import { FoodSubstitutesResponse } from '../shared/food-substitution';
 import { NutritionGoals } from '../shared/nutrition-goals';
 import { MealNote } from '../shared/meal-note';
 import { MealType } from '../shared/meal-type';
@@ -80,6 +81,21 @@ export class NutritionistService {
 
   deletePatientFood(patientId: number, foodId: number): Observable<void> {
     return this.#httpClient.delete<void>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods/${foodId}`);
+  }
+
+  /**
+   * Liga alimentos do paciente como substituições de `foodId`, nos dois
+   * sentidos. Devolve as substituições do alimento como ficaram gravadas.
+   */
+  addPatientFoodSubstitutes(patientId: number, foodId: number, foodIds: number[]): Observable<FoodSubstitutesResponse> {
+    return this.#httpClient.post<FoodSubstitutesResponse>(
+      `${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods/${foodId}/substitutes`, { foodIds });
+  }
+
+  /** Desfaz a ligação entre dois alimentos do paciente, nos dois sentidos. */
+  removePatientFoodSubstitute(patientId: number, foodId: number, substituteId: number): Observable<void> {
+    return this.#httpClient.delete<void>(
+      `${environment.apiBaseUrl}/nutritionist/patients/${patientId}/foods/${foodId}/substitutes/${substituteId}`);
   }
 
   getPatientGoals(patientId: number): Observable<NutritionGoals> {

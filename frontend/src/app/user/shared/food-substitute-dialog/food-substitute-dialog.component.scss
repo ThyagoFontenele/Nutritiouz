@@ -1,0 +1,43 @@
+// A largura vem da dialog (520px, até 95vw); o conteúdo só ganha altura mínima
+// para não ficar espremido com uma ou duas opções. Acima disso, rola até o
+// teto do Material (65vh).
+.dialog-content {
+  min-height: 50vh;
+}
+
+.caption {
+  margin: 0 0 4px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Bloco, e não flex: a margem do topo do card escapa da opção (colapso de
+// margem), então o contorno de seleção abraça só o card e a margem vira o
+// espaço entre as opções. Sem largura própria, para não passar da dialog.
+.substitute-list {
+  width: 100%;
+}
+
+.substitute-option {
+  display: block;
+  border-radius: 12px;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  cursor: pointer;
+  transition: outline-color 120ms ease;
+
+  app-food-card {
+    display: block;
+  }
+
+  &:hover {
+    outline-color: var(--mat-sys-outline-variant);
+  }
+
+  &:focus-visible {
+    outline-color: var(--mat-sys-outline);
+  }
+
+  &.is-selected {
+    outline-color: var(--mat-sys-primary);
+  }
+}

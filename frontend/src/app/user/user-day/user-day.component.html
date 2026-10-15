@@ -121,14 +121,6 @@
                   title="Alimentos cadastrados">
                   <mat-icon class="material-symbols-outlined">format_list_bulleted</mat-icon>
                 </button>
-                <button
-                  mat-icon-button
-                  type="button"
-                  (click)="openFoodDialogForMeal($event, meal.type, card)"
-                  [attr.aria-label]="'Adicionar alimento em ' + meal.label"
-                  title="Adicionar alimento">
-                  <mat-icon class="material-symbols-outlined">add</mat-icon>
-                </button>
               }
             </div>
 
@@ -143,6 +135,8 @@
                     [mealType]="meal.type"
                     [editable]="isEditableDate()"
                     [date]="selectedDate()"
+                    [substitutable]="substitutesOf(food.id).length > 0"
+                    (substituteFood)="openSubstituteDialog(meal.id!, $event)"
                   ></app-food-card>
                 }
               }

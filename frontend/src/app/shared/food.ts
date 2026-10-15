@@ -14,4 +14,9 @@ export interface Food {
   mealTypes?: MealType[];
   /** Refeições em que o próprio paciente já registrou o alimento (derivado do uso). */
   usedInMealTypes?: MealType[];
+  /**
+   * Alimentos que o nutricionista ligou a este como substituições, só na lista
+   * de alimentos do paciente vista por ele. Ausente quando não há nenhum.
+   */
+  substituteIds?: number[];
 }

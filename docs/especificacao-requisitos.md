@@ -49,6 +49,7 @@ nutrição** — nenhum dos quais é oferecido pelos principais concorrentes de 
 | **Meta calórica** | Gasto energético diário estimado, usado como referência de consumo (`caloriesBurned`). |
 | **Limite de calorias** | Valor em kcal que o nutricionista define para cada refeição do paciente. O limite do dia não é definido diretamente: é a soma dos limites das quatro refeições e só existe quando todas têm limite; nesse caso substitui a meta calórica estimada como referência de consumo (RN-40, RN-44). |
 | **Anotação da refeição** | Texto livre do nutricionista sobre como o paciente deve montar uma refeição (ex.: "100g de proteína; 60g de arroz ou macarrão; 50g de feijão"), no máximo uma por refeição e independente do limite de calorias (RN-46). |
+| **Substituição definida pelo nutricionista** | Ligação de mão dupla entre dois alimentos prescritos ao mesmo paciente (ex.: carne e peixe), que o paciente pode trocar entre si na refeição. Vale só para aquele paciente (RN-47). Não confundir com a substituição sugerida pela IA (RF-20). |
 | **Vínculo** | Relação nutricionista–paciente, criada por aceite de convite ou quando o próprio nutricionista cadastra a conta do paciente (RN-29). |
 | **Consulta** | Registro clínico-nutricional de um atendimento (`Consultation`). |
 | **Prompt** | Instrução textual enviada ao modelo de linguagem. |
@@ -85,7 +86,7 @@ O sistema é composto por três elementos executáveis e um serviço externo:
 1. **Frontend** — SPA Angular 21 com componentes *standalone*, Angular Material e Tailwind CSS 4.
 2. **Backend** — API REST em Go 1.23 (Gin + GORM), organizada em camadas
    (`router` → `middleware` → `handler` → `validators`/`schemas` → banco).
-3. **Banco de dados** — MySQL 8, com 15 tabelas e integridade referencial declarada.
+3. **Banco de dados** — MySQL 8, com 17 tabelas e integridade referencial declarada.
 4. **Serviço externo de IA** — APIs de *chat completions* (texto e imagem) e de transcrição de
    áudio da OpenAI, acessadas exclusivamente pelo backend, de modo que a chave de API nunca
    transita pelo cliente.
@@ -102,7 +103,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | Registro alimentar por foto, texto e voz, com revisão antes de gravar | Usuário / Paciente |
 | Acompanhamento de progresso calórico | Usuário / Paciente |
 | Vínculo nutricionista–paciente por convite ou cadastro pelo nutricionista | Ambos |
-| Prescrição de alimentos, limites de calorias por refeição (cuja soma forma o limite do dia), valores diários de macronutrientes e anotações de como montar cada refeição | Nutricionista |
+| Prescrição de alimentos e das substituições entre eles, limites de calorias por refeição (cuja soma forma o limite do dia), valores diários de macronutrientes e anotações de como montar cada refeição | Nutricionista |
 | Registro e finalização de consultas com resumo por IA | Nutricionista |
 | Auditoria do histórico de IA do paciente | Nutricionista |
 
@@ -166,6 +167,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-58** | O sistema deve listar o catálogo completo de alimentos já cadastrados do usuário — os que ele já registrou em alguma refeição e os prescritos por seu nutricionista, sinalizando a origem destes últimos — ordenado por nome. | I | `ListUserFoodsHandler` |
 | **RF-59** | O sistema deve permitir selecionar vários alimentos já cadastrados e registrá-los em uma refeição numa única operação, com quantidade individual por alimento, substituindo a quantidade dos que já estiverem na refeição. | I | `SaveMealFoodsBatchHandler` |
 | **RF-77** | Ao alterar o peso de um alimento escolhido no formulário de registro, o sistema deve recalcular proporcionalmente os macronutrientes a partir da porção de origem. | I | `PortionScaler` (`shared/portion-scaler.ts`), `user-meal-form.component.ts`, `food-edit-dialog.component.ts`, `nutritionist-food-form.component.ts` |
+| **RF-97** | O sistema deve oferecer ao paciente, no diário e dentro da janela de edição, um botão de substituir em cada alimento da refeição que tenha substituições definidas pelo nutricionista (RF-96); o botão abre uma janela com os cartões dos alimentos substitutos, já com as porções do alimento que sai, e ao confirmar um deles o sistema troca o alimento na refeição (RN-48). | I | `FoodCardComponent`, `FoodSubstituteDialogComponent`, `UserGoalsService.getMyFoodSubstitutes`, `ListMyFoodSubstitutesHandler`, `SubstituteMealFoodHandler` |
 
 ### 3.3 Assistência por Inteligência Artificial
 
@@ -225,6 +227,7 @@ Toda a comunicação cliente–servidor ocorre sob o prefixo `/api`.
 | **RF-90** | O sistema deve permitir ao nutricionista definir valores diários de macronutrientes — proteínas, carboidratos e gorduras, em gramas —, cada um opcional (RN-41). | I | `PatientMealsTabComponent.saveMacros`, `UpdatePatientGoalsHandler`, tabela `PatientNutritionGoal` |
 | **RF-91** | O sistema deve apresentar ao nutricionista, na aba Refeições da ficha do paciente, sempre os quatro cartões de refeição (café da manhã, almoço, lanche, jantar), sem expandir, com o limite de calorias da refeição quando definido ("700 kcal por dia"), e permitir em cada cartão definir ou remover o limite de calorias da refeição — a soma dos quatro limites forma o limite do dia (RF-89). Os alimentos prescritos (opções para o paciente, sem somar calorias) ficam numa tela própria, aberta por um cartão **Alimentos do paciente** na mesma aba: a lista inteira com as marcações de refeição de cada alimento, filtro por refeição em chips de seleção múltipla e inclusão já marcada com a refeição quando o filtro está em uma só (RN-43). Ao voltar dessa tela, a ficha reabre na aba Refeições. | E | `PatientMealsTabComponent`, `PatientFoodsComponent`, `MealCardComponent`, `CalorieGoalDialogComponent`, tabela `PatientMealCalorieGoal` |
 | **RF-94** | O sistema deve permitir ao nutricionista, em cada cartão da aba Refeições, escrever, alterar ou remover uma anotação em texto livre sobre como o paciente deve montar aquela refeição (ex.: "100g de proteína; 60g de arroz ou macarrão; 50g de feijão"), independente do limite de calorias; o botão da anotação fica destacado nos cartões que já têm uma (RN-46). | I | `PatientMealsTabComponent.openMealNoteDialog`, `MealNoteDialogComponent`, `UpdatePatientMealNoteHandler`, tabela `PatientMealNote` |
+| **RF-96** | O sistema deve permitir ao nutricionista, em cada alimento da tela de alimentos do paciente, ligar um ou mais outros alimentos prescritos ao mesmo paciente como substituições, por uma janela igual à seleção em lote do paciente (RF-59) sem os botões de quantidade; o alimento mostra as substituições ligadas, e cada uma pode ser removida dali (RN-47). | I | `PatientFoodsComponent`, `FoodSubstitutesDialogComponent`, `FoodSelectListComponent`, `AddPatientFoodSubstitutesHandler`, `RemovePatientFoodSubstituteHandler`, tabela `PatientFoodSubstitution` |
 
 ### 3.7 Consultas
 
@@ -315,6 +318,8 @@ revisão (RF-81): a IA propõe os alimentos, o usuário decide o que é gravado.
 | **RN-44** | O nutricionista não define o limite de calorias do dia: ele é a soma dos limites das quatro refeições (café da manhã, almoço, lanche, jantar) e só existe quando todas têm limite. Com alguma refeição sem limite, não há limite do dia e o paciente segue com a própria estimativa (`User.caloriesBurned`) no anel, no dashboard e no histórico visto pelo nutricionista. O backend calcula o valor a cada leitura e gravação e o devolve como `dailyCalories`, somente leitura; não é gravado. Na aba Refeições, o cabeçalho mostra "Limite de calorias: 2000 kcal por dia" ou, enquanto faltar refeição, "Defina o limite das 4 refeições para definir o limite diário - 1800 kcal.", com a soma das refeições que já têm limite (sem nenhuma, a parte " - X kcal" é omitida). | `dailyCaloriesFromMeals`, `PatientMealsTabComponent` |
 | **RN-45** | Todo alimento prescrito pelo nutricionista tem ao menos uma refeição marcada: criar ou editar sem nenhuma é recusado com `400` ("at least one meal type is required"), e no formulário a última refeição marcada não pode ser desmarcada. Os alimentos registrados pelo paciente não têm essa exigência. | `validatePrescribedMealTypes`, `NutritionistFoodFormComponent.isOnlySelectedMealType` |
 | **RN-46** | A anotação da refeição é texto livre de até 2 000 caracteres, no máximo uma por refeição (tipo 1 a 4) e independente do limite de calorias: uma refeição pode ter anotação sem limite e vice-versa. Os espaços das pontas são descartados e texto vazio remove a anotação; cada gravação altera só a refeição enviada. O texto é exibido como texto puro, preservando as quebras de linha, e sai no desfazimento do vínculo, como os limites (RN-42). | `normalizeMealNote`, `saveMealNote`, `deleteMealNotes` |
+| **RN-47** | A substituição definida pelo nutricionista liga dois alimentos prescritos ao mesmo paciente e é de mão dupla: ligar a carne ao peixe põe o peixe nas substituições da carne e a carne nas do peixe, e remover a ligação por qualquer um dos lados desfaz os dois. Vale só para aquele paciente, mesmo que o alimento também apareça para outro. Ligar um alimento não prescrito ao paciente é recusado com `404`, e ligar um alimento a ele mesmo, com `400`; religar um par já ligado não muda nada. Tirar a prescrição de um alimento apaga as substituições dele, e o desfazimento do vínculo apaga todas as do par (RN-42). | `sanitizeSubstituteIDs`, `addFoodSubstitutes`, `removeFoodSubstitute`, `deleteFoodSubstitutions`, `deletePatientFoodSubstitutions` |
+| **RN-48** | Na troca feita pelo paciente, o alimento sai da refeição e o substituto entra no lugar com as mesmas porções; se o substituto já estava na refeição, as porções se somam, até 999. A troca é uma transação só e só aceita um substituto que o nutricionista ligou àquele alimento para o próprio paciente (senão, `404`). Ela vale para o alimento como foi prescrito: uma porção com peso alterado pelo paciente vira outro alimento (RN-08) e não tem substituições. | `substituteMealFood`, `UserMealStore.replaceFood` |
 
 ---
 
@@ -434,6 +439,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/user/weight` | PUT | Usuário | RF-87, RF-88 |
 | `/api/user/goals` | GET | Usuário | RF-92, RF-93 |
 | `/api/user/meal-notes` | GET | Usuário | RF-95 |
+| `/api/user/food-substitutes` | GET | Usuário | RF-97 |
 | `/api/user` | DELETE | Usuário | RF-09 |
 | `/api/nutritionist` | POST | Público | RF-03 |
 | `/api/auth/signIn` | POST | Público | RF-04 |
@@ -448,6 +454,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/food/search` | GET | Usuário | RF-14, RF-38 |
 | `/api/meal/food/batch` | POST | Usuário | RF-59 |
 | `/api/meal/food/batch/new` | POST | Usuário | RF-81, RF-82 |
+| `/api/meal/food/substitute` | POST | Usuário | RF-97 |
 | `/api/ai/food/macro` | POST | Usuário | RF-19 |
 | `/api/ai/food/replace` | POST | Usuário | RF-20, RF-21, RF-24, RF-26 |
 | `/api/ai/food/suggestion` | POST | Usuário | RF-22, RF-24, RF-26 |
@@ -463,6 +470,8 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/nutritionist/patients/:id` | GET / DELETE | Nutricionista | RF-40, RF-61 |
 | `/api/nutritionist/patients/:id/foods` | GET / POST | Nutricionista | RF-41, RF-84 |
 | `/api/nutritionist/patients/:id/foods/:foodId` | PUT / DELETE | Nutricionista | RF-41, RF-84 |
+| `/api/nutritionist/patients/:id/foods/:foodId/substitutes` | POST | Nutricionista | RF-96 |
+| `/api/nutritionist/patients/:id/foods/:foodId/substitutes/:substituteId` | DELETE | Nutricionista | RF-96 |
 | `/api/nutritionist/patients/:id/meals` | GET | Nutricionista | RF-85 |
 | `/api/nutritionist/patients/:id/goals` | GET / PUT | Nutricionista | RF-89, RF-90, RF-91, RF-93 |
 | `/api/nutritionist/patients/:id/meal-notes` | GET | Nutricionista | RF-94 |
@@ -486,11 +495,11 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `Nutritionist` | RF-03, RF-04, RF-39 |
 | `UserFood` | RF-11, RF-14, RF-15, RF-16, RF-41, RF-42, RF-58, RF-59, RF-82 |
 | `UserDayMeal` | RF-11, RF-12, RF-13, RF-17, RF-29, RF-58, RF-59, RF-82 |
-| `MealFood` | RF-11, RF-16, RF-18, RF-30, RF-58, RF-59, RF-82 |
+| `MealFood` | RF-11, RF-16, RF-18, RF-30, RF-58, RF-59, RF-82, RF-97 |
 | `UserAiHistory` | RF-26, RF-43, RF-52, RF-56 |
 | `PatientInvite` | RF-35, RF-36, RF-37 |
 | `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40, RF-60, RF-61 |
-| `NutritionistPatientFood` | RF-38, RF-41, RF-42 |
+| `NutritionistPatientFood` | RF-38, RF-41, RF-42, RF-96 |
 | `Consultation` | RF-44 a RF-51 |
 | `AiHistoryFeedback` | RF-52 a RF-57 |
 | `FoodMealType` | RF-59, RF-84, RF-91 |
@@ -498,6 +507,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `PatientNutritionGoal` | RF-90, RF-92 |
 | `PatientMealCalorieGoal` | RF-89, RF-91, RF-92, RF-93 |
 | `PatientMealNote` | RF-94, RF-95 |
+| `PatientFoodSubstitution` | RF-96, RF-97 |
 
 ### 7.3 Requisitos de IA × artefatos de *prompt*
 

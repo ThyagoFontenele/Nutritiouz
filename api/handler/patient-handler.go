@@ -48,6 +48,7 @@ func findUserNutritionist(userID uint) (link schemas.NutritionistPatient, ok boo
 // As prescrições (NutritionistPatientFood) daquele profissional saem junto,
 // porque a busca de alimentos do paciente filtra a bridge só por patient_id —
 // sem isso o ex-paciente continuaria vendo alimentos do profissional anterior.
+// As substituições entre esses alimentos saem com eles.
 // O feedback sobre as interações com a IA sai pelo mesmo motivo: é conteúdo que
 // o paciente vê na própria tela, não prontuário.
 // As consultas são preservadas como histórico clínico: a leitura delas já é
@@ -57,6 +58,10 @@ func unlinkPatient(nutritionistID, patientID uint) error {
 		if err := tx.Table(tables.NutritionistPatientFood).
 			Where("nutritionist_id = ? AND patient_id = ?", nutritionistID, patientID).
 			Delete(&schemas.NutritionistPatientFood{}).Error; err != nil {
+			return err
+		}
+
+		if err := deletePatientFoodSubstitutions(tx, nutritionistID, patientID); err != nil {
 			return err
 		}
 

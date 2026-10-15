@@ -220,3 +220,20 @@ CREATE TABLE nutritiouz.PatientMealNote (
     FOREIGN KEY (patient_id) REFERENCES User(id) ON DELETE CASCADE,
     FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE
 );
+
+-- Substituições entre alimentos prescritos ao paciente (ex.: carne <-> peixe).
+-- A ligação é de mão dupla e é gravada nos dois sentidos, na mesma transação:
+-- ler as substituições de um alimento é só filtrar por food_id. Vale só para
+-- este paciente, mesmo que o alimento apareça para outro.
+CREATE TABLE nutritiouz.PatientFoodSubstitution (
+    patient_id      int      NOT NULL,
+    food_id         int      NOT NULL,
+    substitute_id   int      NOT NULL,
+    nutritionist_id int      NOT NULL,
+    created_at      datetime NOT NULL,
+    PRIMARY KEY (patient_id, food_id, substitute_id),
+    FOREIGN KEY (patient_id) REFERENCES User(id) ON DELETE CASCADE,
+    FOREIGN KEY (food_id) REFERENCES UserFood(id) ON DELETE CASCADE,
+    FOREIGN KEY (substitute_id) REFERENCES UserFood(id) ON DELETE CASCADE,
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE
+);

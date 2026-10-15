@@ -7,6 +7,7 @@ import { UserMeal } from './user-meal';
 import { Food } from '../shared/food';
 import { UserMealFood } from '../shared/user-meal-food';
 import { MealFoodsBatchRequest, MealFoodsBatchResponse, NewMealFoodsBatchRequest } from '../shared/meal-foods-batch';
+import { SubstituteMealFoodRequest, SubstituteMealFoodResponse } from '../shared/food-substitution';
 import { DayTotals } from './user-dashboard/day-totals';
 
 @Injectable({
@@ -45,6 +46,11 @@ export class UserMealService {
   /** Registra alimentos que ainda não estão no catálogo, todos de uma vez. */
   saveNewFoodsBatch(payload: NewMealFoodsBatchRequest): Observable<MealFoodsBatchResponse> {
     return this.#httpClient.post<MealFoodsBatchResponse>(`${environment.apiBaseUrl}/meal/food/batch/new`, payload);
+  }
+
+  /** Troca um alimento da refeição por uma substituição definida pelo nutricionista. */
+  substituteFood(request: SubstituteMealFoodRequest): Observable<SubstituteMealFoodResponse> {
+    return this.#httpClient.post<SubstituteMealFoodResponse>(`${environment.apiBaseUrl}/meal/food/substitute`, request);
   }
 
   searchFood(query: string): Observable<Food[]> {

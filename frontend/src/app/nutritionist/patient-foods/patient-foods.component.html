@@ -53,13 +53,40 @@
   } @else {
     <div class="foods-list">
       @for (food of filteredFoods(); track food.id) {
+        @let substitutes = substitutesByFood().get(food.id!) ?? [];
         <app-food-card
           [food]="food"
           [editable]="true"
           [showMealTypes]="true"
           (editFood)="openEditDialog($event)"
-          (deleteFood)="confirmDelete($event)"
-        ></app-food-card>
+          (deleteFood)="confirmDelete($event)">
+          <div class="substitutes">
+            <div class="substitutes-header">
+              <span class="mat-label-large substitutes-title">
+                <mat-icon class="material-symbols-outlined">swap_horiz</mat-icon>
+                Substituições
+              </span>
+              <button mat-button type="button" class="add-substitute" (click)="openSubstitutesDialog(food)">
+                <mat-icon>add</mat-icon>
+                Adicionar substituição
+              </button>
+            </div>
+            @if (substitutes.length > 0) {
+              <mat-chip-set class="substitute-chips" [attr.aria-label]="'Substituições de ' + food.name">
+                @for (substitute of substitutes; track substitute.id) {
+                  <mat-chip (removed)="removeSubstitute(food, substitute)">
+                    {{ substitute.name }} · {{ substitute.weight }}g
+                    <button matChipRemove [attr.aria-label]="'Remover ' + substitute.name + ' das substituições'">
+                      <mat-icon>cancel</mat-icon>
+                    </button>
+                  </mat-chip>
+                }
+              </mat-chip-set>
+            } @else {
+              <span class="mat-body-small hint">Nenhuma substituição</span>
+            }
+          </div>
+        </app-food-card>
       }
     </div>
   }

@@ -47,6 +47,7 @@ api/
 │   ├── nutritionist-food-handler.go
 │   ├── nutrition-goal-handler.go   # limites do nutricionista (macros, kcal por refeição; kcal do dia = soma)
 │   ├── meal-note-handler.go        # anotações do nutricionista sobre como montar cada refeição
+│   ├── food-substitution-handler.go # substituições entre alimentos do paciente e a troca na refeição
 │   └── patient-handler.go
 ├── schemas/                 # Modelos GORM + DTOs de resposta
 │   ├── user.go
@@ -60,6 +61,7 @@ api/
 │   ├── patient-invite.go
 │   ├── patient-nutrition-goal.go   # PatientNutritionGoal, PatientMealCalorieGoal, NutritionGoalsDTO
 │   ├── patient-meal-note.go        # PatientMealNote, MealNoteDTO, MealNoteMaxLength
+│   ├── patient-food-substitution.go # PatientFoodSubstitution e os DTOs das substituições
 │   ├── login.go
 │   └── user-*-type.go       # enums
 ├── validators/              # Validação de payloads de entrada
@@ -184,6 +186,7 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | PUT | `/user/weight` | `RequireAuth` — só peso e meta calórica |
 | GET | `/user/goals` | `RequireAuth` — limites de calorias e macros que o nutricionista definiu para o paciente logado, no formato `NutritionGoalsDTO` (com `dailyCalories` calculado) |
 | GET | `/user/meal-notes` | `RequireAuth` — anotações do nutricionista sobre como montar cada refeição, `[{ mealType, notes }]` ordenado por refeição; `[]` sem nenhuma |
+| GET | `/user/food-substitutes` | `RequireAuth` — substituições que o nutricionista definiu, `[{ foodId, substitutes: [FoodDTO] }]`; só pares com os dois alimentos ainda prescritos; `[]` sem nenhuma |
 | GET | `/user/invites` | `RequireAuth` |
 | PUT | `/user/invites/:id` | `RequireAuth` |
 | GET | `/user/nutritionist` | `RequireAuth` |
@@ -214,6 +217,7 @@ cronológica (teto de 200).
 | POST | `/meal/food` | `RequireAuth` |
 | POST | `/meal/food/batch` | `RequireAuth` |
 | POST | `/meal/food/batch/new` | `RequireAuth` — alimentos novos (nome + macros) em lote, tudo-ou-nada; reaproveita alimento idêntico já registrado pelo usuário e soma a quantidade |
+| POST | `/meal/food/substitute` | `RequireAuth` — `{ mealId, foodId, substituteId }` troca o alimento da refeição por uma substituição definida pelo nutricionista, numa transação; devolve `{ mealId, replacedFoodId, food }`. `404` se a refeição não é do usuário, o alimento não está nela ou o par não está ligado |
 | DELETE | `/meal/food` | `RequireAuth` |
 
 **`GET /food` vs `GET /food/search`.** O primeiro devolve o catálogo inteiro
@@ -264,7 +268,9 @@ resposta traz `replacedFoodId`.
 | GET | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` |
 | POST | `/nutritionist/patients/:id/foods` | `RequireNutritionistAuth` — `mealTypes` com ao menos uma refeição (1..4), senão `400` |
 | PUT | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` — mesma regra de `mealTypes` do `POST` |
-| DELETE | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` |
+| DELETE | `/nutritionist/patients/:id/foods/:foodId` | `RequireNutritionistAuth` — apaga junto as substituições do alimento |
+| POST | `/nutritionist/patients/:id/foods/:foodId/substitutes` | `RequireNutritionistAuth` — `{ foodIds }` liga alimentos prescritos ao paciente como substituições de `:foodId`, nos dois sentidos; devolve `{ substituteIds }` do alimento como ficaram. `400` para lista vazia, id zero ou o próprio alimento; `404` se algum não está prescrito ao paciente |
+| DELETE | `/nutritionist/patients/:id/foods/:foodId/substitutes/:substituteId` | `RequireNutritionistAuth` — desfaz a ligação nos dois sentidos |
 | GET | `/nutritionist/foods/search` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/patients/:id/goals` | `RequireNutritionistAuth` — limites do paciente, com `dailyCalories` calculado; sem nada gravado, tudo `null` e `meals: []` |
 | PUT | `/nutritionist/patients/:id/goals` | `RequireNutritionistAuth` — substitui **todos** os limites numa transação e devolve o DTO com `dailyCalories` recalculado (o enviado é ignorado); `400` para macro fora de 1..1000 g, refeição fora de 1..10000 kcal ou tipo de refeição inválido ou repetido |
@@ -301,6 +307,22 @@ em runas, não bytes); texto vazio apaga a linha, senão faz *upsert*. Quebras d
 são mantidas e o front mostra o texto como está, sem HTML. O desvínculo também apaga
 as anotações do par (`deleteMealNotes`, na mesma transação), então
 `GET /user/meal-notes` não confere o vínculo.
+
+**Substituições entre alimentos.** O nutricionista liga alimentos que prescreveu ao paciente
+como substituíveis entre si (carne ↔ peixe), em `PatientFoodSubstitution`. A ligação é de mão
+dupla e é **gravada nos dois sentidos** numa transação (`addFoodSubstitutes`), então ler as de
+um alimento é só filtrar por `food_id`; a remoção apaga os dois sentidos num statement só. Vale
+**só para aquele paciente**: o mesmo `UserFood` pode estar prescrito a outro, e a chave tem
+`patient_id`. `allPrescribed` recusa com `404` qualquer id fora de `NutritionistPatientFood`
+daquele par. `GET .../foods` devolve em cada alimento `substituteIds` (omitido quando vazio,
+`attachSubstituteIDs`), e o front mapeia os ids para os alimentos da própria lista. Tirar a
+prescrição (`DeletePatientFoodHandler`) apaga as ligações do alimento na mesma transação da
+ponte, porque o `UserFood` pode sobreviver e a cascata da FK não dispararia; o desvínculo apaga
+todas as do par (`deletePatientFoodSubstitutions`). Do lado do paciente, `GET
+/user/food-substitutes` filtra os dois lados pelos prescritos, e `POST /meal/food/substitute`
+(`substituteMealFood`) troca numa transação: trava a linha do alimento em `MealFood`, confere a
+ligação, apaga o alimento e grava o substituto com as mesmas porções — somando, até 999, se ele
+já estava na refeição.
 
 ### Nutritionist — Consultations
 | Método | Rota | Middleware |

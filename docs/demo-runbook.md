@@ -50,7 +50,7 @@ docker-compose up -d
 ```
 
 Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem:
-1. `api/db/tables.sql` → cria as 15 tabelas
+1. `api/db/tables.sql` → cria as 17 tabelas
 2. `api/db/seed.sql` → popula o cenário de demonstração
 
 > Não há `AutoMigrate` no backend nem execução de SQL pela aplicação: a criação das
@@ -60,7 +60,9 @@ Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem
 > `api/db/migrations/005-patient-nutrition-goals.sql` (ou recriar com o comando abaixo, que
 > também traz os limites do João no seed). Banco criado antes das anotações das refeições:
 > aplicar `api/db/migrations/006-patient-meal-notes.sql` (o seed traz anotações no almoço e
-> no jantar do João).
+> no jantar do João). Banco criado antes das substituições de alimentos: aplicar
+> `api/db/migrations/007-patient-food-substitutions.sql` (o seed liga a salada com atum ao
+> prato do almoço e ao do jantar do João).
 
 **Para recriar/re-semear** (ex.: rodou o demo e quer estado limpo):
 
@@ -121,6 +123,10 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
    sem nada registrado, porque tem limite. O almoço e o jantar têm o ícone de nota: tocar nele
    abre a anotação do nutricionista de como montar a refeição ("100g de proteína; 60g de arroz
    ou macarrão; 50g de feijão...").
+   O prato do almoço e o do jantar têm o botão de substituir (setas) no próprio cartão: tocar
+   no do almoço abre a janela "Substituir" com o nome do prato e a **Salada com atum**, a opção que o
+   nutricionista liberou; escolher e confirmar troca o prato na refeição, com as mesmas
+   porções, e o anel acompanha.
 2. **Adicionar alimento** — buscar um alimento e usar **IA → cálculo de macros** (`/ai/food/macro`).
 3. **Funções de IA** (botão IA):
    - **Sugestão** do melhor alimento (`/ai/food/suggestion`)
@@ -148,7 +154,11 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
    "750 kcal por dia"); depois o cartão **Alimentos do paciente** e, por fim, os valores
    diários de macros, opcionais.
    Abrir **Alimentos**: a lista dos alimentos prescritos com as tags de refeição e os chips
-   que filtram por refeição. São opções para o paciente, não uma refeição montada. Marcar só
+   que filtram por refeição. São opções para o paciente, não uma refeição montada. Cada
+   alimento mostra as **Substituições**: a salada com atum aparece ligada aos dois pratos, e
+   cada prato a ela — a ligação é de mão dupla. Usar **Adicionar substituição** num prato
+   (a mesma lista da seleção em lote do paciente, sem os botões de - e +) e mostrar o outro
+   lado ganhando a ligação; remover pelo "x" do chip. Marcar só
    **Almoço** e mostrar que **Adicionar** já vem com o almoço marcado; voltar pela seta e
    mostrar que cai de novo na aba Refeições. Mostrar o alvo do cartão
    (abre "Limite de calorias do Almoço", com **Remover limite**). Ao lado de
@@ -193,7 +203,7 @@ foi dada, e não fica só no lado do nutri.
 usados, registro por foto, por texto e por voz (com revisão antes de gravar),
 cálculo/substituição/sugestão/equivalência por IA, dashboard, cadastro/login (usuário e
 nutri), convite de paciente, cadastro de paciente pelo nutri, prescrição de alimentos com tags
-de refeição, limites do nutricionista (kcal por refeição, cuja soma é o limite do dia, e macros) exibidos no
+de refeição e substituições entre eles (com a troca no diário do paciente), limites do nutricionista (kcal por refeição, cuja soma é o limite do dia, e macros) exibidos no
 diário do paciente, anotações do nutricionista de como montar cada refeição, histórico de refeições do paciente, consulta com resumo por IA, histórico de IA do
 paciente, feedback do nutricionista sobre as interações com a IA (com aviso e tela de leitura
 no lado do paciente).
@@ -207,6 +217,8 @@ no lado do paciente).
   Mifflin-St Jeor, não uma medida.
 - Os limites **não têm histórico**: dias passados mostram o limite atual. O mesmo vale para as
   anotações das refeições.
+- A substituição liga o alimento **como foi prescrito**: se o paciente mudou o peso de uma
+  porção ao registrar, aquilo virou outro alimento e não ganha o botão de substituir.
 - O **histórico de IA não inclui o cálculo de macros** (`GetFoodMacroHandler` não grava histórico;
   apenas sugestão/substituição/equivalência são registradas) — logo, macro não recebe feedback.
 - A tela de feedback do paciente é **somente leitura**. Não é um chat: o paciente não responde.

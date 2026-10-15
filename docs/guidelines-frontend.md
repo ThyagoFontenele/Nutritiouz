@@ -36,7 +36,8 @@ frontend/src/app/
 │   ├── user-day/              # Tela principal (meals do dia)
 │   ├── user-profile/
 │   ├── shared/meal-note-view-dialog/  # Anotação da refeição, só leitura
-│   ├── user-goals.service.ts  # GET /user/goals e /user/meal-notes — o que o nutricionista definiu
+│   ├── shared/food-substitute-dialog/ # Troca de um alimento da refeição pela substituição do nutricionista
+│   ├── user-goals.service.ts  # GET /user/goals, /user/meal-notes e /user/food-substitutes — o que o nutricionista definiu
 │   └── user.service.ts
 ├── nutritionist/              # Rotas e serviços do nutricionista
 │   ├── patient-list/
@@ -45,7 +46,8 @@ frontend/src/app/
 │   │   ├── calorie-goal-dialog/           # Limite de calorias do dia ou de uma refeição
 │   │   ├── meal-note-dialog/              # Anotação de como montar uma refeição
 │   │   └── nutritionist-food-form/        # Prescrever/editar alimento
-│   ├── patient-foods/         # Alimentos do paciente: lista com tags e filtro por refeição
+│   ├── patient-foods/         # Alimentos do paciente: lista com tags, filtro por refeição e substituições
+│   │   └── food-substitutes-dialog/       # Escolha das substituições de um alimento
 │   └── nutritionist.service.ts
 └── shared/                    # Componentes e serviços compartilhados
     ├── user-meal.store.ts     # Store de signals para refeições
@@ -55,6 +57,9 @@ frontend/src/app/
     ├── portion-scaler.ts      # Recalcula macros ao mudar o peso
     ├── nutrition-goals.ts     # NutritionGoals (limites do nutricionista) + helpers por refeição
     ├── meal-note.ts           # MealNote (anotação de como montar a refeição) + helpers
+    ├── food-substitution.ts   # FoodSubstitutes + helpers que ligam/desligam os dois lados na lista local
+    ├── food-card/             # Card do alimento; slot de conteúdo e botão de substituir (substitutable)
+    ├── food-select-list/      # Busca + lista de marcar, com - e + opcionais (seleção em lote e substituições)
     ├── meal-card/             # Cartão de refeição (diário do paciente; aba Refeições com expandable=false)
     ├── nutrient-item/         # Macro do dia; mostra "Xg / Yg" quando há valor do nutricionista
     ├── nutritiouz-toolbar/
@@ -123,7 +128,12 @@ Modelo em `app/shared/meal-note.ts`: `{ mealType, notes }`, texto livre de até 
 - **Nutricionista:** a aba Refeições carrega a lista (`listPatientMealNotes`) ao abrir. O botão `sticky_note_2` no header de cada card abre a `meal-note-dialog`, que fecha com `{ notes }` (vazio = remover) e salva **só aquela refeição** (`savePatientMealNote`, `PUT` por refeição) — use `withMealNote` para atualizar a lista local. Com anotação o ícone fica preenchido e na cor primária.
 - **Paciente:** `UserGoalsService.getMyMealNotes()` no `user-day`. Só a refeição com anotação ganha o ícone `sticky_note_2` no header do card, em qualquer dia (fica fora do `@if` da janela de edição), e uma refeição sem registro mas com anotação ganha um card vazio, como acontece com o limite. O clique abre a `meal-note-view-dialog`, só leitura. O texto é sempre interpolado (`{{ }}` com `white-space: pre-line`), nunca `innerHTML`.
 
-### 4.5 Quando criar um novo store
+### 4.5 Substituições de alimentos (`FoodSubstitutes`)
+O nutricionista liga alimentos prescritos ao paciente como substituíveis entre si (carne ↔ peixe). A ligação é de mão dupla e vale só para aquele paciente; o backend a grava nos dois sentidos. Modelo e helpers em `app/shared/food-substitution.ts`. Não há store:
+- **Nutricionista:** `GET .../foods` traz `substituteIds` em cada alimento (ausente quando vazio), e `PatientFoodsComponent` mapeia os ids para os alimentos da própria lista (`substitutesByFood`). Cada `app-food-card` recebe, pelo slot de conteúdo, a seção **Substituições**: chips removíveis e o botão **Adicionar substituição**, que abre a `food-substitutes-dialog` só com os alimentos ainda não ligados. A dialog usa a `app-food-select-list` — a mesma lista da seleção em lote do paciente, sem `quantities`, logo sem os botões de - e + — e grava ao confirmar. Na tela, atualize os dois lados com `linkSubstitutes`/`unlinkSubstitutes`, e use `withoutFood` ao remover um alimento (o backend apaga as ligações dele). A resposta da edição de um alimento não traz `substituteIds`: preserve os da lista.
+- **Paciente:** `UserGoalsService.getMyFoodSubstitutes()` no `user-day`. O alimento da refeição com substituições recebe `[substitutable]="true"` no `app-food-card`, que mostra o botão `swap_horiz` só com `editable` (janela de edição) e emite `substituteFood`. O card não abre a dialog porque a `food-substitute-dialog` também desenha `app-food-card` (seria import circular): quem abre é o `user-day`. A dialog mostra os substitutos com as porções do alimento que sai, grava pelo `POST /meal/food/substitute` e atualiza a store com `replaceFood`, que troca no mesmo lugar. A ligação é por id do alimento: uma porção com peso alterado pelo paciente é outro alimento e não tem substituições.
+
+### 4.6 Quando criar um novo store
 Crie um store somente quando:
 1. O estado for compartilhado por **dois ou mais componentes não relacionados por rota**.
 2. Houver derivações computadas que façam sentido reutilizar.

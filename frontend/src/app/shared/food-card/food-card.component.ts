@@ -47,6 +47,14 @@ export class FoodCardComponent {
   showMealTypes = input(false);
 
   /**
+   * Mostra o botão de substituir, para o alimento da refeição que tem
+   * substituições definidas pelo nutricionista. O card só emite: quem o usa
+   * abre a troca, porque a dialog dela também desenha este card.
+   */
+  substitutable = input(false);
+  substituteFood = output<Food>();
+
+  /**
    * Sem `mealId` o alimento não pertence a uma refeição (catálogo do nutricionista), e as
    * ações internas do card — que operam sobre o vínculo refeição/alimento — não se aplicam.
    * Nesse caso o menu apenas emite, e quem usa o card decide como editar/excluir.

@@ -118,6 +118,13 @@ INSERT INTO nutritiouz.FoodMealType (food_id, meal_type) VALUES
   (4, 2), (4, 4),
   (6, 4);
 
+-- Substituições entre os alimentos prescritos ao João, gravadas nos dois
+-- sentidos: a salada com atum troca pelo prato do almoço e pelo do jantar. No
+-- app do paciente, os dois pratos de hoje ganham o botão de substituir.
+INSERT INTO nutritiouz.PatientFoodSubstitution (patient_id, food_id, substitute_id, nutritionist_id, created_at) VALUES
+  (1, 3, 4, 1, NOW()), (1, 4, 3, 1, NOW()),
+  (1, 6, 4, 1, NOW()), (1, 4, 6, 1, NOW());
+
 -- ---------------------------------------------------------------------------
 -- Limites do nutri para o João: macros do dia e kcal de cada refeição. Com as
 -- quatro refeições preenchidas, o limite do dia é a soma: 2000 kcal.

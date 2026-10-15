@@ -43,6 +43,8 @@ import { UserGoalsService } from '../user-goals.service';
 import { UserMeal } from '../user-meal';
 import { MealNote, mealNoteText } from '../../shared/meal-note';
 import { MealNoteViewDialogComponent, MealNoteViewDialogData } from '../shared/meal-note-view-dialog/meal-note-view-dialog.component';
+import { FoodSubstitutes } from '../../shared/food-substitution';
+import { FoodSubstituteDialogComponent, FoodSubstituteDialogData } from '../shared/food-substitute-dialog/food-substitute-dialog.component';
 
 /** Card exibido no dia: uma refeição registrada ou uma vazia que tem meta ou anotação. */
 type MealCardView = Pick<UserMeal, 'id' | 'type' | 'label' | 'calories' | 'foods'>;
@@ -92,6 +94,11 @@ export class UserDayComponent implements OnInit {
   readonly dailyGoal = computed(() => this.goals()?.dailyCalories ?? this.#caloriesBurned);
   /** Como montar cada refeição, segundo o nutricionista; vazio sem nutricionista. */
   readonly mealNotes = signal<MealNote[]>([]);
+  /** Substituições que o nutricionista liberou, por alimento; vazio sem nutricionista. */
+  readonly foodSubstitutes = signal<FoodSubstitutes[]>([]);
+  readonly #substitutesByFood = computed(
+    () => new Map(this.foodSubstitutes().map(entry => [entry.foodId, entry.substitutes]))
+  );
 
   /**
    * Refeições registradas mais as que têm meta ou anotação e ainda estão
@@ -170,6 +177,7 @@ export class UserDayComponent implements OnInit {
     this.loadMeals(this.selectedDate());
     this.loadGoals();
     this.loadMealNotes();
+    this.loadFoodSubstitutes();
     // Esta é a tela inicial do paciente e a única com o badge, então recalcular
     // aqui cobre tanto abrir o app quanto voltar da tela de feedback.
     this.feedbackNotification.refresh();
@@ -197,6 +205,26 @@ export class UserDayComponent implements OnInit {
 
   mealNote(type: MealType): string | null {
     return mealNoteText(this.mealNotes(), type);
+  }
+
+  /** Sem substituições (ou se a busca falhar) os alimentos ficam sem o botão. */
+  loadFoodSubstitutes(): void {
+    this.#userGoalsService.getMyFoodSubstitutes().subscribe({
+      next: substitutes => this.foodSubstitutes.set(substitutes),
+      error: () => this.foodSubstitutes.set([]),
+    });
+  }
+
+  substitutesOf(foodId: number | undefined): Food[] {
+    return foodId === undefined ? [] : this.#substitutesByFood().get(foodId) ?? [];
+  }
+
+  openSubstituteDialog(mealId: number, food: Food): void {
+    this.dialog.open(FoodSubstituteDialogComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+      data: { mealId, food, substitutes: this.substitutesOf(food.id) } satisfies FoodSubstituteDialogData,
+    });
   }
 
   /**
@@ -251,18 +279,6 @@ export class UserDayComponent implements OnInit {
     this.dialog.open(FoodPickerDialogComponent, {
       width: '520px',
       data: { mealType, day: this.selectedDate() }
-    });
-  }
-
-  openFoodDialogForMeal(event: MouseEvent, mealType: MealType, card: MealCardComponent): void {
-    event.stopPropagation();
-    event.preventDefault();
-    card.open();
-    this.dialog.open(UserMealFormComponent, { 
-      data: {
-        mealType,
-        day: this.selectedDate()
-      }
     });
   }
 
