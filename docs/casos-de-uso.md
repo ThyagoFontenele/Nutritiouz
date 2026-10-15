@@ -214,7 +214,7 @@
 
 **Fluxo principal**
 
-1. O usuário abre o formulário a partir da refeição desejada; o tipo é pré-selecionado.
+1. O usuário abre o formulário pelo botão **Registrar** do diário e escolhe a refeição. (O cabeçalho de cada refeição só tem o botão de lista, do CDU-24.)
 2. Digita o nome do alimento. A partir de três caracteres, o sistema sugere alimentos já usados e alimentos prescritos por seu nutricionista, estes últimos sinalizados.
 3. O usuário seleciona uma sugestão — que preenche todos os campos — ou informa nome e peso manualmente.
 4. Os campos de macronutrientes permanecem desabilitados até que nome e peso estejam válidos; então são liberados para preenchimento manual ou por CDU-07.
@@ -614,7 +614,7 @@
 
 1. Ao abrir o diário, o sistema carrega as substituições definidas pelo nutricionista; os alimentos da refeição que têm alguma ganham o botão de substituir no próprio cartão.
 2. O usuário aciona o botão no alimento (a carne).
-3. O sistema abre a janela "Substituir alimento" com o cartão de cada substituto, já com as porções do alimento que sai.
+3. O sistema abre a janela *Substituir "Carne"*, com o nome do alimento no título, e o cartão de cada substituto, já com as porções do alimento que sai.
 4. O usuário escolhe um dos cartões (o peixe) e confirma.
 5. O sistema verifica que a refeição é do usuário, que o alimento está nela e que o substituto foi ligado a ele pelo nutricionista, e faz a troca numa transação: a carne sai e o peixe entra com as mesmas porções.
 6. A *store* local troca o alimento no mesmo lugar do cartão, os totais do dia são recalculados e o sistema confirma com "Alimento substituído".
@@ -1186,7 +1186,7 @@ artigo e para a construção de uma suíte de testes.
 | T-64 | Nutricionista define limite em só três refeições (somando 1800 kcal) | CDU-30, CDU-06 | `dailyCalories` nulo; a aba mostra "Defina o limite das 4 refeições para definir o limite diário - 1800 kcal." e o anel do paciente usa a estimativa; ao definir a quarta, o limite do dia vira a soma das quatro |
 | T-65 | `PUT .../goals` enviado direto à API com `dailyCalories: 5000` e limite nas quatro refeições | CDU-30 | `dailyCalories` da resposta é a soma das refeições; o valor enviado é ignorado |
 | T-66 | Nutricionista grava no almoço "100g de proteína; 60g de arroz ou macarrão; 50g de feijão", uma linha por item | CDU-31, CDU-06 | O ícone do almoço fica preenchido na aba Refeições; no diário do paciente o cartão do almoço ganha o ícone de nota e a janela mostra o texto com as três linhas; os limites de calorias não mudam |
-| T-67 | Paciente sem nada registrado num dia passado, com anotação só no jantar | CDU-06 | O cartão do jantar aparece com o ícone, mesmo fora da janela de edição e sem os botões de adicionar |
+| T-67 | Paciente sem nada registrado num dia passado, com anotação só no jantar | CDU-06 | O cartão do jantar aparece com o ícone, mesmo fora da janela de edição e sem o botão de adicionar |
 | T-68 | Nutricionista usa **Remover anotação** no almoço | CDU-31 | "Anotação removida"; o ícone volta a ficar vazado na aba e some do diário do paciente |
 | T-69 | `PUT .../meal-notes/5` ou texto com 2 001 caracteres enviado direto à API | CDU-31 | `400`; anotação anterior preservada |
 | T-70 | Desvínculo de paciente com anotações | CDU-31 | `GET /api/user/meal-notes` devolve `[]`; nenhum cartão do diário mostra o ícone |

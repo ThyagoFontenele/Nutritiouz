@@ -124,7 +124,7 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
    abre a anotação do nutricionista de como montar a refeição ("100g de proteína; 60g de arroz
    ou macarrão; 50g de feijão...").
    O prato do almoço e o do jantar têm o botão de substituir (setas) no próprio cartão: tocar
-   no do almoço abre "Substituir alimento" com a **Salada com atum**, a opção que o
+   no do almoço abre a janela "Substituir" com o nome do prato e a **Salada com atum**, a opção que o
    nutricionista liberou; escolher e confirmar troca o prato na refeição, com as mesmas
    porções, e o anel acompanha.
 2. **Adicionar alimento** — buscar um alimento e usar **IA → cálculo de macros** (`/ai/food/macro`).
