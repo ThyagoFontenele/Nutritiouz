@@ -1,9 +1,6 @@
-<h2 mat-dialog-title class="dialog-title">
-  Substituir alimento
-  <span class="dialog-subtitle">{{ data.food.name }}</span>
-</h2>
+<h2 mat-dialog-title>Substituir "{{ data.food.name }}"</h2>
 
-<mat-dialog-content>
+<mat-dialog-content class="dialog-content">
   <p class="caption mat-body-small">
     Opções que seu nutricionista liberou para trocar por este alimento.
     @if (portions > 1) {

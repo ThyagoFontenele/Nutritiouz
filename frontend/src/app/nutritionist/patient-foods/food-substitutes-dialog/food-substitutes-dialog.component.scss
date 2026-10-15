@@ -1,15 +1,3 @@
-.dialog-title {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.dialog-subtitle {
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: var(--mat-sys-on-surface-variant);
-}
-
 // Mesmo tamanho da seleção em lote do paciente, para a lista rolar dentro dela.
 .dialog-content {
   display: flex;

@@ -71,6 +71,8 @@ export class FoodSubstitutesDialogComponent {
   readonly saving = signal(false);
 
   readonly hasCandidates = this.#options.length > 0;
+  /** Sem candidatos, separa "todos já ligados" de "só existe este alimento". */
+  readonly hasSubstitutes = (this.data.food.substituteIds?.length ?? 0) > 0;
 
   readonly items = computed(() => {
     const term = foodSearchKey(this.search().trim());

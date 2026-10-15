@@ -1,11 +1,10 @@
-.dialog-title {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
+// O título fica em bloco: em flex, o ::before de 40px do mat-dialog-title (que
+// só alinha a linha de base) vira um item próprio e abre um vão acima do texto.
 .dialog-subtitle {
+  display: block;
+  margin-top: 0.15rem;
   font-size: 0.8rem;
+  line-height: 1.25rem;
   font-weight: 400;
   color: var(--mat-sys-on-surface-variant);
 }

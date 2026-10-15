@@ -1,18 +1,19 @@
-<h2 mat-dialog-title class="dialog-title">
-  Adicionar substituição
-  <span class="dialog-subtitle">{{ data.food.name }}</span>
-</h2>
+<h2 mat-dialog-title>Adicionar substituição</h2>
 
 <mat-dialog-content class="dialog-content">
   <p class="caption mat-body-small">
-    Escolha os alimentos que o paciente pode usar no lugar deste. A troca vale nos dois sentidos e só para este paciente.
+    Escolha os alimentos que o paciente pode usar no lugar de "{{ data.food.name }}". A troca vale nos dois sentidos e só para este paciente.
   </p>
 
   @if (!hasCandidates) {
     <div class="state-box">
       <mat-icon class="material-symbols-outlined state-icon">swap_horiz</mat-icon>
-      <p>Não há outro alimento do paciente para ligar a este.</p>
-      <p class="state-hint">Cadastre mais alimentos para o paciente e eles passam a aparecer aqui.</p>
+      @if (hasSubstitutes) {
+        <p>Todos os outros alimentos do paciente já são substituições de "{{ data.food.name }}".</p>
+      } @else {
+        <p>O paciente ainda não tem outro alimento cadastrado.</p>
+        <p class="state-hint">Cadastre outro alimento para ele e volte aqui para ligar os dois.</p>
+      }
     </div>
   } @else {
     <app-food-select-list
@@ -25,17 +26,21 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button type="button" (click)="close()">Cancelar</button>
-  <button
-    mat-flat-button
-    color="primary"
-    type="button"
-    [disabled]="selected().size === 0 || saving()"
-    (click)="confirm()">
-    @if (saving()) {
-      Adicionando...
-    } @else {
-      Adicionar ({{ selected().size }})
-    }
-  </button>
+  @if (!hasCandidates) {
+    <button mat-flat-button type="button" (click)="close()">Fechar</button>
+  } @else {
+    <button mat-button type="button" (click)="close()">Cancelar</button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      [disabled]="selected().size === 0 || saving()"
+      (click)="confirm()">
+      @if (saving()) {
+        Adicionando...
+      } @else {
+        Adicionar ({{ selected().size }})
+      }
+    </button>
+  }
 </mat-dialog-actions>
