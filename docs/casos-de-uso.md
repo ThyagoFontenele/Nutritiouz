@@ -720,7 +720,7 @@
 
 **Fluxo principal — cadastrar**
 
-1. Na aba Refeições, o nutricionista aciona a inclusão pelo **+** do cartão de uma refeição, que já vem marcada no formulário.
+1. Na aba Refeições, o nutricionista abre o cartão **Alimentos do paciente** e, na tela de alimentos, aciona **Adicionar**. Se o filtro estiver em uma refeição só, ela já vem marcada no formulário.
 2. Informa nome, peso e macronutrientes — opcionalmente estimados por IA (CDU-07) — e marca as refeições em que o alimento se encaixa. Ao mudar o peso de um alimento escolhido na busca, os macros são recalculados proporcionalmente.
 3. O sistema verifica o vínculo com o paciente e valida nome preenchido e peso positivo.
 4. Cria o alimento com autoria do nutricionista e o vincula ao paciente na tabela-ponte.
@@ -733,8 +733,8 @@
 
 **Fluxo alternativo — remover**
 
-1. O nutricionista remove o alimento de um cartão de refeição e confirma em diálogo.
-2. Se o alimento estiver marcado para outras refeições, o sistema retira apenas aquela marcação e o fluxo termina (RN-43). Se era a última, o sistema remove o vínculo com o paciente.
+1. O nutricionista remove o alimento na tela de alimentos do paciente e confirma em diálogo.
+2. O sistema remove o vínculo com o paciente, com todas as marcações de refeição (RN-43).
 3. O alimento só é apagado se não estiver vinculado a outro paciente **nem** presente em qualquer refeição — preservando o histórico alimentar já registrado pelo paciente.
 
 **Fluxo alternativo — reaproveitar**
