@@ -1,6 +1,6 @@
 <mat-toolbar class="mat-primary-container">
   @if (backButton()) {
-    <button mat-icon-button routerLink=".." class="mr-3">
+    <button mat-icon-button routerLink=".." [queryParams]="backQueryParams()" class="mr-3">
       <mat-icon>arrow_back</mat-icon>
     </button>
   }

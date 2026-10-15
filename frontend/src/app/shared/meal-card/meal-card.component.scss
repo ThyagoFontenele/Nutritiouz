@@ -21,6 +21,13 @@ mat-expansion-panel-header {
   min-height: 60px;
 }
 
+// O card que não expande usa o painel desabilitado (sem seta, sem hover, sem
+// abrir), mas o Material apaga o texto do header desabilitado: aqui ele volta
+// à cor normal.
+.static {
+  --mat-expansion-header-disabled-state-text-color: var(--mat-expansion-header-text-color, var(--mat-sys-on-surface));
+}
+
 mat-panel-description {
   display: flex;
   align-items: center;

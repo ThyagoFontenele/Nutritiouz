@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -15,6 +15,9 @@ import { ConsultationSummaryCardComponent } from '../consultation/consultation-s
 import { SnackbarService } from '../../shared/snackbar.service';
 import { User } from '../../user/user';
 import { NutritionGoals } from '../../shared/nutrition-goals';
+
+/** Valor de `?tab=` de cada aba, na ordem do `mat-tab-group`. */
+const TABS = ['profile', 'meals', 'ai-history'];
 
 @Component({
   selector: 'app-patient-detail',
@@ -35,6 +38,7 @@ import { NutritionGoals } from '../../shared/nutrition-goals';
 })
 export class PatientDetailComponent implements OnInit {
   readonly #route = inject(ActivatedRoute);
+  readonly #router = inject(Router);
   readonly #nutritionistService = inject(NutritionistService);
   readonly #snackbar = inject(SnackbarService);
 
@@ -45,6 +49,21 @@ export class PatientDetailComponent implements OnInit {
    */
   goals = signal<NutritionGoals | null>(null);
   loading = signal(true);
+
+  /**
+   * Aba aberta, guardada em `?tab=`: quem volta da tela de Alimentos (pela seta
+   * ou pelo navegador) cai de novo na aba Refeições, e não em Perfil.
+   */
+  selectedTab = signal(Math.max(TABS.indexOf(this.#route.snapshot.queryParamMap.get('tab') ?? ''), 0));
+
+  onTabChange(index: number): void {
+    this.selectedTab.set(index);
+    this.#router.navigate([], {
+      relativeTo: this.#route,
+      queryParams: { tab: index === 0 ? null : TABS[index] },
+      replaceUrl: true,
+    });
+  }
 
   ngOnInit(): void {
     const id = Number(this.#route.snapshot.paramMap.get('id'));

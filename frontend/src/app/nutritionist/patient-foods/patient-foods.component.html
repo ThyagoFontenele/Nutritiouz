@@ -1,0 +1,66 @@
+<app-nutritiouz-toolbar
+  [backButton]="true"
+  [backQueryParams]="{ tab: 'meals' }"
+  title="Alimentos do paciente"></app-nutritiouz-toolbar>
+
+<div class="patient-foods-view">
+  @if (patientName()) {
+    <div class="patient-name">
+      <mat-icon>account_circle</mat-icon>
+      <span>{{ patientName() }}</span>
+    </div>
+  }
+
+  <div class="foods-header">
+    <div class="foods-title">
+      <span class="mat-title-large">Alimentos</span>
+      <span class="mat-body-medium hint">
+        Cadastrados por você para o paciente usar nas refeições. As tags mostram em quais refeições cada um se encaixa.
+      </span>
+    </div>
+    <button mat-flat-button type="button" class="add-button" (click)="openAddDialog()">
+      <mat-icon>add</mat-icon>
+      Adicionar
+    </button>
+  </div>
+
+  <mat-chip-listbox
+    multiple
+    class="meal-type-filter"
+    aria-label="Filtrar por refeição"
+    [value]="mealTypeFilter()"
+    (change)="mealTypeFilter.set($event.value ?? [])">
+    @for (option of mealTypeOptions; track option.value) {
+      <mat-chip-option [value]="option.value">{{ option.label }}</mat-chip-option>
+    }
+  </mat-chip-listbox>
+
+  @if (loading()) {
+    <div class="loading-spinner">
+      <mat-spinner strokeWidth="6" diameter="60"></mat-spinner>
+    </div>
+  } @else if (foods().length === 0) {
+    <div class="empty-state">
+      <mat-icon class="material-symbols-outlined empty-icon">nutrition</mat-icon>
+      <p class="mat-body-large">Nenhum alimento cadastrado</p>
+      <p class="mat-body-medium">Cadastre os alimentos que o paciente pode escolher nas refeições.</p>
+    </div>
+  } @else if (filteredFoods().length === 0) {
+    <div class="empty-state">
+      <mat-icon class="empty-icon">filter_alt_off</mat-icon>
+      <p class="mat-body-large">Nenhum alimento para esta refeição</p>
+    </div>
+  } @else {
+    <div class="foods-list">
+      @for (food of filteredFoods(); track food.id) {
+        <app-food-card
+          [food]="food"
+          [editable]="true"
+          [showMealTypes]="true"
+          (editFood)="openEditDialog($event)"
+          (deleteFood)="confirmDelete($event)"
+        ></app-food-card>
+      }
+    </div>
+  }
+</div>

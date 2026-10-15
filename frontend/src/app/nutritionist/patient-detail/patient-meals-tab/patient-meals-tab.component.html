@@ -34,6 +34,22 @@
     </mat-card-content>
   </mat-card>
 
+  <mat-card appearance="outlined" class="foods-card">
+    <div class="foods-card-content">
+      <div class="foods-card-title">
+        <mat-icon class="material-symbols-outlined foods-card-icon">nutrition</mat-icon>
+        <div class="foods-card-text">
+          <span class="mat-title-medium">Alimentos do paciente</span>
+          <span class="mat-body-small hint">Opções que você cadastra para o paciente escolher ao registrar as refeições</span>
+        </div>
+      </div>
+      <a mat-stroked-button [routerLink]="['/nutritionist/patients', patientId(), 'foods']">
+        Alimentos
+        <mat-icon iconPositionEnd>chevron_right</mat-icon>
+      </a>
+    </div>
+  </mat-card>
+
   <div class="meals-header">
     <div class="meals-title">
       <span class="mat-title-medium">Refeições</span>
@@ -49,83 +65,37 @@
     }
   </div>
 
-  @if (loading()) {
-    <div class="loading-spinner">
-      <mat-spinner strokeWidth="6" diameter="60"></mat-spinner>
-    </div>
-  } @else {
-    <mat-accordion multi>
-      @for (meal of meals(); track meal.type) {
-        <app-meal-card
-          #card
-          [type]="meal.type"
-          [label]="meal.label"
-          [targetCalories]="meal.target">
-          <div mealCardActions class="meal-card-actions">
-            <button
-              mat-icon-button
-              type="button"
-              [disabled]="savingGoals()"
-              (click)="openMealGoalDialog($event, meal)"
-              [attr.aria-label]="'Limite de calorias do ' + meal.label"
-              title="Limite de calorias">
-              <mat-icon class="material-symbols-outlined">target</mat-icon>
-            </button>
-            <!-- Ícone preenchido quando a refeição já tem anotação. -->
-            <button
-              mat-icon-button
-              type="button"
-              class="note-button"
-              [class.has-note]="meal.notes !== null"
-              [disabled]="savingNote()"
-              (click)="openMealNoteDialog($event, meal)"
-              [attr.aria-label]="(meal.notes !== null ? 'Editar anotações do ' : 'Adicionar anotações ao ') + meal.label"
-              [title]="meal.notes !== null ? 'Editar anotações' : 'Anotações da refeição'">
-              <mat-icon class="material-symbols-outlined">sticky_note_2</mat-icon>
-            </button>
-            <button
-              mat-icon-button
-              type="button"
-              (click)="openAddDialog($event, meal.type, card)"
-              [attr.aria-label]="'Adicionar alimento em ' + meal.label"
-              title="Adicionar alimento">
-              <mat-icon class="material-symbols-outlined">add</mat-icon>
-            </button>
-          </div>
-
-          <div class="meal-foods">
-            @if (meal.foods.length === 0) {
-              <p class="mat-body-medium empty-meal">Nenhum alimento nesta refeição</p>
-            } @else {
-              @for (food of meal.foods; track food.id) {
-                <app-food-card
-                  [food]="food"
-                  [editable]="true"
-                  (editFood)="openEditDialog($event)"
-                  (deleteFood)="confirmRemove($event, meal.type)"
-                ></app-food-card>
-              }
-            }
-          </div>
-        </app-meal-card>
-      }
-    </mat-accordion>
-
-    @if (untaggedFoods().length > 0) {
-      <div class="untagged">
-        <span class="mat-title-small">Sem refeição</span>
-        <span class="mat-body-small hint">Edite o alimento e marque uma refeição para ele aparecer num card.</span>
-        <div class="foods-list">
-          @for (food of untaggedFoods(); track food.id) {
-            <app-food-card
-              [food]="food"
-              [editable]="true"
-              (editFood)="openEditDialog($event)"
-              (deleteFood)="confirmRemove($event, null)"
-            ></app-food-card>
-          }
+  <mat-accordion multi>
+    @for (meal of meals(); track meal.type) {
+      <app-meal-card
+        [type]="meal.type"
+        [label]="meal.label"
+        [targetCalories]="meal.target"
+        [expandable]="false">
+        <div mealCardActions class="meal-card-actions">
+          <button
+            mat-icon-button
+            type="button"
+            [disabled]="savingGoals()"
+            (click)="openMealGoalDialog($event, meal)"
+            [attr.aria-label]="'Limite de calorias do ' + meal.label"
+            title="Limite de calorias">
+            <mat-icon class="material-symbols-outlined">target</mat-icon>
+          </button>
+          <!-- Ícone preenchido quando a refeição já tem anotação. -->
+          <button
+            mat-icon-button
+            type="button"
+            class="note-button"
+            [class.has-note]="meal.notes !== null"
+            [disabled]="savingNote()"
+            (click)="openMealNoteDialog($event, meal)"
+            [attr.aria-label]="(meal.notes !== null ? 'Editar anotações do ' : 'Adicionar anotações ao ') + meal.label"
+            [title]="meal.notes !== null ? 'Editar anotações' : 'Anotações da refeição'">
+            <mat-icon class="material-symbols-outlined">sticky_note_2</mat-icon>
+          </button>
         </div>
-      </div>
+      </app-meal-card>
     }
-  }
+  </mat-accordion>
 </div>

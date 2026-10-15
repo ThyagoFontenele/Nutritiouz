@@ -26,6 +26,37 @@
   border-radius: 0.75rem;
 }
 
+.foods-card-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.foods-card-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.foods-card-icon {
+  flex-shrink: 0;
+  color: var(--mat-sys-primary);
+}
+
+.foods-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 600px) {
+  .foods-card-content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .meals-header {
   display: flex;
   flex-direction: column;
@@ -41,12 +72,6 @@
 .daily-goal,
 .daily-goal-hint {
   color: var(--mat-sys-on-surface-variant);
-}
-
-.untagged {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .hint {
@@ -69,21 +94,4 @@
     'wght' 400,
     'GRAD' 0,
     'opsz' 24;
-}
-
-.empty-meal {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.foods-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.loading-spinner {
-  display: flex;
-  justify-content: center;
-  margin-top: 32px;
 }

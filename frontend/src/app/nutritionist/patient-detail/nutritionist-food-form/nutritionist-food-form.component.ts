@@ -23,7 +23,7 @@ import { PortionScaler } from '../../../shared/portion-scaler';
 export interface NutritionistFoodFormData {
   patientId: number;
   food?: Food;
-  /** Refeição já marcada ao criar o alimento pelo card daquela refeição. */
+  /** Refeição já marcada ao criar o alimento com o filtro daquela refeição ativo. */
   mealType?: MealType;
 }
 
@@ -61,7 +61,8 @@ export class NutritionistFoodFormComponent implements OnInit, OnDestroy {
   foodForm = this.#fb.group({
     name: new FormControl<string | null>(null, [Validators.required, Validators.minLength(3)]),
     weight: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
-    // Obrigatório: a refeição é o que põe o alimento num card da aba Refeições.
+    // Obrigatório: a refeição filtra a lista de alimentos do paciente e ordena
+    // a seleção dele ao registrar aquela refeição.
     mealTypes: new FormControl<MealType[]>(this.#data.mealType ? [this.#data.mealType] : [], {
       nonNullable: true,
       validators: [Validators.required],
