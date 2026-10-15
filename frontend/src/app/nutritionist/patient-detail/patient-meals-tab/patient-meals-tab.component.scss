@@ -18,6 +18,19 @@
   }
 }
 
+.optional-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  vertical-align: middle;
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .macro-form {
   display: flex;
   flex-wrap: wrap;
