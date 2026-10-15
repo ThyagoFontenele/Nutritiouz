@@ -16,4 +16,5 @@ const (
 	UserWeightHistory       = "UserWeightHistory"
 	PatientNutritionGoal    = "PatientNutritionGoal"
 	PatientMealCalorieGoal  = "PatientMealCalorieGoal"
+	PatientMealNote         = "PatientMealNote"
 )

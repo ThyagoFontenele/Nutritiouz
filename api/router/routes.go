@@ -23,6 +23,7 @@ func initializeRoutes(router *gin.Engine) {
 		r.GET("/user/weight-history", middleware.RequireAuth, handler.ListMyWeightHistoryHandler)
 		r.PUT("/user/weight", middleware.RequireAuth, handler.UpdateMyWeightHandler)
 		r.GET("/user/goals", middleware.RequireAuth, handler.GetMyGoalsHandler)
+		r.GET("/user/meal-notes", middleware.RequireAuth, handler.ListMyMealNotesHandler)
 		//UserFood
 		r.GET("/food", middleware.RequireAuth, handler.ListUserFoodsHandler)
 		r.GET("/food/search", middleware.RequireAuth, handler.SearchUserFoodHandler)
@@ -58,6 +59,9 @@ func initializeRoutes(router *gin.Engine) {
 		//Nutritionist Patient Goals
 		r.GET("/nutritionist/patients/:id/goals", middleware.RequireNutritionistAuth, handler.GetPatientGoalsHandler)
 		r.PUT("/nutritionist/patients/:id/goals", middleware.RequireNutritionistAuth, handler.UpdatePatientGoalsHandler)
+		//Nutritionist Patient Meal Notes
+		r.GET("/nutritionist/patients/:id/meal-notes", middleware.RequireNutritionistAuth, handler.ListPatientMealNotesHandler)
+		r.PUT("/nutritionist/patients/:id/meal-notes/:mealType", middleware.RequireNutritionistAuth, handler.UpdatePatientMealNoteHandler)
 		//Nutritionist Patient Consultations
 		r.GET("/nutritionist/patients/:id/consultations", middleware.RequireNutritionistAuth, handler.ListPatientConsultationsHandler)
 		r.POST("/nutritionist/patients/:id/consultations", middleware.RequireNutritionistAuth, handler.CreateConsultationHandler)

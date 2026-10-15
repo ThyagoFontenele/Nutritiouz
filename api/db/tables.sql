@@ -205,3 +205,18 @@ CREATE TABLE nutritiouz.PatientMealCalorieGoal (
     FOREIGN KEY (patient_id) REFERENCES User(id) ON DELETE CASCADE,
     FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE
 );
+
+-- Anotação do nutricionista sobre como montar cada refeição do paciente (ex.:
+-- "100g de proteína; 60g de arroz ou macarrão"), no máximo uma por tipo de
+-- refeição. Refeição sem linha = sem anotação. Independe do limite de calorias.
+-- text e não nvarchar: nvarchar no MySQL 8 é utf8mb3 e não guarda emoji.
+CREATE TABLE nutritiouz.PatientMealNote (
+    patient_id      int      NOT NULL,
+    meal_type       tinyint  NOT NULL,
+    nutritionist_id int      NOT NULL,
+    notes           text     NOT NULL,
+    updated_at      datetime NOT NULL,
+    PRIMARY KEY (patient_id, meal_type),
+    FOREIGN KEY (patient_id) REFERENCES User(id) ON DELETE CASCADE,
+    FOREIGN KEY (nutritionist_id) REFERENCES Nutritionist(id) ON DELETE CASCADE
+);
