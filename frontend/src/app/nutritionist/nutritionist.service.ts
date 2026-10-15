@@ -8,6 +8,8 @@ import { User } from '../user/user';
 import { UserMeal } from '../user/user-meal';
 import { Food } from '../shared/food';
 import { NutritionGoals } from '../shared/nutrition-goals';
+import { MealNote } from '../shared/meal-note';
+import { MealType } from '../shared/meal-type';
 import { AiFeedback, AiFeedbackPayload, AiHistoryEntry } from '../shared/ai-history.model';
 import {
   Consultation,
@@ -91,6 +93,19 @@ export class NutritionistService {
    */
   savePatientGoals(patientId: number, goals: Omit<NutritionGoals, 'dailyCalories'>): Observable<NutritionGoals> {
     return this.#httpClient.put<NutritionGoals>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/goals`, goals);
+  }
+
+  listPatientMealNotes(patientId: number): Observable<MealNote[]> {
+    return this.#httpClient.get<MealNote[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/meal-notes`);
+  }
+
+  /**
+   * Grava a anotação de uma refeição; texto vazio a remove. O backend tira os
+   * espaços das pontas e devolve o texto como ficou gravado.
+   */
+  savePatientMealNote(patientId: number, mealType: MealType, notes: string): Observable<MealNote> {
+    return this.#httpClient.put<MealNote>(
+      `${environment.apiBaseUrl}/nutritionist/patients/${patientId}/meal-notes/${mealType}`, { notes });
   }
 
   listPatientAiHistory(patientId: number): Observable<AiHistoryEntry[]> {

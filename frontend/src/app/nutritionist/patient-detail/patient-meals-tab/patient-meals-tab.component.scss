@@ -59,6 +59,18 @@
   gap: 0.4rem;
 }
 
+// Com anotação o ícone fica preenchido e na cor primária, para o nutricionista
+// ver de longe quais refeições já têm. font-variation-settings é uma
+// propriedade só, então repete os eixos do global .material-symbols-outlined.
+.note-button.has-note mat-icon {
+  color: var(--mat-sys-primary);
+  font-variation-settings:
+    'FILL' 1,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+}
+
 .empty-meal {
   color: var(--mat-sys-on-surface-variant);
 }

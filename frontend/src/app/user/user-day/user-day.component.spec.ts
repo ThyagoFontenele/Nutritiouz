@@ -1,10 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 
+import { environment } from '../../../environments/environment';
 import { AppContext } from '../../app-context';
+import { MealType } from '../../shared/meal-type';
+import { EMPTY_NUTRITION_GOALS } from '../../shared/nutrition-goals';
+import { MealNoteViewDialogComponent } from '../shared/meal-note-view-dialog/meal-note-view-dialog.component';
 import { User } from '../user';
 import { UserDayComponent } from './user-day.component';
 
@@ -118,5 +123,45 @@ describe('UserDayComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(component.isAiMenuOpen()).toBeFalse();
+  });
+
+  describe('anotações do nutricionista', () => {
+    const lunchNotes = '100g de proteína;\n60g de arroz ou macarrão';
+
+    beforeEach(() => {
+      // Dia sem nada registrado e sem limites: o card do almoço só existe pela anotação.
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(req => req.url === `${environment.apiBaseUrl}/meal`).flush([]);
+      http.expectOne(`${environment.apiBaseUrl}/user/goals`).flush(EMPTY_NUTRITION_GOALS);
+      http.expectOne(`${environment.apiBaseUrl}/user/meal-notes`).flush([{ mealType: MealType.Lunch, notes: lunchNotes }]);
+      fixture.detectChanges();
+    });
+
+    function noteButtons(): HTMLButtonElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('app-meal-card .note-button'));
+    }
+
+    it('mostra o card e o ícone só na refeição com anotação', () => {
+      expect(component.displayMeals().map(meal => meal.type)).toEqual([MealType.Lunch]);
+      expect(noteButtons().length).toBe(1);
+    });
+
+    it('mantém o ícone fora da janela de edição', () => {
+      component.onDateChange('2026-09-01');
+      TestBed.inject(HttpTestingController).expectOne(req => req.url === `${environment.apiBaseUrl}/meal`).flush([]);
+      fixture.detectChanges();
+
+      expect(noteButtons().length).toBe(1);
+    });
+
+    it('abre a anotação para leitura', () => {
+      const open = spyOn(TestBed.inject(MatDialog), 'open');
+
+      noteButtons()[0].click();
+
+      expect(open).toHaveBeenCalledWith(MealNoteViewDialogComponent, jasmine.objectContaining({
+        data: { mealLabel: 'Almoço', notes: lunchNotes },
+      }));
+    });
   });
 });

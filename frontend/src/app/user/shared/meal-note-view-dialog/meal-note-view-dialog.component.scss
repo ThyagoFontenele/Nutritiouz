@@ -1,0 +1,12 @@
+.caption {
+  margin: 0 0 8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// pre-line mantém as quebras de linha que o nutricionista digitou e ainda
+// quebra as linhas longas no tamanho da dialog.
+.notes {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
