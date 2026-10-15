@@ -17,7 +17,7 @@ For deeper guidance, consult these documents in `docs/` before making non-trivia
 
 - [`docs/guidelines-frontend.md`](docs/guidelines-frontend.md) — Angular conventions: folder layout, components, state (AppContext, UserMealStore), HTTP, guards, styling, testing, lint.
 - [`docs/backend-architecture.md`](docs/backend-architecture.md) — Go/Gin/GORM architecture: request flow, layer responsibilities, full route table with middlewares, JWT/cookie auth, CORS, env vars, step-by-step for adding features.
-- [`docs/guidelines-database.md`](docs/guidelines-database.md) — MySQL schema: all 15 tables with columns/FKs/indexes, ER diagram, enums, naming conventions, schema-evolution workflow.
+- [`docs/guidelines-database.md`](docs/guidelines-database.md) — MySQL schema: all 16 tables with columns/FKs/indexes, ER diagram, enums, naming conventions, schema-evolution workflow.
 - [`docs/arquitetura-alvo.md`](docs/arquitetura-alvo.md) — as-is analysis with evidence, target architecture (Web for nutritionist, Angular + Capacitor for the patient app, AWS), new RF/RNF/RE, ADRs and roadmap. Everything from section 4 on is a proposal, not implemented.
 
 When a question is answered by one of these docs, prefer reading it over re-deriving the answer from the code.
@@ -80,7 +80,7 @@ The app uses **Angular 21 standalone components** (no NgModules). Every componen
 
 **Two user roles** have entirely separate route trees and services:
 - Regular users: `app/user/` (meal tracking, profile)
-- Nutritionists: `app/nutritionist/` (patient list, patient detail with Perfil / Refeições / Histórico de IA tabs: prescribed foods grouped by meal and the nutritionist's calorie limits — "limite de calorias" in the UI, never "meta": kcal per meal, whose sum becomes the read-only daily limit (`dailyCalories`, computed in the backend only when all 4 meals have a limit) — plus daily macro values, which the patient sees in `user-day` and `user-dashboard` via `user/user-goals.service.ts`)
+- Nutritionists: `app/nutritionist/` (patient list, patient detail with Perfil / Refeições / Histórico de IA tabs: prescribed foods grouped by meal and the nutritionist's calorie limits — "limite de calorias" in the UI, never "meta": kcal per meal, whose sum becomes the read-only daily limit (`dailyCalories`, computed in the backend only when all 4 meals have a limit) — plus daily macro values, which the patient sees in `user-day` and `user-dashboard` via `user/user-goals.service.ts`; and a free-text note per meal on how to build it (`shared/meal-note.ts`, saved one meal at a time), which the patient opens read-only from an icon on that meal's card in `user-day`)
 
 **AI features** are in `app/shared/ai.service.ts` and exposed through dialogs in `app/shared/` (food-ai-result, food-replace, food-candidates, food-calorie-swap) and `app/user/shared/` (food-text for typed/dictated meals, food-batch-result to review what the AI found in a photo or description). All patient AI actions start from the speed-dial FAB in `user-day`. These call backend `/ai/*` endpoints backed by OpenAI (`gpt-4.1-mini` for text and vision, `gpt-4o-mini-transcribe` for dictation). Photo and voice capture use only standard Web APIs (`<input capture>`, `MediaRecorder` in `shared/audio-recorder.service.ts`) so the same code runs in the browser and in a Capacitor WebView.
 

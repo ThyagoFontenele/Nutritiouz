@@ -132,6 +132,14 @@ INSERT INTO nutritiouz.PatientMealCalorieGoal (patient_id, meal_type, nutritioni
   (1, 4, 1, 600);
 
 -- ---------------------------------------------------------------------------
+-- Anotações do nutri para o João: como montar o almoço e o jantar. No app do
+-- paciente elas aparecem como um ícone no card da refeição.
+-- ---------------------------------------------------------------------------
+INSERT INTO nutritiouz.PatientMealNote (patient_id, meal_type, nutritionist_id, notes, updated_at) VALUES
+  (1, 2, 1, '100g de proteína (frango, carne magra ou peixe);\n60g de arroz ou macarrão;\n50g de feijão;\nSalada à vontade.', NOW()),
+  (1, 4, 1, '100g de proteína;\n80g de batata-doce ou mandioca;\nLegumes à vontade.', NOW());
+
+-- ---------------------------------------------------------------------------
 -- Histórico de uso de IA do João (aba "Histórico de IA" do paciente).
 -- type: 1=Sugestão 2=Substituição 3=Equivalência calórica
 --

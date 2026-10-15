@@ -1,0 +1,26 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+}
+
+.hint {
+  margin: 0 0 12px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.notes-field {
+  width: 100%;
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.remove-button {
+  color: var(--mat-sys-error);
+}

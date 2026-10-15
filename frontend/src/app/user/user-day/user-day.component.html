@@ -100,6 +100,18 @@
             [calories]="meal.calories"
             [targetCalories]="mealGoal(meal.type)">
             <div mealCardActions class="meal-card-actions">
+              <!-- Fora do @if da edição: a anotação vale para qualquer dia. -->
+              @if (mealNote(meal.type); as notes) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="note-button"
+                  (click)="openMealNote($event, meal.label ?? '', notes)"
+                  [attr.aria-label]="'Anotações do nutricionista para ' + meal.label"
+                  title="Anotações do nutricionista">
+                  <mat-icon class="material-symbols-outlined">sticky_note_2</mat-icon>
+                </button>
+              }
               @if (isEditableDate()) {
                 <button
                   mat-icon-button

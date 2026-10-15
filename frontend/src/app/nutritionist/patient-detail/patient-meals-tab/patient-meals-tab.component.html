@@ -71,6 +71,18 @@
               title="Limite de calorias">
               <mat-icon class="material-symbols-outlined">target</mat-icon>
             </button>
+            <!-- Ícone preenchido quando a refeição já tem anotação. -->
+            <button
+              mat-icon-button
+              type="button"
+              class="note-button"
+              [class.has-note]="meal.notes !== null"
+              [disabled]="savingNote()"
+              (click)="openMealNoteDialog($event, meal)"
+              [attr.aria-label]="(meal.notes !== null ? 'Editar anotações do ' : 'Adicionar anotações ao ') + meal.label"
+              [title]="meal.notes !== null ? 'Editar anotações' : 'Anotações da refeição'">
+              <mat-icon class="material-symbols-outlined">sticky_note_2</mat-icon>
+            </button>
             <button
               mat-icon-button
               type="button"

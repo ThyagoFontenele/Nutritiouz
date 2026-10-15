@@ -18,17 +18,21 @@ import { FoodCardComponent } from '../../../shared/food-card/food-card.component
 import { MealCardComponent } from '../../../shared/meal-card/meal-card.component';
 import { MealType, MEAL_TYPE_OPTIONS, mealTypeLabel } from '../../../shared/meal-type';
 import { mealCalorieGoal, NutritionGoals, withMealCalorieGoal } from '../../../shared/nutrition-goals';
+import { MealNote, mealNoteText, withMealNote } from '../../../shared/meal-note';
 import {
   CalorieGoalDialogComponent,
   CalorieGoalDialogData,
   CalorieGoalDialogResult,
 } from '../calorie-goal-dialog/calorie-goal-dialog.component';
+import { MealNoteDialogComponent, MealNoteDialogData, MealNoteDialogResult } from '../meal-note-dialog/meal-note-dialog.component';
 
 interface PlanMeal {
   type: MealType;
   label: string;
   foods: Food[];
   target: number | null;
+  /** Como montar a refeição; `null` quando não há anotação. */
+  notes: string | null;
 }
 
 /**
@@ -37,6 +41,7 @@ interface PlanMeal {
  * card cuja tag ele tem; sem tag, vai para "Sem refeição". É o único lugar dos
  * limites: os macros do dia e o limite de calorias de cada refeição. O limite
  * do dia não se define: é a soma das quatro refeições, calculada no backend.
+ * Cada refeição também pode ter uma anotação de como montá-la, salva à parte.
  */
 @Component({
   selector: 'app-patient-meals-tab',
@@ -64,8 +69,10 @@ export class PatientMealsTabComponent implements OnInit {
   goals = model.required<NutritionGoals>();
 
   foods = signal<Food[]>([]);
+  mealNotes = signal<MealNote[]>([]);
   loading = signal(true);
   savingGoals = signal(false);
+  savingNote = signal(false);
 
   readonly meals = computed<PlanMeal[]>(() => MEAL_TYPE_OPTIONS.map(option => {
     const foods = this.foods().filter(food => food.mealTypes?.includes(option.value));
@@ -74,6 +81,7 @@ export class PatientMealsTabComponent implements OnInit {
       label: option.label,
       foods,
       target: mealCalorieGoal(this.goals(), option.value),
+      notes: mealNoteText(this.mealNotes(), option.value),
     };
   }));
 
@@ -105,6 +113,7 @@ export class PatientMealsTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadFoods();
+    this.loadMealNotes();
   }
 
   loadFoods(): void {
@@ -118,6 +127,13 @@ export class PatientMealsTabComponent implements OnInit {
         this.#snackbar.open('Erro ao carregar alimentos');
         this.loading.set(false);
       },
+    });
+  }
+
+  loadMealNotes(): void {
+    this.#nutritionistService.listPatientMealNotes(this.patientId()).subscribe({
+      next: notes => this.mealNotes.set(notes),
+      error: () => this.#snackbar.open('Erro ao carregar anotações das refeições'),
     });
   }
 
@@ -157,6 +173,39 @@ export class PatientMealsTabComponent implements OnInit {
         withMealCalorieGoal(this.goals(), meal.type, result.calories),
         result.calories === null ? 'Limite removido' : 'Limite salvo',
       );
+    });
+  }
+
+  openMealNoteDialog(event: MouseEvent, meal: PlanMeal): void {
+    event.stopPropagation();
+    event.preventDefault();
+
+    const dialogRef = this.#dialog.open<MealNoteDialogComponent, MealNoteDialogData, MealNoteDialogResult>(
+      MealNoteDialogComponent,
+      {
+        width: '520px',
+        maxWidth: '95vw',
+        // Fechar por clique fora perderia o texto digitado; só os botões fecham.
+        disableClose: true,
+        data: { mealLabel: meal.label, notes: meal.notes },
+      },
+    );
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (!result) return;
+
+      this.savingNote.set(true);
+      this.#nutritionistService.savePatientMealNote(this.patientId(), meal.type, result.notes).subscribe({
+        next: saved => {
+          this.mealNotes.update(notes => withMealNote(notes, meal.type, saved.notes));
+          this.savingNote.set(false);
+          this.#snackbar.open(saved.notes ? 'Anotação salva' : 'Anotação removida');
+        },
+        error: () => {
+          this.savingNote.set(false);
+          this.#snackbar.open('Erro ao salvar anotação');
+        },
+      });
     });
   }
 

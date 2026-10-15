@@ -12,6 +12,7 @@ import { PatientMealsTabComponent } from './patient-meals-tab.component';
 
 describe('PatientMealsTabComponent', () => {
   const foodsUrl = `${environment.apiBaseUrl}/nutritionist/patients/7/foods`;
+  const notesUrl = `${environment.apiBaseUrl}/nutritionist/patients/7/meal-notes`;
 
   const rice: Food = { id: 1, name: 'Arroz', weight: 100, calories: 130, protein: 3, carbs: 28, fats: 0, mealTypes: [MealType.Lunch, MealType.Dinner] };
   const egg: Food = { id: 2, name: 'Ovo', weight: 50, calories: 70, protein: 6, carbs: 0, fats: 5, mealTypes: [MealType.Breakfast] };
@@ -20,7 +21,8 @@ describe('PatientMealsTabComponent', () => {
   let fixture: ComponentFixture<PatientMealsTabComponent>;
   let component: PatientMealsTabComponent;
   let http: HttpTestingController;
-  // O que o diálogo aberto devolve: true/false na confirmação, { calories } na meta.
+  // O que o diálogo aberto devolve: true/false na confirmação, { calories } na
+  // meta, { notes } na anotação.
   let dialogResult: unknown;
 
   beforeEach(async () => {
@@ -47,6 +49,7 @@ describe('PatientMealsTabComponent', () => {
     fixture.detectChanges();
 
     http.expectOne(foodsUrl).flush([rice, egg, apple]);
+    http.expectOne(notesUrl).flush([{ mealType: MealType.Dinner, notes: 'Legumes à vontade' }]);
     fixture.detectChanges();
   });
 
@@ -134,6 +137,47 @@ describe('PatientMealsTabComponent', () => {
     req.flush({ ...req.request.body });
 
     expect(meal(MealType.Breakfast).target).toBe(450);
+  });
+
+  function noteButtons(): HTMLButtonElement[] {
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.note-button'));
+  }
+
+  it('traz a anotação de cada refeição e destaca o botão de quem tem', () => {
+    expect(meal(MealType.Dinner).notes).toBe('Legumes à vontade');
+    expect(meal(MealType.Lunch).notes).toBeNull();
+    expect(noteButtons().map(b => b.classList.contains('has-note'))).toEqual([false, false, false, true]);
+  });
+
+  it('salva a anotação só da refeição do card', () => {
+    dialogResult = { notes: '100g de proteína;\n60g de arroz' };
+    component.openMealNoteDialog(new MouseEvent('click'), meal(MealType.Lunch));
+
+    const req = http.expectOne(`${notesUrl}/${MealType.Lunch}`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ notes: '100g de proteína;\n60g de arroz' });
+    req.flush({ mealType: MealType.Lunch, notes: '100g de proteína;\n60g de arroz' });
+
+    expect(meal(MealType.Lunch).notes).toBe('100g de proteína;\n60g de arroz');
+    expect(meal(MealType.Dinner).notes).toBe('Legumes à vontade');
+  });
+
+  it('remove a anotação quando a dialog volta texto vazio', () => {
+    dialogResult = { notes: '' };
+    component.openMealNoteDialog(new MouseEvent('click'), meal(MealType.Dinner));
+
+    const req = http.expectOne(`${notesUrl}/${MealType.Dinner}`);
+    expect(req.request.body).toEqual({ notes: '' });
+    req.flush({ mealType: MealType.Dinner, notes: '' });
+
+    expect(meal(MealType.Dinner).notes).toBeNull();
+    expect(component.mealNotes()).toEqual([]);
+  });
+
+  it('não salva a anotação se o nutricionista cancelar', () => {
+    dialogResult = undefined;
+    component.openMealNoteDialog(new MouseEvent('click'), meal(MealType.Lunch));
+    http.expectNone(`${notesUrl}/${MealType.Lunch}`);
   });
 
   it('não faz nada se o nutricionista cancelar', () => {

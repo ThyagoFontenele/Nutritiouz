@@ -1,0 +1,29 @@
+<h2 mat-dialog-title>Anotações do {{ data.mealLabel }}</h2>
+<mat-dialog-content class="content">
+  <p class="hint mat-body-small">
+    Descreva como o paciente deve montar a refeição. Ele vê o texto pelo ícone no card da refeição.
+  </p>
+
+  <mat-form-field appearance="outline" class="notes-field">
+    <mat-label>Como montar a refeição</mat-label>
+    <textarea
+      matInput
+      rows="6"
+      [formControl]="notes"
+      [attr.maxlength]="maxLength"
+      placeholder="100g de proteína;&#10;60g de arroz ou macarrão;&#10;50g de feijão"
+      cdkFocusInitial></textarea>
+    <mat-hint align="end">{{ notesLength() }}/{{ maxLength }}</mat-hint>
+    @if (notes.hasError('maxlength')) {
+      <mat-error>A anotação passou de {{ maxLength }} caracteres.</mat-error>
+    }
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions>
+  @if (data.notes !== null) {
+    <button mat-button type="button" class="remove-button" (click)="remove()">Remover anotação</button>
+  }
+  <span class="spacer"></span>
+  <button mat-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button type="button" (click)="save()" [disabled]="!canSave()">Salvar</button>
+</mat-dialog-actions>

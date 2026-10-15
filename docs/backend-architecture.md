@@ -46,6 +46,7 @@ api/
 │   ├── nutritionist-auth-handler.go
 │   ├── nutritionist-food-handler.go
 │   ├── nutrition-goal-handler.go   # limites do nutricionista (macros, kcal por refeição; kcal do dia = soma)
+│   ├── meal-note-handler.go        # anotações do nutricionista sobre como montar cada refeição
 │   └── patient-handler.go
 ├── schemas/                 # Modelos GORM + DTOs de resposta
 │   ├── user.go
@@ -58,6 +59,7 @@ api/
 │   ├── nutritionist-patient-food.go
 │   ├── patient-invite.go
 │   ├── patient-nutrition-goal.go   # PatientNutritionGoal, PatientMealCalorieGoal, NutritionGoalsDTO
+│   ├── patient-meal-note.go        # PatientMealNote, MealNoteDTO, MealNoteMaxLength
 │   ├── login.go
 │   └── user-*-type.go       # enums
 ├── validators/              # Validação de payloads de entrada
@@ -181,6 +183,7 @@ Todas as rotas estão sob `/api` e declaradas em `router/routes.go`. Resumo por 
 | GET | `/user/weight-history` | `RequireAuth` |
 | PUT | `/user/weight` | `RequireAuth` — só peso e meta calórica |
 | GET | `/user/goals` | `RequireAuth` — limites de calorias e macros que o nutricionista definiu para o paciente logado, no formato `NutritionGoalsDTO` (com `dailyCalories` calculado) |
+| GET | `/user/meal-notes` | `RequireAuth` — anotações do nutricionista sobre como montar cada refeição, `[{ mealType, notes }]` ordenado por refeição; `[]` sem nenhuma |
 | GET | `/user/invites` | `RequireAuth` |
 | PUT | `/user/invites/:id` | `RequireAuth` |
 | GET | `/user/nutritionist` | `RequireAuth` |
@@ -265,6 +268,8 @@ resposta traz `replacedFoodId`.
 | GET | `/nutritionist/foods/search` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/patients/:id/goals` | `RequireNutritionistAuth` — limites do paciente, com `dailyCalories` calculado; sem nada gravado, tudo `null` e `meals: []` |
 | PUT | `/nutritionist/patients/:id/goals` | `RequireNutritionistAuth` — substitui **todos** os limites numa transação e devolve o DTO com `dailyCalories` recalculado (o enviado é ignorado); `400` para macro fora de 1..1000 g, refeição fora de 1..10000 kcal ou tipo de refeição inválido ou repetido |
+| GET | `/nutritionist/patients/:id/meal-notes` | `RequireNutritionistAuth` — anotações das refeições do paciente, `[{ mealType, notes }]` |
+| PUT | `/nutritionist/patients/:id/meal-notes/:mealType` | `RequireNutritionistAuth` — `{ notes }` grava a anotação de **uma** refeição (1..4); texto vazio a remove. Devolve `{ mealType, notes }` como ficou gravado; `400` para tipo de refeição inválido ou texto acima de 2000 caracteres |
 | GET | `/nutritionist/patients/:id/meals` | `RequireNutritionistAuth` — refeições do paciente num dia (`?day=YYYY-MM-DD`), no mesmo formato de `GET /meal`; somente leitura |
 | GET | `/nutritionist/patients/:id/ai-history` | `RequireNutritionistAuth` |
 | PUT | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
@@ -286,6 +291,16 @@ perfil não o afeta.
 O desvínculo (`unlinkPatient`, chamado por `DELETE /user/nutritionist` e
 `DELETE /nutritionist/patients/:id`) apaga os limites do par na mesma transação; por
 isso `GET /user/goals` não precisa conferir o vínculo.
+
+**Anotações das refeições.** Texto livre do nutricionista sobre como o paciente deve
+montar cada refeição ("100g de proteína; 60g de arroz ou macarrão"), em
+`PatientMealNote`, no máximo uma por refeição e independente do limite de calorias.
+Ao contrário de `/goals`, o `PUT` é **por refeição** (`/meal-notes/:mealType`):
+`normalizeMealNote` tira os espaços das pontas e limita a 2000 caracteres (contados
+em runas, não bytes); texto vazio apaga a linha, senão faz *upsert*. Quebras de linha
+são mantidas e o front mostra o texto como está, sem HTML. O desvínculo também apaga
+as anotações do par (`deleteMealNotes`, na mesma transação), então
+`GET /user/meal-notes` não confere o vínculo.
 
 ### Nutritionist — Consultations
 | Método | Rota | Middleware |

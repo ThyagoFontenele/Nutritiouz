@@ -113,11 +113,24 @@
   justify-content: center;
 }
 
-// Botões do header do card; o slot fica vazio fora da janela de edição.
+// Botões do header do card. Fora da janela de edição só sobra o ícone da
+// anotação do nutricionista, quando a refeição tem uma.
 .meal-card-actions {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+}
+
+// Preenchido e na cor primária para chamar atenção: só aparece quando o
+// nutricionista deixou anotação. font-variation-settings é uma propriedade só,
+// então repete os eixos do global .material-symbols-outlined.
+.note-button mat-icon {
+  color: var(--mat-sys-primary);
+  font-variation-settings:
+    'FILL' 1,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
 }
 
 .add-button {

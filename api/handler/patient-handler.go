@@ -74,6 +74,10 @@ func unlinkPatient(nutritionistID, patientID uint) error {
 			return err
 		}
 
+		if err := deleteMealNotes(tx, nutritionistID, patientID); err != nil {
+			return err
+		}
+
 		return tx.Table(tables.NutritionistPatient).
 			Where("nutritionist_id = ? AND user_id = ?", nutritionistID, patientID).
 			Delete(&schemas.NutritionistPatient{}).Error

@@ -41,8 +41,10 @@ import { MealCardComponent } from '../../shared/meal-card/meal-card.component';
 import { NutritionGoals, mealCalorieGoal } from '../../shared/nutrition-goals';
 import { UserGoalsService } from '../user-goals.service';
 import { UserMeal } from '../user-meal';
+import { MealNote, mealNoteText } from '../../shared/meal-note';
+import { MealNoteViewDialogComponent, MealNoteViewDialogData } from '../shared/meal-note-view-dialog/meal-note-view-dialog.component';
 
-/** Card exibido no dia: uma refeição registrada ou uma vazia que tem meta. */
+/** Card exibido no dia: uma refeição registrada ou uma vazia que tem meta ou anotação. */
 type MealCardView = Pick<UserMeal, 'id' | 'type' | 'label' | 'calories' | 'foods'>;
 
 @Component({
@@ -88,16 +90,23 @@ export class UserDayComponent implements OnInit {
   readonly goals = signal<NutritionGoals | null>(null);
   /** A meta do nutricionista tem prioridade sobre a estimativa do paciente. */
   readonly dailyGoal = computed(() => this.goals()?.dailyCalories ?? this.#caloriesBurned);
+  /** Como montar cada refeição, segundo o nutricionista; vazio sem nutricionista. */
+  readonly mealNotes = signal<MealNote[]>([]);
 
   /**
-   * Refeições registradas mais as que têm meta e ainda estão vazias, para o
-   * paciente ver o que o nutricionista planejou. Uma por tipo, em ordem.
+   * Refeições registradas mais as que têm meta ou anotação e ainda estão
+   * vazias, para o paciente ver o que o nutricionista planejou. Uma por tipo,
+   * em ordem.
    */
   readonly displayMeals = computed<MealCardView[]>(() => {
     const meals: MealCardView[] = [...this.mealStore.meals()];
-    for (const goal of this.goals()?.meals ?? []) {
-      if (!meals.some(meal => meal.type === goal.mealType)) {
-        meals.push({ type: goal.mealType, label: mealTypeLabel(goal.mealType), calories: 0, foods: [] });
+    const plannedTypes = [
+      ...(this.goals()?.meals ?? []).map(goal => goal.mealType),
+      ...this.mealNotes().map(note => note.mealType),
+    ];
+    for (const type of plannedTypes) {
+      if (!meals.some(meal => meal.type === type)) {
+        meals.push({ type, label: mealTypeLabel(type), calories: 0, foods: [] });
       }
     }
     return meals.sort((a, b) => a.type - b.type);
@@ -160,6 +169,7 @@ export class UserDayComponent implements OnInit {
   ngOnInit(): void {
     this.loadMeals(this.selectedDate());
     this.loadGoals();
+    this.loadMealNotes();
     // Esta é a tela inicial do paciente e a única com o badge, então recalcular
     // aqui cobre tanto abrir o app quanto voltar da tela de feedback.
     this.feedbackNotification.refresh();
@@ -175,6 +185,32 @@ export class UserDayComponent implements OnInit {
 
   mealGoal(type: MealType): number | null {
     return mealCalorieGoal(this.goals(), type);
+  }
+
+  /** Sem anotação (ou se a busca falhar) os cards ficam sem o ícone. */
+  loadMealNotes(): void {
+    this.#userGoalsService.getMyMealNotes().subscribe({
+      next: notes => this.mealNotes.set(notes),
+      error: () => this.mealNotes.set([]),
+    });
+  }
+
+  mealNote(type: MealType): string | null {
+    return mealNoteText(this.mealNotes(), type);
+  }
+
+  /**
+   * O ícone vive no header do card: o stopPropagation/preventDefault evita que
+   * o clique também abra ou feche o card.
+   */
+  openMealNote(event: MouseEvent, mealLabel: string, notes: string): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.dialog.open(MealNoteViewDialogComponent, {
+      width: '480px',
+      maxWidth: '95vw',
+      data: { mealLabel, notes } satisfies MealNoteViewDialogData,
+    });
   }
 
   loadMeals(day?: string): void {
