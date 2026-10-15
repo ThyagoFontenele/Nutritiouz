@@ -17,8 +17,8 @@
 
 | Ator | Descrição | Casos de uso |
 |---|---|---|
-| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" ao ficar vinculada a um nutricionista — por aceitar o convite dele (CDU-13) ou por ter a conta cadastrada por ele (CDU-25) —, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23, CDU-24, CDU-26 a CDU-28 |
-| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos, define limites de calorias e valores de macronutrientes, anota como montar cada refeição, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-07, CDU-14 a CDU-22, CDU-25, CDU-29 a CDU-31 |
+| **Usuário / Paciente** | Pessoa que registra sua alimentação e acompanha seu progresso. Passa a ser designada "paciente" ao ficar vinculada a um nutricionista — por aceitar o convite dele (CDU-13) ou por ter a conta cadastrada por ele (CDU-25) —, sem que isso altere suas permissões sobre os próprios dados. | CDU-01, CDU-03 a CDU-13, CDU-23, CDU-24, CDU-26 a CDU-28, CDU-33 |
+| **Nutricionista** | Profissional com registro no CRN que acompanha pacientes vinculados, prescreve alimentos e as substituições entre eles, define limites de calorias e valores de macronutrientes, anota como montar cada refeição, registra consultas e avalia as recomendações que a IA deu a eles. | CDU-02, CDU-03, CDU-07, CDU-14 a CDU-22, CDU-25, CDU-29 a CDU-32 |
 | **Visitante** | Pessoa não autenticada. Especialização abstrata: existe apenas até concluir o cadastro ou a autenticação. | CDU-01, CDU-02, CDU-03 |
 
 ### 1.2 Ator secundário (sistema externo)
@@ -76,12 +76,15 @@
 | CDU-29 | Consultar o histórico de refeições do paciente | Nutricionista | RF-85, RF-93 |
 | CDU-30 | Definir limites de calorias e macronutrientes do paciente | Nutricionista | RF-89, RF-90, RF-91 |
 | CDU-31 | Anotar como o paciente deve montar cada refeição | Nutricionista | RF-94 |
+| CDU-32 | Definir substituições entre os alimentos do paciente | Nutricionista | RF-96 |
+| CDU-33 | Substituir um alimento da refeição | Usuário / Paciente | RF-97 |
 
 **Relacionamentos entre casos de uso**
 
 - CDU-05 `«extend»` CDU-07 — a estimativa de macros é acionável opcionalmente durante o registro.
 - CDU-09, CDU-10 e CDU-11 `«extend»` CDU-05 — o resultado aceito abre o registro pré-preenchido.
-- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20, CDU-21, CDU-22, CDU-30 e CDU-31.
+- CDU-16 `«include»` a verificação de propriedade do paciente; idem para CDU-15, CDU-17, CDU-18, CDU-19, CDU-20, CDU-21, CDU-22, CDU-30, CDU-31 e CDU-32.
+- CDU-16 é pré-condição de CDU-32: só alimentos prescritos ao paciente são ligados como substituição. CDU-32 é pré-condição de CDU-33, que `«extend»` CDU-06 — a troca sai do cartão do alimento no diário.
 - CDU-20 `«include»` a geração de resumo pela IA, com fluxo alternativo de degradação.
 - CDU-13 é pré-condição de CDU-15, CDU-16, CDU-17 e CDU-18 do lado do nutricionista. CDU-25 é a outra origem possível do mesmo vínculo, para quem ainda não tem conta.
 - CDU-25 é alternativa a CDU-14 seguido de CDU-13: reaproveita a tela de CDU-01 e dispensa convite e aceite.
@@ -596,6 +599,37 @@
 
 ---
 
+### CDU-33 — Substituir um alimento da refeição
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Usuário / Paciente |
+| **Objetivo** | Trocar um alimento já registrado na refeição por uma das substituições que o nutricionista definiu para ele — por exemplo, a carne pelo peixe. |
+| **Pré-condições** | Sessão ativa; data selecionada editável (hoje ou ontem); o alimento está na refeição e tem substituições definidas pelo nutricionista (CDU-32). |
+| **Pós-condições** | O alimento sai da refeição e o substituto entra com as mesmas porções; os totais do dia são recalculados. |
+| **Requisitos** | RF-97 · RN-10, RN-47, RN-48 |
+| **Relação** | `«extend»` CDU-06. Diferente do CDU-09: a opção é a que o nutricionista definiu, não uma sugestão da IA. |
+
+**Fluxo principal**
+
+1. Ao abrir o diário, o sistema carrega as substituições definidas pelo nutricionista; os alimentos da refeição que têm alguma ganham o botão de substituir no próprio cartão.
+2. O usuário aciona o botão no alimento (a carne).
+3. O sistema abre a janela "Substituir alimento" com o cartão de cada substituto, já com as porções do alimento que sai.
+4. O usuário escolhe um dos cartões (o peixe) e confirma.
+5. O sistema verifica que a refeição é do usuário, que o alimento está nela e que o substituto foi ligado a ele pelo nutricionista, e faz a troca numa transação: a carne sai e o peixe entra com as mesmas porções.
+6. A *store* local troca o alimento no mesmo lugar do cartão, os totais do dia são recalculados e o sistema confirma com "Alimento substituído".
+
+**Fluxos alternativos**
+
+- **A1 — Substituto já na refeição:** as porções se somam, até 999, e o substituto continua numa linha só (RN-48).
+- **A2 — Cancelar:** a janela fecha sem alterar a refeição.
+- **A3 — Ligação desfeita entre a abertura da tela e a confirmação, ou substituto forjado:** retorno `404`; a refeição não muda.
+- **A4 — Porção alterada pelo paciente:** um alimento cujo peso o usuário mudou é outro alimento (RN-08) e não mostra o botão (RN-48).
+- **A5 — Data anterior a ontem:** o botão não é apresentado (RN-10).
+- **A6 — Falha de rede ou erro interno:** notificação de erro; a janela continua aberta para nova tentativa.
+
+---
+
 ## 4. Especificação dos casos de uso — Nutricionista
 
 ### CDU-14 — Convidar paciente
@@ -716,7 +750,7 @@
 | **Objetivo** | Manter a lista de alimentos recomendados a um paciente. |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Alimento criado, alterado ou desvinculado; alimentos prescritos passam a aparecer na busca do paciente. |
-| **Requisitos** | RF-41, RF-42, RF-38, RF-19, RF-77, RF-84, RF-91 · RN-09, RN-14, RN-37, RN-43 |
+| **Requisitos** | RF-41, RF-42, RF-38, RF-19, RF-77, RF-84, RF-91 · RN-09, RN-14, RN-37, RN-43, RN-47 |
 
 **Fluxo principal — cadastrar**
 
@@ -733,8 +767,8 @@
 
 **Fluxo alternativo — remover**
 
-1. O nutricionista remove o alimento na tela de alimentos do paciente e confirma em diálogo.
-2. O sistema remove o vínculo com o paciente, com todas as marcações de refeição (RN-43).
+1. O nutricionista remove o alimento na tela de alimentos do paciente e confirma em diálogo; se o alimento tem substituições, o diálogo avisa que elas também saem.
+2. O sistema remove o vínculo com o paciente, com todas as marcações de refeição (RN-43) e as substituições do alimento (RN-47).
 3. O alimento só é apagado se não estiver vinculado a outro paciente **nem** presente em qualquer refeição — preservando o histórico alimentar já registrado pelo paciente.
 
 **Fluxo alternativo — reaproveitar**
@@ -801,6 +835,35 @@
 - **A4 — Paciente não vinculado a este nutricionista:** retorno `404`.
 - **A5 — Cancelar:** a janela fecha sem gravar; ela só fecha pelos botões, para não perder o texto digitado.
 - **A6 — Desvínculo:** as anotações daquele par são removidas (RN-46).
+
+---
+
+### CDU-32 — Definir substituições entre os alimentos do paciente
+
+| Campo | Conteúdo |
+|---|---|
+| **Ator primário** | Nutricionista |
+| **Objetivo** | Ligar alimentos prescritos ao paciente que ele pode trocar entre si — por exemplo, carne e peixe. |
+| **Pré-condições** | Paciente vinculado, com ao menos dois alimentos prescritos (CDU-16). |
+| **Pós-condições** | Ligação gravada nos dois sentidos; o paciente passa a ver o botão de substituir nesses alimentos do diário (CDU-33). |
+| **Requisitos** | RF-96 · RN-14, RN-47 |
+
+**Fluxo principal**
+
+1. Na tela de alimentos do paciente, cada alimento mostra a seção **Substituições**, com os alimentos já ligados a ele.
+2. O nutricionista aciona **Adicionar substituição** no alimento (a carne, por exemplo).
+3. O sistema abre a mesma lista da seleção em lote do paciente (CDU-24), com busca e sem os botões de quantidade, com os demais alimentos do paciente que ainda não estão ligados a este; os que dividem refeição com ele vêm primeiro.
+4. O nutricionista marca um ou mais alimentos (o peixe) e confirma.
+5. O sistema verifica o vínculo e que todos os alimentos estão prescritos ao paciente, grava a ligação nos dois sentidos numa transação e confirma com "Substituição adicionada". O peixe aparece nas substituições da carne e a carne nas do peixe.
+
+**Fluxos alternativos**
+
+- **A1 — Remover uma substituição:** o nutricionista aciona o "x" do alimento na seção Substituições; o sistema desfaz a ligação nos dois sentidos ("Substituição removida").
+- **A2 — Nenhum alimento disponível:** com todos os outros alimentos já ligados, ou só um alimento prescrito, a janela avisa que não há o que ligar.
+- **A3 — Alimento não prescrito ao paciente:** enviado direto à API, retorno `404` e nada é gravado (RN-47).
+- **A4 — Alimento ligado a ele mesmo, ou lista vazia:** retorno `400`.
+- **A5 — Paciente não vinculado a este nutricionista:** retorno `404`.
+- **A6 — Remoção do alimento ou desvínculo:** as substituições do alimento, ou todas as do par, são removidas (RN-47).
 
 ---
 
@@ -1045,6 +1108,8 @@
 | RF-93 | CDU-12, CDU-29 |
 | RF-94 | CDU-31 |
 | RF-95 | CDU-06, CDU-31 |
+| RF-96 | CDU-32 |
+| RF-97 | CDU-33 |
 
 ---
 
@@ -1125,6 +1190,13 @@ artigo e para a construção de uma suíte de testes.
 | T-68 | Nutricionista usa **Remover anotação** no almoço | CDU-31 | "Anotação removida"; o ícone volta a ficar vazado na aba e some do diário do paciente |
 | T-69 | `PUT .../meal-notes/5` ou texto com 2 001 caracteres enviado direto à API | CDU-31 | `400`; anotação anterior preservada |
 | T-70 | Desvínculo de paciente com anotações | CDU-31 | `GET /api/user/meal-notes` devolve `[]`; nenhum cartão do diário mostra o ícone |
+| T-71 | Nutricionista liga o peixe à carne pelo **Adicionar substituição** da carne | CDU-32 | "Substituição adicionada"; a carne mostra o peixe nas substituições e o peixe mostra a carne |
+| T-72 | Mesmo alimento prescrito a dois pacientes, com substituição ligada só para um | CDU-32 | O outro paciente não vê a substituição, nem na tela do nutricionista nem no diário |
+| T-73 | Nutricionista remove, pelo "x" do peixe, a substituição da carne | CDU-32 | "Substituição removida"; a ligação some dos dois alimentos e o botão de substituir some do diário |
+| T-74 | `POST .../foods/:foodId/substitutes` com um alimento prescrito a outro paciente, ou com o próprio `foodId` | CDU-32 | `404` ou `400`; nada é gravado |
+| T-75 | Paciente com 2 porções de carne no almoço troca pelo peixe | CDU-33 | "Alimento substituído"; o almoço tem 2 porções de peixe no lugar da carne e os totais do dia mudam |
+| T-76 | Troca da carne pelo peixe com 1 porção de peixe já no almoço | CDU-33 | O peixe fica numa linha só, com 3 porções; a carne sai |
+| T-77 | Nutricionista remove a prescrição do peixe, ou desfaz o vínculo | CDU-32, CDU-33 | As substituições do peixe, ou todas as do paciente, somem; `GET /api/user/food-substitutes` não as devolve |
 
 ---
 

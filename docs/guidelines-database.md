@@ -68,7 +68,9 @@ Os valores diários de macronutrientes que o nutricionista define ficam em `Pati
 1:1 com `User`) e os limites de calorias por refeição em `PatientMealCalorieGoal` (ver 3.14, até uma por refeição),
 ambas com FK para `User` e `Nutritionist`. O limite de calorias do dia não é gravado: é a
 soma dos limites das quatro refeições. As anotações de como montar cada refeição ficam em
-`PatientMealNote` (ver 3.15, até uma por refeição), com as mesmas FKs.
+`PatientMealNote` (ver 3.15, até uma por refeição), com as mesmas FKs. As substituições entre
+alimentos prescritos ficam em `PatientFoodSubstitution` (ver 3.16): pares de `UserFood`
+gravados nos dois sentidos, por paciente.
 
 ---
 
@@ -188,7 +190,8 @@ estourar a violação de índice.
 O vínculo é criado ao aceitar um convite e desfeito por
 `DELETE /user/nutritionist` (paciente) ou `DELETE /nutritionist/patients/:id`
 (nutricionista). Desvincular apaga junto as linhas de
-`NutritionistPatientFood` daquele par, os limites do paciente
+`NutritionistPatientFood` daquele par, as substituições entre esses alimentos
+(`PatientFoodSubstitution`), os limites do paciente
 (`PatientNutritionGoal` e `PatientMealCalorieGoal`) e as anotações das
 refeições (`PatientMealNote`); `Consultation` é preservada como histórico.
 
@@ -391,6 +394,43 @@ Decisões de modelagem:
 - **Apagada no desvínculo** (`unlinkPatient` → `deleteMealNotes`), como os limites.
 - **Só o valor atual, sem histórico.**
 
+### 3.16 `PatientFoodSubstitution`
+Substituições que o nutricionista define entre alimentos prescritos ao paciente (ex.: carne ↔
+peixe): o paciente pode trocar um pelo outro na refeição. A ligação é de mão dupla e **vale só
+para aquele paciente**.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `patient_id` | INT, FK → `User.id` | ON DELETE CASCADE, PK composta |
+| `food_id` | INT, FK → `UserFood.id` | ON DELETE CASCADE, PK composta |
+| `substitute_id` | INT, FK → `UserFood.id` | ON DELETE CASCADE, PK composta |
+| `nutritionist_id` | INT, FK → `Nutritionist.id` | ON DELETE CASCADE |
+| `created_at` | DATETIME | |
+
+A PK composta `(patient_id, food_id, substitute_id)` impede o mesmo par duas vezes; o
+`clause.OnConflict{DoNothing: true}` de `addFoodSubstitutes` (no MySQL, um `ON DUPLICATE KEY
+UPDATE` sem efeito) torna o religar idempotente. Os índices das
+FKs (`food_id`, `substitute_id`, `nutritionist_id`) são criados pelo MySQL.
+
+Decisões de modelagem:
+
+- **Gravada nos dois sentidos**, e não uma linha por par. Ligar carne e peixe grava
+  `(carne, peixe)` e `(peixe, carne)` na mesma transação, então ler as substituições de um
+  alimento é só `WHERE patient_id = ? AND food_id = ?`, sem `OR` nem `CASE`. A remoção apaga as
+  duas linhas num statement só (`removeFoodSubstitute`). Uma coluna canônica (`food_id <
+  substitute_id`) economizaria metade das linhas, mas o MySQL não aceita `CHECK` em coluna com
+  ação de FK, e a leitura ficaria mais cara.
+- **`patient_id` na chave**, e não só o par de alimentos. O mesmo `UserFood` pode aparecer para
+  mais de um paciente (a busca do nutricionista reaproveita prescrições), e a ligação feita
+  para um não pode valer para o outro.
+- **Só alimentos prescritos ao paciente.** `addFoodSubstitutes` recusa (`404`) um id que não
+  está em `NutritionistPatientFood` daquele par. Como o `UserFood` sobrevive à remoção da
+  prescrição quando está em refeições, a cascata da FK não basta: `DeletePatientFoodHandler`
+  apaga as ligações do alimento na mesma transação da ponte (`deleteFoodSubstitutions`), e a
+  leitura do paciente (`loadFoodSubstitutes`) ainda filtra os dois lados pelos prescritos.
+- **Apagada no desvínculo** (`unlinkPatient` → `deletePatientFoodSubstitutions`), junto com as
+  prescrições que ela liga.
+
 ---
 
 ## 4. Convenções de Nomenclatura
@@ -425,6 +465,7 @@ Decisões de modelagem:
 | `PatientNutritionGoal` | `schemas.PatientNutritionGoal` | `api/schemas/patient-nutrition-goal.go` |
 | `PatientMealCalorieGoal` | `schemas.PatientMealCalorieGoal` | `api/schemas/patient-nutrition-goal.go` |
 | `PatientMealNote` | `schemas.PatientMealNote` | `api/schemas/patient-meal-note.go` |
+| `PatientFoodSubstitution` | `schemas.PatientFoodSubstitution` | `api/schemas/patient-food-substitution.go` |
 
 Os nomes das tabelas estão centralizados como constantes em `api/db/tables.go`. **Use sempre essas constantes** — nunca strings literais.
 
@@ -511,6 +552,7 @@ antes do `ALTER` falhar — ver `001-one-nutritionist-per-user.sql` como modelo.
 - `UserWeightHistory (user_id, created_at)` — histórico do paciente e o registro do dia
 - `PatientNutritionGoal (patient_id)` e `PatientMealCalorieGoal (patient_id, meal_type)` — PKs, cobrem a leitura dos limites do paciente
 - `PatientMealNote (patient_id, meal_type)` — PK, cobre a leitura das anotações do paciente
+- `PatientFoodSubstitution (patient_id, food_id, substitute_id)` — PK, cobre a leitura das substituições de um alimento e a do paciente inteiro
 
 **Antes de adicionar um novo índice:**
 - Verifique se a query realmente está lenta (EXPLAIN).
