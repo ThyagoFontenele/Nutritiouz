@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -13,6 +14,7 @@ import { PatientMealsTabComponent } from './patient-meals-tab/patient-meals-tab.
 import { AiHistoryTabComponent } from './ai-history-tab/ai-history-tab.component';
 import { ConsultationSummaryCardComponent } from '../consultation/consultation-summary-card/consultation-summary-card.component';
 import { SnackbarService } from '../../shared/snackbar.service';
+import { ChatService } from '../../shared/chat/chat.service';
 import { User } from '../../user/user';
 import { NutritionGoals } from '../../shared/nutrition-goals';
 
@@ -25,6 +27,7 @@ const TABS = ['profile', 'meals', 'ai-history'];
   styleUrl: './patient-detail.component.scss',
   imports: [
     RouterLink,
+    MatBadgeModule,
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
@@ -41,6 +44,7 @@ export class PatientDetailComponent implements OnInit {
   readonly #router = inject(Router);
   readonly #nutritionistService = inject(NutritionistService);
   readonly #snackbar = inject(SnackbarService);
+  readonly #chat = inject(ChatService);
 
   patient = signal<User | null>(null);
   /**
@@ -49,6 +53,8 @@ export class PatientDetailComponent implements OnInit {
    */
   goals = signal<NutritionGoals | null>(null);
   loading = signal(true);
+  /** Mensagens do paciente ainda não lidas, para o badge do botão de chat. */
+  chatUnread = signal(0);
 
   /**
    * Aba aberta, guardada em `?tab=`: quem volta da tela de Alimentos (pela seta
@@ -68,6 +74,12 @@ export class PatientDetailComponent implements OnInit {
   ngOnInit(): void {
     const id = Number(this.#route.snapshot.paramMap.get('id'));
     if (!id) return;
+
+    // Fora do forkJoin: o badge é acessório e não pode travar a tela se falhar.
+    this.#chat.unread(this.#chat.nutritionistBase(id)).subscribe({
+      next: status => this.chatUnread.set(status.unreadCount),
+      error: () => this.chatUnread.set(0),
+    });
 
     // As metas vêm junto: salvar sem tê-las carregado apagaria as existentes.
     forkJoin({

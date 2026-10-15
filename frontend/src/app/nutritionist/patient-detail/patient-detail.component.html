@@ -17,6 +17,20 @@
         <h2>{{ p.name }}</h2>
         <span class="email">{{ p.email }}</span>
       </div>
+      <a
+        mat-icon-button
+        class="chat-button"
+        title="Chat com o paciente"
+        [routerLink]="['/nutritionist/patients', p.id, 'chat']"
+        [attr.aria-label]="chatUnread() > 0
+          ? 'Chat com o paciente, ' + chatUnread() + ' não lida(s)'
+          : 'Chat com o paciente'"
+        [matBadge]="chatUnread()"
+        [matBadgeHidden]="chatUnread() === 0"
+        matBadgeColor="warn"
+        matBadgeSize="small">
+        <mat-icon>chat</mat-icon>
+      </a>
     </div>
 
     <app-consultation-summary-card [patientId]="p.id!"></app-consultation-summary-card>

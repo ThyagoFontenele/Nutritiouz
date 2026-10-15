@@ -80,10 +80,4 @@ export interface AiFeedbackPayload {
   comment: string;
 }
 
-/** Resposta que decide se a toolbar do paciente mostra o ícone e o badge. */
-export interface AiFeedbackUnread {
-  hasNutritionist: boolean;
-  unreadCount: number;
-}
-
 export const AI_FEEDBACK_MAX_COMMENT_LENGTH = 1000;

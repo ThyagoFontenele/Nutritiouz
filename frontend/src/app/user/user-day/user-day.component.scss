@@ -137,9 +137,10 @@
   border-radius: 0.75rem !important;
 }
 
-// O indicador de feedback não lido é só um ponto no canto superior direito do
-// ícone, sem número (o matBadge desenharia um círculo maior, com contagem).
-.nutri-feedback-button {
+// O indicador do chat (mensagem ou feedback sobre a IA não lidos) é só um ponto
+// no canto superior direito do ícone, sem número (o matBadge desenharia um
+// círculo maior, com contagem).
+.chat-button {
   position: relative;
   overflow: visible;
 
