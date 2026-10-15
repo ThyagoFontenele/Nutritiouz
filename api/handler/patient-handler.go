@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"github.com/ThyagoFontenele/Nutritiouz/chat"
 	"net/http"
 	"strconv"
 
@@ -53,8 +54,11 @@ func findUserNutritionist(userID uint) (link schemas.NutritionistPatient, ok boo
 // o paciente vê na própria tela, não prontuário.
 // As consultas são preservadas como histórico clínico: a leitura delas já é
 // barrada por verifyPatientOwnership enquanto não houver vínculo.
+// As mensagens do chat também ficam (decisão de produto): toda leitura do chat
+// exige o vínculo ativo, então ninguém as vê; se o mesmo par voltar a se
+// vincular, a conversa reaparece.
 func unlinkPatient(nutritionistID, patientID uint) error {
-	return db.Transaction(func(tx *gorm.DB) error {
+	err := db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Table(tables.NutritionistPatientFood).
 			Where("nutritionist_id = ? AND patient_id = ?", nutritionistID, patientID).
 			Delete(&schemas.NutritionistPatientFood{}).Error; err != nil {
@@ -87,6 +91,13 @@ func unlinkPatient(nutritionistID, patientID uint) error {
 			Where("nutritionist_id = ? AND user_id = ?", nutritionistID, patientID).
 			Delete(&schemas.NutritionistPatient{}).Error
 	})
+	if err != nil {
+		return err
+	}
+
+	// Quem estiver com o chat aberto recarrega e encontra a conversa fechada.
+	chatHub.Publish(chat.PairKey{NutritionistID: nutritionistID, PatientID: patientID})
+	return nil
 }
 
 // CreatePatientHandler cria a conta do paciente já vinculada a quem está

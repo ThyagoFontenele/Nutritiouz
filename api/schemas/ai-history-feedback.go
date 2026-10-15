@@ -49,14 +49,6 @@ type AiFeedbackUpsertRequest struct {
 	Comment string            `json:"comment"`
 }
 
-// AiFeedbackUnreadResponse drives the patient's toolbar. HasNutritionist is
-// bundled here so the app can decide whether to render the icon at all without a
-// second round trip on startup.
-type AiFeedbackUnreadResponse struct {
-	HasNutritionist bool `json:"hasNutritionist"`
-	UnreadCount     int  `json:"unreadCount"`
-}
-
 func (f *AiHistoryFeedback) ToResponse() AiHistoryFeedbackResponse {
 	return AiHistoryFeedbackResponse{
 		Rating:    f.Rating,

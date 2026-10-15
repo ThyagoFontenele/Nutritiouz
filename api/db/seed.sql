@@ -199,6 +199,18 @@ INSERT INTO nutritiouz.AiHistoryFeedback (id, ai_history_id, nutritionist_id, ra
   (4, 4, 1, NULL, 'A conta está certa, mas prefira a banana antes do treino pelo potássio.', NOW() - INTERVAL 2 HOUR, NOW() - INTERVAL 20 HOUR, NOW() - INTERVAL 20 HOUR);
 
 -- ---------------------------------------------------------------------------
+-- Chat entre a Dra. Ana e o João. sender: 1=paciente 2=nutricionista.
+-- read_at NULL = o destinatário ainda não leu: a última do João acende o badge
+-- do botão de chat no detalhe do paciente, e a última da Dra. Ana soma no
+-- badge da home do João (junto com o feedback não lido acima).
+-- ---------------------------------------------------------------------------
+INSERT INTO nutritiouz.ChatMessage (id, nutritionist_id, patient_id, sender, body, read_at, created_at, updated_at) VALUES
+  (1, 1, 1, 1, 'Oi, doutora! Posso trocar o arroz do almoço por batata-doce nos dias de treino?', NOW() - INTERVAL 2 DAY, NOW() - INTERVAL 2 DAY, NOW() - INTERVAL 2 DAY),
+  (2, 1, 1, 2, 'Pode sim, João. Use 150g de batata-doce no lugar das 4 colheres de arroz.', NOW() - INTERVAL 2 DAY, NOW() - INTERVAL 2 DAY + INTERVAL 30 MINUTE, NOW() - INTERVAL 2 DAY + INTERVAL 30 MINUTE),
+  (3, 1, 1, 2, 'Vi que você usou a IA para trocar o lanche. Deixei um comentário lá, dá uma olhada.', NULL, NOW() - INTERVAL 19 HOUR, NOW() - INTERVAL 19 HOUR),
+  (4, 1, 1, 1, 'Vi sim, obrigado! Essa semana consegui bater a meta de proteína todos os dias.', NULL, NOW() - INTERVAL 3 HOUR, NOW() - INTERVAL 3 HOUR);
+
+-- ---------------------------------------------------------------------------
 -- Consultas do João (card de resumo + histórico de consultas).
 -- status: 1=Em andamento 2=Finalizada. weight em kg (int).
 -- A finalizada tem ai_summary preenchido (mostra o diferencial de IA).
