@@ -51,6 +51,11 @@ func initializeRoutes(router *gin.Engine) {
 		r.GET("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.GetPatientHandler)
 		r.GET("/nutritionist/patients/:id/ai-history", middleware.RequireNutritionistAuth, handler.ListPatientAiHistoryHandler)
 		r.DELETE("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.RemovePatientHandler)
+		//Nutritionist Notifications (badges; o stream é SSE)
+		r.GET("/nutritionist/notifications", middleware.RequireNutritionistAuth, handler.ListNutritionistNotificationsHandler)
+		r.GET("/nutritionist/stream", middleware.RequireNutritionistAuth, handler.StreamNutritionistHandler)
+		r.GET("/nutritionist/patients/:id/notifications", middleware.RequireNutritionistAuth, handler.GetPatientNotificationsHandler)
+		r.POST("/nutritionist/patients/:id/ai-history/seen", middleware.RequireNutritionistAuth, handler.MarkPatientAiHistorySeenHandler)
 		r.POST("/nutritionist/invite", middleware.RequireNutritionistAuth, handler.SendInviteHandler)
 		//Nutritionist Patient Foods
 		r.GET("/nutritionist/patients/:id/foods", middleware.RequireNutritionistAuth, handler.ListPatientFoodsHandler)

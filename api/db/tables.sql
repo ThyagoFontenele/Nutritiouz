@@ -103,6 +103,10 @@ CREATE TABLE nutritiouz.NutritionistPatient (
     nutritionist_id int      NOT NULL,
     user_id         int      NOT NULL,
     created_at      datetime NOT NULL,
+    -- Última vez que o nutricionista abriu a aba Histórico de IA deste
+    -- paciente. Interações depois disso contam como novas no badge; NULL =
+    -- nunca abriu, todo o histórico conta como novo.
+    ai_history_seen_at datetime NULL,
     PRIMARY KEY (nutritionist_id, user_id),
     -- Um nutricionista tem N pacientes, mas um usuário tem no máximo 1
     -- nutricionista: user_id precisa ser único na tabela inteira.

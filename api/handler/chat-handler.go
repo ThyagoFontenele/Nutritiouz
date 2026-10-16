@@ -358,13 +358,18 @@ func respondChatUnread(ctx *gin.Context, key chat.PairKey, viewer schemas.ChatSe
 	sendSuccess(ctx, schemas.ChatUnreadResponse{HasNutritionist: true, UnreadCount: unread})
 }
 
-// respondChatRead não publica nada: não há recibo de leitura, e o outro lado
-// não tem o que atualizar.
+// respondChatRead não avisa a conversa: não há recibo de leitura, e o outro lado
+// não tem o que atualizar. Do lado do nutricionista avisa só o canal dele, para
+// outras abas abertas tirarem o badge.
 func respondChatRead(ctx *gin.Context, key chat.PairKey, viewer schemas.ChatSender) {
 	if err := markChatRead(key, viewer, services.GetCurrentTime()); err != nil {
 		logger.Errorf("error marking chat as read (nutritionist=%d patient=%d): %v", key.NutritionistID, key.PatientID, err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error marking chat as read")
 		return
+	}
+
+	if viewer == schemas.ChatSenderNutritionist {
+		chatHub.Publish(chat.InboxKey(key.NutritionistID))
 	}
 
 	sendSuccess(ctx, gin.H{"message": "chat marked as read"})
@@ -383,7 +388,7 @@ func respondChatSend(ctx *gin.Context, key chat.PairKey, sender schemas.ChatSend
 		return
 	}
 
-	chatHub.Publish(key)
+	publishChatChange(key, sender)
 	sendSuccess(ctx, chatItemFromMessage(message, sender))
 }
 
@@ -409,7 +414,7 @@ func respondChatUpdate(ctx *gin.Context, key chat.PairKey, sender schemas.ChatSe
 		return
 	}
 
-	chatHub.Publish(key)
+	publishChatChange(key, sender)
 	sendSuccess(ctx, chatItemFromMessage(message, sender))
 }
 
@@ -430,12 +435,22 @@ func respondChatDelete(ctx *gin.Context, key chat.PairKey, sender schemas.ChatSe
 		return
 	}
 
-	chatHub.Publish(key)
+	publishChatChange(key, sender)
 	sendSuccess(ctx, gin.H{"message": "message deleted"})
 }
 
-// streamChat mantém a conexão SSE aberta até o cliente sumir, mandando um
-// evento "changed" a cada aviso do hub.
+// publishChatChange avisa quem está com a conversa aberta e, quando quem mexeu
+// foi o paciente, o canal do nutricionista (badges da listagem e do detalhe).
+func publishChatChange(key chat.PairKey, sender schemas.ChatSender) {
+	chatHub.Publish(key)
+	if sender == schemas.ChatSenderPatient {
+		chatHub.Publish(chat.InboxKey(key.NutritionistID))
+	}
+}
+
+// streamEvents mantém a conexão SSE aberta até o cliente sumir, mandando um
+// evento "changed" a cada aviso do hub no canal key (uma conversa ou o canal do
+// nutricionista).
 //
 // Não usa ctx.Stream do gin: ele depende do CloseNotifier, que está
 // deprecated. O fim da conexão chega pelo contexto da requisição, que o
@@ -445,7 +460,7 @@ func respondChatDelete(ctx *gin.Context, key chat.PairKey, sender schemas.ChatSe
 //
 // Depende de o servidor não ter WriteTimeout (router.Run não define um): com
 // ele, toda conexão SSE cairia ao atingir o prazo.
-func streamChat(ctx *gin.Context, key chat.PairKey) {
+func streamEvents(ctx *gin.Context, key chat.PairKey) {
 	events, unsubscribe := chatHub.Subscribe(key)
 	defer unsubscribe()
 
@@ -524,7 +539,7 @@ func MarkMyChatReadHandler(ctx *gin.Context) {
 
 func StreamMyChatHandler(ctx *gin.Context) {
 	if key, ok := requirePatientChatPair(ctx); ok {
-		streamChat(ctx, key)
+		streamEvents(ctx, key)
 	}
 }
 
@@ -570,7 +585,7 @@ func MarkPatientChatReadHandler(ctx *gin.Context) {
 
 func StreamPatientChatHandler(ctx *gin.Context) {
 	if key, ok := nutritionistChatPair(ctx); ok {
-		streamChat(ctx, key)
+		streamEvents(ctx, key)
 	}
 }
 

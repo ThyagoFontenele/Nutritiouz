@@ -12,6 +12,14 @@ type PairKey struct {
 	PatientID      uint
 }
 
+// InboxKey é o canal de um nutricionista com todos os pacientes: a listagem de
+// pacientes e o detalhe de um paciente assinam para atualizar os badges quando
+// um paciente usa a IA ou escreve no chat. PatientID 0 nunca colide com uma
+// conversa, porque ids de usuário começam em 1.
+func InboxKey(nutritionistID uint) PairKey {
+	return PairKey{NutritionistID: nutritionistID}
+}
+
 // Hub é um pub/sub em memória, por par. Basta para um processo só; com mais de
 // uma instância da API ele vira Redis pub/sub sem mudar quem publica ou assina.
 type Hub struct {
