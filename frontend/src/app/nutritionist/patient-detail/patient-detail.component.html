@@ -63,7 +63,11 @@
               [label]="newAiHistory() + ' uso(s) novo(s) da IA'"></app-notification-pill>
           </span>
         </ng-template>
-        <app-ai-history-tab [patientId]="p.id!" (seen)="onAiHistorySeen()"></app-ai-history-tab>
+        <!-- matTabContent: sem ele o Angular cria a aba já na carga da página,
+             e ela marcaria o histórico como visto sem o nutricionista abrir. -->
+        <ng-template matTabContent>
+          <app-ai-history-tab [patientId]="p.id!" (seen)="onAiHistorySeen()"></app-ai-history-tab>
+        </ng-template>
       </mat-tab>
     </mat-tab-group>
   </div>

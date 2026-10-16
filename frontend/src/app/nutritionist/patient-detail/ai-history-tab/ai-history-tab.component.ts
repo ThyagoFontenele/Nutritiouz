@@ -34,8 +34,9 @@ export class AiHistoryTabComponent implements OnInit {
   }
 
   /**
-   * Carrega a lista e, só depois de mostrá-la, marca como visto. A aba é
-   * recriada a cada vez que é aberta, então abrir a aba basta.
+   * Carrega a lista e, só depois de mostrá-la, marca como visto. O detalhe do
+   * paciente cria esta aba só quando ela é aberta (`matTabContent`), então
+   * abrir a aba basta — e nada é marcado sem ela estar na tela.
    */
   reload(): void {
     this.#nutritionistService.listPatientAiHistory(this.patientId()).subscribe({

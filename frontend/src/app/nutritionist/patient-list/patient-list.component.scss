@@ -46,6 +46,14 @@
   gap: 4px;
 }
 
+// Pílulas de novidades: separadas das calorias para não lerem como um bloco só.
+.patient-alerts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 12px;
+}
+
 .calories-badge {
   font-size: 0.85rem;
   color: var(--mat-sys-on-surface-variant);

@@ -62,7 +62,10 @@ export class PatientDetailComponent implements OnInit {
   chatUnread = computed(() => this.notifications().unreadChat);
   newAiHistory = computed(() => this.notifications().newAiHistory);
 
-  /** Só existe enquanto a aba Histórico de IA está aberta (o conteúdo é recriado). */
+  /**
+   * Só existe enquanto a aba Histórico de IA está aberta: o conteúdo é
+   * `matTabContent`, criado ao abrir a aba e descartado ao sair dela.
+   */
   private readonly aiHistoryTab = viewChild(AiHistoryTabComponent);
 
   /**
