@@ -47,6 +47,12 @@
   }
 }
 
+.tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .chat-button {
   flex-shrink: 0;
   color: var(--mat-sys-primary);

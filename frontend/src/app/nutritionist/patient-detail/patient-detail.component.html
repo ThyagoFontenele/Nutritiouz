@@ -54,8 +54,16 @@
           [goals]="g"
           (goalsChange)="goals.set($event)"></app-patient-meals-tab>
       </mat-tab>
-      <mat-tab label="Histórico de IA">
-        <app-ai-history-tab [patientId]="p.id!"></app-ai-history-tab>
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <span class="tab-label">
+            Histórico de IA
+            <app-notification-pill
+              [count]="newAiHistory()"
+              [label]="newAiHistory() + ' uso(s) novo(s) da IA'"></app-notification-pill>
+          </span>
+        </ng-template>
+        <app-ai-history-tab [patientId]="p.id!" (seen)="onAiHistorySeen()"></app-ai-history-tab>
       </mat-tab>
     </mat-tab-group>
   </div>

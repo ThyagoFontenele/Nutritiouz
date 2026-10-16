@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,7 +15,9 @@ import { PatientMealsTabComponent } from './patient-meals-tab/patient-meals-tab.
 import { AiHistoryTabComponent } from './ai-history-tab/ai-history-tab.component';
 import { ConsultationSummaryCardComponent } from '../consultation/consultation-summary-card/consultation-summary-card.component';
 import { SnackbarService } from '../../shared/snackbar.service';
-import { ChatService } from '../../shared/chat/chat.service';
+import { chatStream } from '../../shared/chat/chat-stream';
+import { NotificationPillComponent } from '../notification-pill/notification-pill.component';
+import { emptyPatientNotifications, PatientNotifications } from '../patient-notifications';
 import { User } from '../../user/user';
 import { NutritionGoals } from '../../shared/nutrition-goals';
 
@@ -37,6 +40,7 @@ const TABS = ['profile', 'meals', 'ai-history'];
     PatientMealsTabComponent,
     AiHistoryTabComponent,
     ConsultationSummaryCardComponent,
+    NotificationPillComponent,
   ],
 })
 export class PatientDetailComponent implements OnInit {
@@ -44,7 +48,7 @@ export class PatientDetailComponent implements OnInit {
   readonly #router = inject(Router);
   readonly #nutritionistService = inject(NutritionistService);
   readonly #snackbar = inject(SnackbarService);
-  readonly #chat = inject(ChatService);
+  readonly #destroyRef = inject(DestroyRef);
 
   patient = signal<User | null>(null);
   /**
@@ -53,8 +57,13 @@ export class PatientDetailComponent implements OnInit {
    */
   goals = signal<NutritionGoals | null>(null);
   loading = signal(true);
-  /** Mensagens do paciente ainda não lidas, para o badge do botão de chat. */
-  chatUnread = signal(0);
+  /** Novidades do paciente: badge do botão de chat e da aba Histórico de IA. */
+  notifications = signal<PatientNotifications>(emptyPatientNotifications(0));
+  chatUnread = computed(() => this.notifications().unreadChat);
+  newAiHistory = computed(() => this.notifications().newAiHistory);
+
+  /** Só existe enquanto a aba Histórico de IA está aberta (o conteúdo é recriado). */
+  private readonly aiHistoryTab = viewChild(AiHistoryTabComponent);
 
   /**
    * Aba aberta, guardada em `?tab=`: quem volta da tela de Alimentos (pela seta
@@ -71,15 +80,38 @@ export class PatientDetailComponent implements OnInit {
     });
   }
 
+  /** A aba Histórico de IA mostrou a lista e marcou como visto. */
+  onAiHistorySeen(): void {
+    this.notifications.update(current => ({ ...current, newAiHistory: 0 }));
+  }
+
+  #loadNotifications(patientId: number): void {
+    this.#nutritionistService.getPatientNotifications(patientId).subscribe({
+      next: notifications => {
+        this.notifications.set(notifications);
+        // Com a aba aberta, interação nova entra na lista na hora, e a própria
+        // aba marca como vista.
+        if (notifications.newAiHistory > 0) {
+          this.aiHistoryTab()?.reload();
+        }
+      },
+      error: () => {
+        // Mantém os últimos contadores; o próximo aviso tenta de novo.
+      },
+    });
+  }
+
   ngOnInit(): void {
     const id = Number(this.#route.snapshot.paramMap.get('id'));
     if (!id) return;
 
-    // Fora do forkJoin: o badge é acessório e não pode travar a tela se falhar.
-    this.#chat.unread(this.#chat.nutritionistBase(id)).subscribe({
-      next: status => this.chatUnread.set(status.unreadCount),
-      error: () => this.chatUnread.set(0),
-    });
+    // Fora do forkJoin: os badges são acessórios e não podem travar a tela. O
+    // stream recarrega a cada abertura (inclusive reconexões) e a cada aviso de
+    // que algum paciente usou a IA ou escreveu.
+    this.#loadNotifications(id);
+    chatStream(this.#nutritionistService.notificationsStreamUrl)
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe(() => this.#loadNotifications(id));
 
     // As metas vêm junto: salvar sem tê-las carregado apagaria as existentes.
     forkJoin({

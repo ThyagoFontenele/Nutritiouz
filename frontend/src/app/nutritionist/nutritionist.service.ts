@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { Nutritionist } from './nutritionist';
+import { PatientNotifications } from './patient-notifications';
 import { environment } from '../../environments/environment';
 import { User } from '../user/user';
 import { UserMeal } from '../user/user-meal';
@@ -127,6 +128,26 @@ export class NutritionistService {
   listPatientAiHistory(patientId: number): Observable<AiHistoryEntry[]> {
     return this.#httpClient.get<AiHistoryEntry[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/ai-history`);
   }
+
+  /** Marca o histórico de IA como visto até agora: tira o badge da aba e da listagem. */
+  markAiHistorySeen(patientId: number): Observable<void> {
+    return this.#httpClient.post<void>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/ai-history/seen`, {});
+  }
+
+  /** Só os pacientes com alguma novidade. */
+  listNotifications(): Observable<PatientNotifications[]> {
+    return this.#httpClient.get<PatientNotifications[]>(`${environment.apiBaseUrl}/nutritionist/notifications`);
+  }
+
+  getPatientNotifications(patientId: number): Observable<PatientNotifications> {
+    return this.#httpClient.get<PatientNotifications>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/notifications`);
+  }
+
+  /**
+   * SSE do nutricionista: um evento sempre que algum paciente usa a IA ou mexe
+   * no chat. Abrir com `chatStream` (shared/chat/chat-stream.ts).
+   */
+  readonly notificationsStreamUrl = `${environment.apiBaseUrl}/nutritionist/stream`;
 
   /**
    * PUT, e não POST: o resultado é sempre exatamente um feedback por interação,

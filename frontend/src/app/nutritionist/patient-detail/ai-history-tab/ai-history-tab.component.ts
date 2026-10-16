@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
@@ -24,18 +24,38 @@ export class AiHistoryTabComponent implements OnInit {
   readonly #snackbar = inject(SnackbarService);
 
   patientId = input.required<number>();
+  /** O histórico mostrado foi marcado como visto: o badge da aba pode sumir. */
+  seen = output<void>();
   entries = signal<AiHistoryEntry[]>([]);
   loading = signal(true);
 
   ngOnInit(): void {
+    this.reload();
+  }
+
+  /**
+   * Carrega a lista e, só depois de mostrá-la, marca como visto. A aba é
+   * recriada a cada vez que é aberta, então abrir a aba basta.
+   */
+  reload(): void {
     this.#nutritionistService.listPatientAiHistory(this.patientId()).subscribe({
       next: entries => {
         this.entries.set(entries);
         this.loading.set(false);
+        this.#markSeen();
       },
       error: () => {
         this.#snackbar.open('Erro ao carregar histórico de IA');
         this.loading.set(false);
+      },
+    });
+  }
+
+  #markSeen(): void {
+    this.#nutritionistService.markAiHistorySeen(this.patientId()).subscribe({
+      next: () => this.seen.emit(),
+      error: () => {
+        // Sem aviso: o badge continua e a próxima abertura tenta de novo.
       },
     });
   }
