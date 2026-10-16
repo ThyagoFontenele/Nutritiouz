@@ -60,9 +60,9 @@
 | CDU-12 | Acompanhar progresso no dashboard | Usuário | RF-29 a RF-34, RF-93 |
 | CDU-13 | Responder convite de nutricionista | Usuário | RF-36, RF-37 |
 | CDU-14 | Convidar paciente | Nutricionista | RF-35 |
-| CDU-15 | Consultar pacientes | Nutricionista | RF-39, RF-40 |
+| CDU-15 | Consultar pacientes | Nutricionista | RF-39, RF-40, RF-103, RF-105 |
 | CDU-16 | Prescrever alimentos ao paciente | Nutricionista | RF-41, RF-42, RF-38, RF-91 |
-| CDU-17 | Auditar histórico de IA do paciente | Nutricionista | RF-43 |
+| CDU-17 | Auditar histórico de IA do paciente | Nutricionista | RF-43, RF-104, RF-105 |
 | CDU-18 | Registrar consulta | Nutricionista | RF-44 |
 | CDU-19 | Editar consulta em andamento | Nutricionista | RF-45 |
 | CDU-20 | Finalizar consulta e gerar resumo | Nutricionista | RF-46 a RF-49 |
@@ -700,16 +700,17 @@
 | Campo | Conteúdo |
 |---|---|
 | **Ator primário** | Nutricionista |
-| **Objetivo** | Listar os pacientes vinculados e abrir a ficha de um deles. |
+| **Objetivo** | Listar os pacientes vinculados, ver quais têm novidade e abrir a ficha de um deles. |
 | **Pré-condições** | Sessão de nutricionista ativa. |
-| **Requisitos** | RF-39, RF-40 · RN-14 |
+| **Requisitos** | RF-39, RF-40, RF-103, RF-105 · RN-14, RN-52 |
 
 **Fluxo principal**
 
 1. Ao autenticar-se, o nutricionista é direcionado à lista de pacientes.
-2. O sistema lista os usuários vinculados por meio da tabela de vínculo.
-3. Ao selecionar um paciente, o sistema verifica o vínculo e carrega seus dados pessoais e nutricionais.
-4. A ficha apresenta o cartão de resumo geral (CDU-21) e as abas Perfil (cartão de dados), Refeições (CDU-16, os limites de calorias e macronutrientes, CDU-30, e as anotações das refeições, CDU-31) e Histórico de IA.
+2. O sistema lista os usuários vinculados por meio da tabela de vínculo. Cada paciente com novidade mostra, em vermelho, um indicador de chat com as mensagens dele ainda não lidas e um indicador de IA com as interações dele com a IA ainda não vistas (RN-52); sem novidade, nenhum indicador.
+3. Com a lista aberta, os indicadores se atualizam sozinhos quando um paciente usa a IA ou escreve no chat.
+4. Ao selecionar um paciente, o sistema verifica o vínculo e carrega seus dados pessoais e nutricionais.
+5. A ficha apresenta o cartão de resumo geral (CDU-21), o botão de chat (CDU-34) e as abas Perfil (cartão de dados), Refeições (CDU-16, os limites de calorias e macronutrientes, CDU-30, e as anotações das refeições, CDU-31) e Histórico de IA (CDU-17, com o indicador de interações não vistas).
 
 **Fluxos alternativos**
 
@@ -717,6 +718,8 @@
 - **A2 — Identificador inválido:** retorno `400`.
 - **A3 — Paciente não vinculado a este nutricionista:** retorno `404` — a mesma resposta dada a um paciente inexistente, evitando revelar a existência do registro.
 - **A4 — Falha ao carregar:** notificação de erro.
+- **A5 — Falha ao carregar os indicadores:** a lista aparece normalmente, com os últimos indicadores conhecidos (ou nenhum); o próximo aviso tenta de novo.
+- **A6 — Mais de 99 novidades:** o indicador mostra "99+".
 
 ---
 
@@ -877,14 +880,15 @@
 | **Ator primário** | Nutricionista |
 | **Objetivo** | Verificar quais recomendações a IA forneceu ao paciente, com que entrada e em que contexto. |
 | **Pré-condições** | Paciente vinculado. |
-| **Requisitos** | RF-43 · RNF-39, RNF-40 |
+| **Requisitos** | RF-43, RF-104, RF-105 · RN-52, RNF-39, RNF-40 |
 
 **Fluxo principal**
 
-1. O nutricionista abre a aba de histórico de IA na ficha do paciente.
+1. O nutricionista abre a aba de histórico de IA na ficha do paciente; o rótulo da aba mostra quantas interações ainda não foram vistas.
 2. O sistema verifica o vínculo e recupera as até 200 interações mais recentes, da mais nova para a mais antiga.
 3. Cada registro é normalizado para uma forma comum — explicação e lista de itens — independentemente de ter sido sugestão, substituição ou equivalência calórica; a requisição original preserva seu formato próprio.
 4. A interface apresenta cada entrada com seu tipo, data, requisição original, itens retornados e explicação.
+5. Mostrada a lista, o sistema registra a abertura da aba: o indicador some da aba e da lista de pacientes (CDU-15), inclusive em outras abas do navegador.
 
 **Fluxos alternativos**
 
@@ -892,6 +896,8 @@
 - **A2 — Paciente não vinculado:** retorno `404`.
 - **A3 — Registro com JSON ilegível ou tipo desconhecido:** a entrada é descartada da listagem e o problema é registrado em log, sem interromper as demais.
 - **A4 — Paciente sem interações:** lista vazia.
+- **A5 — Paciente usa a IA com a aba aberta:** a aba recarrega a lista, a interação nova aparece e já conta como vista.
+- **A6 — Falha ao registrar a abertura:** sem aviso; o indicador continua e a próxima abertura tenta de novo.
 
 ---
 
@@ -1087,7 +1093,7 @@
 
 **Fluxo principal**
 
-1. Na ficha do paciente (CDU-15), ao lado do nome, o botão de chat mostra a quantidade de mensagens do paciente ainda não lidas.
+1. Na ficha do paciente (CDU-15), ao lado do nome, o botão de chat mostra a quantidade de mensagens do paciente ainda não lidas, atualizada em tempo real.
 2. O nutricionista aciona o botão e o sistema abre o chat com aquele paciente numa tela própria (`/nutritionist/patients/:id/chat`), com o nome do paciente no topo.
 3. A conversa é a mesma que o paciente vê (CDU-23): mensagens dos dois e o feedback que o nutricionista deu na aba Histórico de IA (CDU-22), cada um como item da conversa, em ordem cronológica, com separadores de dia e "Novas".
 4. A abertura marca as mensagens do paciente como lidas. O paciente não é avisado da leitura.
@@ -1157,6 +1163,9 @@
 | RF-97 | CDU-33 |
 | RF-98, RF-99, RF-101, RF-102 | CDU-23, CDU-34 |
 | RF-100 | CDU-34 |
+| RF-103 | CDU-15 |
+| RF-104 | CDU-17 |
+| RF-105 | CDU-15, CDU-17, CDU-34 |
 
 ---
 
@@ -1252,6 +1261,12 @@ artigo e para a construção de uma suíte de testes.
 | T-83 | Nutricionista grava feedback numa interação na aba Histórico de IA com o chat do paciente aberto | CDU-22, CDU-23 | O item do feedback entra na conversa do paciente sem recarregar; editado depois, vai para o fim da conversa |
 | T-84 | Desvínculo com mensagens no chat e novo vínculo do mesmo par | CDU-23, CDU-34 | Após o desvínculo o chat fica indisponível aos dois (`404` no nutricionista, conversa vazia no paciente); com o novo vínculo, as mensagens antigas reaparecem e o feedback não |
 | T-85 | Nutricionista abre o chat de paciente de outro profissional | CDU-34 | `404`, indistinguível de paciente inexistente |
+| T-86 | Paciente usa a IA (substituição) com a lista de pacientes do nutricionista aberta em outro navegador | CDU-15 | O indicador de IA do paciente aparece, ou aumenta, sem recarregar a página |
+| T-87 | Nutricionista abre a aba Histórico de IA de um paciente com 3 interações não vistas | CDU-17 | O rótulo mostra 3 antes; mostrada a lista, o indicador some da aba e da lista de pacientes |
+| T-88 | Paciente usa a IA com a aba Histórico de IA dele aberta | CDU-17 | A interação nova entra na lista sem recarregar a página; o indicador da aba, se chegar a aparecer, some assim que a lista recarrega |
+| T-89 | Paciente só usa o cálculo de macros, ou registra por foto | CDU-15, CDU-17 | Nenhum indicador de IA: essas operações não aparecem na aba |
+| T-90 | Paciente desvinculado com mensagens não lidas, depois vinculado de novo ao mesmo nutricionista | CDU-15 | Fora do vínculo, nada aparece na lista; no novo vínculo, as mensagens antigas não lidas voltam a contar e todo o histórico de IA conta como não visto |
+| T-91 | `GET .../notifications` ou `POST .../ai-history/seen` para paciente de outro nutricionista | CDU-15, CDU-17 | `404`; nada gravado |
 
 ---
 

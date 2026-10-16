@@ -49,6 +49,7 @@ api/
 │   ├── meal-note-handler.go        # anotações do nutricionista sobre como montar cada refeição
 │   ├── food-substitution-handler.go # substituições entre alimentos do paciente e a troca na refeição
 │   ├── chat-handler.go             # chat nutricionista ↔ paciente: timeline, não lidas, envio/edição/exclusão, stream SSE
+│   ├── nutritionist-notification-handler.go # badges do nutricionista por paciente (chat não lido, IA nova) e stream do canal dele
 │   └── patient-handler.go
 ├── schemas/                 # Modelos GORM + DTOs de resposta
 │   ├── user.go
@@ -75,7 +76,7 @@ api/
 │   ├── prompt.go            # Templates de prompt
 │   └── retry.go             # Política de retentativa
 ├── chat/
-│   └── hub.go               # Pub/sub em memória por par (nutricionista, paciente) para o stream SSE do chat
+│   └── hub.go               # Pub/sub em memória por par (nutricionista, paciente) e por nutricionista (InboxKey) para os streams SSE
 └── db/
     ├── tables.go            # Nomes das tabelas como constantes
     └── tables.sql            # Schema SQL canônico
@@ -287,11 +288,15 @@ resposta traz `replacedFoodId`.
 | PUT | `/nutritionist/patients/:id/meal-notes/:mealType` | `RequireNutritionistAuth` — `{ notes }` grava a anotação de **uma** refeição (1..4); texto vazio a remove. Devolve `{ mealType, notes }` como ficou gravado; `400` para tipo de refeição inválido ou texto acima de 2000 caracteres |
 | GET | `/nutritionist/patients/:id/meals` | `RequireNutritionistAuth` — refeições do paciente num dia (`?day=YYYY-MM-DD`), no mesmo formato de `GET /meal`; somente leitura |
 | GET | `/nutritionist/patients/:id/ai-history` | `RequireNutritionistAuth` |
+| POST | `/nutritionist/patients/:id/ai-history/seen` | `RequireNutritionistAuth` — grava `NutritionistPatient.ai_history_seen_at` = agora (a aba Histórico de IA terminou de carregar) e publica no canal do nutricionista |
+| GET | `/nutritionist/notifications` | `RequireNutritionistAuth` — badges da lista de pacientes: `[{ patientId, unreadChat, newAiHistory }]`, só pacientes vinculados com algo novo |
+| GET | `/nutritionist/patients/:id/notifications` | `RequireNutritionistAuth` — os mesmos contadores de um paciente (zeros quando não há nada); `404` para paciente alheio |
+| GET | `/nutritionist/stream` | `RequireNutritionistAuth` — stream SSE do canal do nutricionista (ver "Tempo real (SSE)") |
 | PUT | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
 | DELETE | `/nutritionist/patients/:id/ai-history/:historyId/feedback` | `RequireNutritionistAuth` |
 | GET | `/nutritionist/patients/:id/chat` | `RequireNutritionistAuth` — timeline do chat com o paciente, no mesmo formato de `GET /user/chat` |
-| GET | `/nutritionist/patients/:id/chat/unread` | `RequireNutritionistAuth` — `{ hasNutritionist: true, unreadCount }`: só mensagens do paciente não lidas |
-| POST | `/nutritionist/patients/:id/chat/read` | `RequireNutritionistAuth` — marca como lidas as mensagens do paciente |
+| GET | `/nutritionist/patients/:id/chat/unread` | `RequireNutritionistAuth` — `{ hasNutritionist: true, unreadCount }`: só mensagens do paciente não lidas (o front usa `GET .../notifications`) |
+| POST | `/nutritionist/patients/:id/chat/read` | `RequireNutritionistAuth` — marca como lidas as mensagens do paciente e publica no canal do nutricionista |
 | GET | `/nutritionist/patients/:id/chat/stream` | `RequireNutritionistAuth` — stream SSE do par |
 | POST | `/nutritionist/patients/:id/chat/messages` | `RequireNutritionistAuth` — `{ text }`, mesmas regras do lado do paciente |
 | PUT | `/nutritionist/patients/:id/chat/messages/:messageId` | `RequireNutritionistAuth` — edita uma mensagem **própria** |
@@ -355,12 +360,24 @@ tira os espaços das pontas, recusa texto vazio e limita a 2000 caracteres (em r
 excluir passam por `ownMessageScope`, que exige id, par **e** `sender` de quem pede: qualquer
 outra combinação responde `404`, sem revelar se o id existe; a exclusão é física. `read_at`
 fica na própria linha (cada mensagem tem um só destinatário) e só alimenta o badge de quem
-recebe — **não há recibo de leitura**: `POST .../chat/read` não publica nada para o outro lado.
+recebe — **não há recibo de leitura**: `POST .../chat/read` não publica nada na conversa (do
+lado do nutricionista, só no canal dele, para outras abas tirarem o badge).
 No paciente, a contagem e a marcação de leitura somam o feedback sobre a IA não lido
 (`countPatientUnreadFeedback`, `markPatientFeedbackReadOn`, na mesma transação). O desvínculo
 **não** apaga as mensagens (ao contrário do feedback, apagado em `unlinkPatient`): elas ficam
 inacessíveis porque toda rota do chat exige o vínculo ativo, e reaparecem se o mesmo par voltar
 a se vincular.
+
+**Notificações do nutricionista.** `nutritionist-notification-handler.go` conta, por paciente, o
+que há de novo (`loadPatientNotifications`, duas consultas agrupadas por paciente, a cada
+pedido): `unreadChat`, as mensagens do paciente ainda sem `read_at`, e `newAiHistory`, as
+interações em `UserAiHistory` criadas depois de `NutritionistPatient.ai_history_seen_at` (`NULL`
+= nunca abriu a aba, então todo o histórico conta). Só entram os tipos que a aba Histórico de IA
+mostra (`listedAiHistoryTypes`: sugestão, substituição e equivalência calórica), para o número
+nunca ser maior que o que a aba explica. As duas contagens fazem *join* com o vínculo ativo:
+mensagens de ex-pacientes, que ficam no banco, não contam. `ai_history_seen_at` é gravado por
+`POST .../ai-history/seen`, que o front chama **depois** de mostrar a lista; como fica no
+vínculo, some com ele e volta a `NULL` num novo vínculo.
 
 ### Nutritionist — Consultations
 | Método | Rota | Middleware |
@@ -384,15 +401,27 @@ princípio, escopando o `WHERE` nos três ids; no chat, `ownMessageScope` escopa
 
 ### Tempo real (SSE)
 
-O chat atualiza ao vivo por **Server-Sent Events**: `GET /user/chat/stream` e
-`GET /nutritionist/patients/:id/chat/stream` (`streamChat`) mantêm a conexão aberta enquanto a
-tela do chat estiver aberta — **um stream por tela de chat aberta**; a home do paciente e o
-detalhe do paciente só calculam o badge na carga, sem stream.
+O chat e os badges do nutricionista atualizam ao vivo por **Server-Sent Events**, em dois
+tipos de canal, servidos pelo mesmo `streamEvents` (antes `streamChat`):
+
+- **Conversa** (`PairKey` do par): `GET /user/chat/stream` e
+  `GET /nutritionist/patients/:id/chat/stream`, um stream por tela de chat aberta.
+- **Canal do nutricionista** (`chat.InboxKey(nutritionistID)`, um `PairKey` com `PatientID` 0,
+  que nunca colide com uma conversa porque ids de usuário começam em 1): `GET /nutritionist/stream`,
+  assinado pela lista de pacientes e pela ficha do paciente, que recarregam os contadores a cada
+  abertura do stream e a cada aviso.
+
+A home do paciente não tem stream: o ponto do chat é calculado na carga.
 
 - **Hub em memória** (`chat/hub.go`): pub/sub por par (`PairKey`). Cada stream assina com um
   canal de capacidade 1; `Publish` nunca bloqueia e avisos seguidos se fundem num só; o
-  `unsubscribe` é idempotente e roda quando a conexão termina. Publicam: criar, editar e excluir
-  mensagem, gravar ou apagar feedback sobre a IA e o desvínculo. Marcar como lido **não** publica.
+  `unsubscribe` é idempotente e roda quando a conexão termina. Na **conversa** publicam: criar,
+  editar e excluir mensagem, gravar ou apagar feedback sobre a IA e o desvínculo; marcar como lido
+  **não** publica nela. No **canal do nutricionista** publicam: o paciente gravar uma interação
+  com a IA (`saveAIHistory` → `notifyPatientActivity`, que acha o nutricionista pelo vínculo e
+  ignora falhas), o paciente criar, editar ou excluir mensagem (`publishChatChange`) e o próprio
+  nutricionista marcar o chat como lido ou o histórico de IA como visto (para outras abas abertas
+  dele tirarem o badge).
 - **Protocolo:** `event: changed` sem dados — o cliente recarrega a timeline inteira (o mesmo
   caminho cobre criação, edição, exclusão e feedback). A cada 25 s vai um comentário `: ping`,
   que mantém a conexão viva em proxies e faz o servidor notar cedo um cliente que sumiu.
@@ -417,7 +446,9 @@ detalhe do paciente só calculam o badge na carga, sem stream.
   bloquear, `unsubscribe` tirando a conexão e o par vazio) e `handler/chat-handler_test.go` (MySQL: normalização do texto, ordem da
   timeline, escopo do par e `404` para outro nutricionista, não lidas por lado, edição e
   exclusão só pelo autor, mensagens preservadas no desvínculo e o stream entregando `changed` e
-  saindo do hub ao desconectar).
+  saindo do hub ao desconectar). `handler/nutritionist-notification-handler_test.go` (MySQL):
+  contadores, histórico visto, tipo não listado ignorado, escopo do vínculo e desvínculo, e
+  `saveAIHistory` avisando o canal do nutricionista.
 
 ---
 

@@ -64,7 +64,9 @@ Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem
 > `api/db/migrations/007-patient-food-substitutions.sql` (o seed liga a salada com atum ao
 > prato do almoço e ao do jantar do João). Banco criado antes do chat: aplicar
 > `api/db/migrations/008-chat-messages.sql` (o seed traz 4 mensagens entre a Dra. Ana e o João,
-> com a última de cada lado não lida).
+> com a última de cada lado não lida). Banco criado antes das notificações do nutricionista:
+> aplicar `api/db/migrations/009-ai-history-seen.sql` (coluna nova em `NutritionistPatient`; o
+> seed não a preenche, então todo o histórico de IA do João começa como não visto).
 
 **Para recriar/re-semear** (ex.: rodou o demo e quer estado limpo):
 
@@ -149,8 +151,10 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 > e o microfone funciona em `http://localhost`.
 
 ### Fluxo do nutricionista (login: `nutri@demo.com`)
-7. **Lista de pacientes** → abrir **João**. Ao lado do nome, o botão de chat já tem badge **1**
-   (a última mensagem do João no seed não foi lida) — não abra ainda; fica para o passo 17.
+7. **Lista de pacientes** — o João já aparece com duas pílulas vermelhas: chat **1** (a última
+   mensagem dele no seed não foi lida) e IA **5** (as interações com a IA do seed, nunca vistas).
+   Abrir **João**: ao lado do nome, o botão de chat tem badge **1** e a aba Histórico de IA mostra
+   a pílula **5** — não abra o chat ainda; fica para o passo 17.
 8. **Card de resumo de consulta** (resumo gerado por IA da última consulta).
 9. Aba **Refeições** — a configuração geral do plano: no topo, os quatro cartões de refeição,
    os mesmos do diário mas sem expandir, com o limite de calorias de cada uma (o almoço mostra
@@ -175,6 +179,7 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 10. **Histórico de refeições** — o diário do João, dia a dia, em modo leitura (inclui o que foi
     registrado por foto e voz nos passos 4 e 5).
 11. Aba **Histórico de IA** — o que o paciente consultou na IA (transparência para o nutri).
+    Ao abrir, a pílula da aba some (e some também da lista de pacientes).
 12. **Feedback na aba de IA** — concordar/discordar e comentar uma interação. Mostrar que trocar
     de concordo para discordo é um clique só, e que tirar a avaliação de um item sem comentário
     apaga o feedback (o item desaparece do chat do paciente).
@@ -195,6 +200,11 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
     sem recarregar. Edite e exclua uma mensagem própria pelo menu dela ("editada" aparece nos dois
     lados; a excluída some). Com os dois abertos, grave um feedback na aba Histórico de IA (em
     outra aba do nutri) e mostre o item entrando no chat do paciente.
+18. **Novidades ao vivo na lista do nutri** — com a lista de pacientes aberta no navegador do
+    nutri, use no do João uma função de IA que entra no histórico (substituição, sugestão ou
+    equivalência; o cálculo de macros e o registro por foto não entram): a pílula de IA do João
+    aparece sem recarregar. Uma mensagem do João no chat faz o mesmo com a pílula de chat. Abrir
+    o João e a aba Histórico de IA tira a pílula.
 
 ### Diferencial a enfatizar
 Integração nativa **nutricionista + IA voltada ao paciente** numa só plataforma — a IA apoia
@@ -233,8 +243,12 @@ lados).
   apenas sugestão/substituição/equivalência são registradas) — logo, macro não recebe feedback.
 - O chat é **só texto**: sem anexos, sem responder a uma mensagem específica, sem paginação
   (carrega as 500 mensagens mais recentes) e **sem recibo de leitura** — quem envia nunca sabe se
-  o outro leu. O tempo real vale com a tela do chat aberta; fora dela, o badge é recalculado ao
-  abrir a tela principal (paciente) ou a ficha (nutri), e não há notificação *push*.
+  o outro leu. O tempo real vale com a tela do chat aberta e, do lado do nutri, também na lista
+  de pacientes e na ficha (pílulas de chat e de IA); o ponto do paciente é recalculado ao abrir a
+  tela principal. Não há notificação *push*.
+- A pílula de IA do nutri conta as interações feitas **depois da última abertura da aba
+  Histórico de IA** daquele paciente; é "não visto", não "não avaliado" — avaliar não é
+  necessário para ela sumir.
 - O feedback sobre a IA continua sendo dado na **aba Histórico de IA**, não no chat; no chat ele
   só aparece. No desvínculo, o feedback é apagado, mas as mensagens ficam guardadas e
   inacessíveis — reaparecem se o mesmo par voltar a se vincular.

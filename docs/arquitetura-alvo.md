@@ -509,7 +509,7 @@ Além das tabelas novas, `UserAiHistory` e `Consultation` ganham as colunas `mod
 | Fuso horário | Cliente envia data local (`?day=` já existe) e cabeçalho `X-Timezone` (IANA); servidor remove o −3 h fixo | Corrige RN-19; o app torna o problema visível |
 | CORS | `FRONTEND_ORIGINS` (lista) incluindo `capacitor://localhost` e `https://localhost`; requisições Bearer sem `AllowCredentials` | Resolve D-02 |
 | Timeouts de IA | Limitar o tempo total de retry a ~20 s em rotas interativas (hoje 15 s × 3 tentativas pode passar de 45 s) | Redes móveis tornam a espera perceptível |
-| Tempo real do chat | Manter o SSE já implementado (`GET .../chat/stream`, hub em memória por par). No app com Bearer, o `EventSource` nativo não envia cabeçalho `Authorization`: usar SSE sobre `fetch` (ex.: `@microsoft/fetch-event-source`) em vez de token na URL. Caddy, CloudFront e App Runner na frente precisam repassar o stream sem *buffer*, sem tempo limite de escrita e com tempo ocioso acima do *ping* de 25 s (validar o limite de duração de requisição do App Runner) | O cookie do Web já funciona; token em query string vaza em logs |
+| Tempo real do chat | Manter o SSE já implementado (`GET .../chat/stream` por conversa e `GET /nutritionist/stream` para os indicadores do nutricionista, hub em memória). No app com Bearer, o `EventSource` nativo não envia cabeçalho `Authorization`: usar SSE sobre `fetch` (ex.: `@microsoft/fetch-event-source`) em vez de token na URL. Caddy, CloudFront e App Runner na frente precisam repassar o stream sem *buffer*, sem tempo limite de escrita e com tempo ocioso acima do *ping* de 25 s (validar o limite de duração de requisição do App Runner) | O cookie do Web já funciona; token em query string vaza em logs |
 
 ---
 
@@ -608,7 +608,7 @@ chat aberto se atualiza em tempo real por SSE (RF-102), e o *badge* da tela prin
 é recalculado a cada carga dela; esse cálculo permanece como fallback. O envio do push pode
 sair do mesmo ponto em que o handler publica no hub do chat.
 
-O hub do chat (`api/chat/hub.go`) é um pub/sub **em memória**, por par: basta enquanto a API
+O hub do chat (`api/chat/hub.go`) é um pub/sub **em memória**, por par e por nutricionista (indicadores da lista de pacientes): basta enquanto a API
 roda em uma instância. Com mais de uma réplica, uma mensagem gravada numa instância não avisa
 quem está conectado à outra; o hub passa a ser **Redis pub/sub** (ElastiCache), sem mudar
 quem publica nem quem assina — mesmo critério do *rate limit* em memória (seção 14).

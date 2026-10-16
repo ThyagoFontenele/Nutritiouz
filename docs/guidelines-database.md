@@ -181,6 +181,7 @@ Relação confirmada entre nutricionista e paciente.
 | `nutritionist_id` | INT, FK | PK composta, ON DELETE CASCADE |
 | `user_id` | INT, FK | PK composta, **UNIQUE**, ON DELETE CASCADE |
 | `created_at` | DATETIME | |
+| `ai_history_seen_at` | DATETIME, NULL | Última vez que o nutricionista abriu a aba Histórico de IA do paciente. NULL = nunca abriu (migration `009-ai-history-seen.sql`) |
 
 **Cardinalidade: 1 nutricionista → N pacientes, 1 usuário → no máximo 1 nutricionista.**
 O `UNIQUE KEY unique_patient_nutritionist (user_id)` é o que garante o lado "1"
@@ -196,6 +197,12 @@ O vínculo é criado ao aceitar um convite e desfeito por
 (`PatientFoodSubstitution`), os limites do paciente
 (`PatientNutritionGoal` e `PatientMealCalorieGoal`) e as anotações das
 refeições (`PatientMealNote`); `Consultation` é preservada como histórico.
+
+`ai_history_seen_at` alimenta o badge de uso novo da IA na lista de pacientes e na aba
+Histórico de IA: contam as interações de `UserAiHistory` com `created_at` posterior a ela (com
+NULL, todas). Fica **no vínculo**, e não numa tabela à parte, porque é por par e deve sumir com
+ele: um novo vínculo nasce com NULL. É gravada quando a aba termina de carregar
+(`POST /nutritionist/patients/:id/ai-history/seen`).
 
 ### 3.8 `PatientInvite`
 Convites enviados por nutricionistas a usuários (por e-mail).

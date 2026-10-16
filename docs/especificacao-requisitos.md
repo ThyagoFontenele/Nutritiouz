@@ -277,9 +277,17 @@ item da conversa.
 |---|---|:---:|---|
 | **RF-98** | O sistema deve permitir ao paciente e ao nutricionista vinculados trocar mensagens de texto livre numa conversa única do par, exibida em ordem cronológica com separadores de dia ("Hoje", "Ontem" ou a data) e um separador "Novas" antes do primeiro item não lido. Não há anexos, respostas a uma mensagem específica nem paginação (RN-49, RN-50). | I | `SendMyChatMessageHandler`, `SendPatientChatMessageHandler`, `ChatThreadComponent`, tabela `ChatMessage` |
 | **RF-99** | O sistema deve permitir a cada lado editar e excluir apenas as próprias mensagens, pelo menu da mensagem e, na exclusão, com confirmação; a mensagem editada exibe a marca "editada" e a excluída some para os dois lados (RN-51). | I | `UpdateMyChatMessageHandler`, `DeleteMyChatMessageHandler`, `UpdatePatientChatMessageHandler`, `DeletePatientChatMessageHandler`, `ChatThreadComponent` |
-| **RF-100** | O sistema deve oferecer ao nutricionista, na ficha do paciente, um botão de chat ao lado do nome, com a contagem de mensagens do paciente ainda não lidas, que abre o chat com aquele paciente numa tela própria; abri-la marca essas mensagens como lidas. | I | `PatientDetailComponent`, `PatientChatComponent`, `GetPatientChatUnreadHandler`, `MarkPatientChatReadHandler` |
+| **RF-100** | O sistema deve oferecer ao nutricionista, na ficha do paciente, um botão de chat ao lado do nome, com a contagem de mensagens do paciente ainda não lidas, que abre o chat com aquele paciente numa tela própria; abri-la marca essas mensagens como lidas. | I | `PatientDetailComponent`, `PatientChatComponent`, `GetPatientNotificationsHandler`, `MarkPatientChatReadHandler` |
 | **RF-101** | O sistema deve exibir, no chat dos dois lados, cada feedback do nutricionista sobre uma interação com a IA como item da conversa — com a solicitação, a resposta da IA, a avaliação e o comentário —, posicionado pela data da última edição do feedback. | I | `listChatTimeline`, `AiInteractionCardComponent` |
 | **RF-102** | O sistema deve atualizar o chat aberto em tempo real, sem recarregar a página, quando o outro lado envia, edita ou exclui uma mensagem, quando o feedback sobre a IA é gravado ou removido e quando o vínculo é desfeito (RNF-77). | I | `StreamMyChatHandler`, `StreamPatientChatHandler`, `chat.Hub`, `chatStream` |
+
+### 3.11 Notificações do nutricionista
+
+| ID | Requisito | Prior. | Realizado por |
+|---|---|:---:|---|
+| **RF-103** | O sistema deve indicar ao nutricionista, na lista de pacientes, em cada paciente com novidade, a quantidade de mensagens do paciente no chat ainda não lidas e a quantidade de interações do paciente com a IA ainda não vistas, em indicadores separados com ícone e número ("99+" acima de 99); paciente sem novidade não mostra indicador (RN-52). | I | `PatientListComponent`, `NotificationPillComponent`, `ListNutritionistNotificationsHandler` |
+| **RF-104** | O sistema deve indicar, na ficha do paciente, no rótulo da aba Histórico de IA, a quantidade de interações com a IA ainda não vistas, e considerá-las vistas quando a aba termina de carregar a lista, zerando o indicador ali e na lista de pacientes (RN-52). | I | `PatientDetailComponent`, `AiHistoryTabComponent`, `GetPatientNotificationsHandler`, `MarkPatientAiHistorySeenHandler` |
+| **RF-105** | O sistema deve atualizar os indicadores da lista de pacientes, do botão de chat e da aba Histórico de IA em tempo real, sem recarregar a página, quando o paciente usa a IA ou envia, edita ou exclui uma mensagem, e quando o próprio nutricionista lê o chat ou vê o histórico em outra aba; com a aba Histórico de IA aberta, a interação nova entra na lista e já conta como vista (RNF-77). | I | `StreamNutritionistHandler`, `notifyPatientActivity`, `publishChatChange`, `chatStream` |
 
 ---
 
@@ -338,6 +346,7 @@ item da conversa.
 | **RN-49** | Só os dois lados do vínculo ativo leem ou escrevem no chat. O par vem da sessão e do vínculo, nunca do corpo da requisição; do lado do nutricionista, o paciente da rota é conferido por RN-14. Paciente sem nutricionista vê a conversa vazia e não pode enviar ("não encontrado"), e nutricionista com paciente alheio também recebe "não encontrado". | `patientChatPair`, `nutritionistChatPair`, `verifyPatientOwnership` |
 | **RN-50** | A mensagem do chat é texto puro de até 2 000 caracteres (contados em runas, como o contador da tela); os espaços das pontas são descartados e mensagem vazia é recusada com `400`. Quebras de linha são mantidas. A conversa carrega as 500 mensagens mais recentes do par, além do feedback (teto de 200, RNF-20). | `normalizeChatText`, `chatMessageListLimit` |
 | **RN-51** | Cada lado só edita ou exclui as próprias mensagens: a operação exige id, par e autor, e qualquer outra combinação responde "não encontrado", sem revelar se a mensagem existe. A exclusão é definitiva. Editar não volta a mensagem a "não lida" — ao contrário do feedback (RN-24) — e a marca "editada" aparece quando a data de edição é posterior à de envio. | `ownMessageScope`, `ChatItem.Edited` |
+| **RN-52** | Uma interação do paciente com a IA é "não vista" pelo nutricionista quando foi criada depois da última abertura da aba Histórico de IA daquele paciente, ou sempre, se a aba nunca foi aberta; contam apenas os tipos que a aba exibe (sugestão, substituição e equivalência calórica). O marco da última abertura pertence ao vínculo: some no desvínculo e recomeça vazio num novo vínculo. Os indicadores só contam pacientes com vínculo ativo — mensagens de ex-pacientes, preservadas (RN-25), não contam. | `loadPatientNotifications`, `listedAiHistoryTypes`, `NutritionistPatient.ai_history_seen_at` |
 
 ---
 
@@ -369,7 +378,7 @@ item da conversa.
 | **RNF-15** | A verificação de convites pendentes é não crítica e deve falhar silenciosamente. | `InviteNotificationService` |
 | **RNF-16** | O banco deve garantir integridade referencial por chaves estrangeiras, com remoção em cascata a partir das entidades-raiz. | `api/db/tables.sql` |
 | **RNF-73** | As operações de IA com entrada de mídia têm tempo limite próprio, acima dos 15 s do RNF-12: 45 s para a análise de foto e 30 s para a extração por texto e a transcrição, com até duas tentativas. | `foodPhotoTimeout`, `foodTextTimeout`, `ai.Retry(ctx, 2, ...)` |
-| **RNF-77** | O chat aberto deve se manter atualizado sem *polling*: o servidor avisa por *Server-Sent Events* que a conversa mudou e o cliente recarrega a timeline; a conexão envia um sinal de vida a cada 25 s e não pode estar sujeita a tempo limite de escrita no servidor; quando o navegador desiste de reconectar (401/404), o cliente tenta de novo após 2, 5, 10 e 30 s, recarregando a conversa a cada reconexão. | `streamChat`, `chat.Hub`, `chatStream` |
+| **RNF-77** | O chat aberto e os indicadores do nutricionista (RF-105) devem se manter atualizados sem *polling*: o servidor avisa por *Server-Sent Events* que a conversa mudou e o cliente recarrega a timeline; a conexão envia um sinal de vida a cada 25 s e não pode estar sujeita a tempo limite de escrita no servidor; quando o navegador desiste de reconectar (401/404), o cliente tenta de novo após 2, 5, 10 e 30 s, recarregando a conversa a cada reconexão. | `streamEvents`, `chat.Hub`, `chatStream` |
 
 ### 5.3 Desempenho e eficiência
 
@@ -497,6 +506,10 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `/api/nutritionist/patients/:id/meal-notes/:mealType` | PUT | Nutricionista | RF-94 |
 | `/api/nutritionist/foods/search` | GET | Nutricionista | RF-42 |
 | `/api/nutritionist/patients/:id/ai-history` | GET | Nutricionista | RF-43 |
+| `/api/nutritionist/patients/:id/ai-history/seen` | POST | Nutricionista | RF-104 |
+| `/api/nutritionist/notifications` | GET | Nutricionista | RF-103 |
+| `/api/nutritionist/patients/:id/notifications` | GET | Nutricionista | RF-100, RF-104 |
+| `/api/nutritionist/stream` | GET | Nutricionista | RF-105 |
 | `/api/nutritionist/patients/:id/consultations` | GET / POST | Nutricionista | RF-44, RF-50 |
 | `/api/nutritionist/patients/:id/consultations/:consultationId` | GET / PUT | Nutricionista | RF-45 |
 | `/api/nutritionist/patients/:id/consultations/:consultationId/finalize` | POST | Nutricionista | RF-46, RF-47, RF-48, RF-49 |
@@ -524,9 +537,9 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `UserFood` | RF-11, RF-14, RF-15, RF-16, RF-41, RF-42, RF-58, RF-59, RF-82 |
 | `UserDayMeal` | RF-11, RF-12, RF-13, RF-17, RF-29, RF-58, RF-59, RF-82 |
 | `MealFood` | RF-11, RF-16, RF-18, RF-30, RF-58, RF-59, RF-82, RF-97 |
-| `UserAiHistory` | RF-26, RF-43, RF-52, RF-56 |
+| `UserAiHistory` | RF-26, RF-43, RF-52, RF-56, RF-103, RF-104 |
 | `PatientInvite` | RF-35, RF-36, RF-37 |
-| `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40, RF-60, RF-61 |
+| `NutritionistPatient` | RF-37, RF-38, RF-39, RF-40, RF-60, RF-61, RF-103, RF-104 |
 | `NutritionistPatientFood` | RF-38, RF-41, RF-42, RF-96 |
 | `Consultation` | RF-44 a RF-51 |
 | `AiHistoryFeedback` | RF-52 a RF-57, RF-101 |
@@ -536,7 +549,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | `PatientMealCalorieGoal` | RF-89, RF-91, RF-92, RF-93 |
 | `PatientMealNote` | RF-94, RF-95 |
 | `PatientFoodSubstitution` | RF-96, RF-97 |
-| `ChatMessage` | RF-55, RF-57, RF-98 a RF-100, RF-102 |
+| `ChatMessage` | RF-55, RF-57, RF-98 a RF-100, RF-102, RF-103 |
 
 ### 7.3 Requisitos de IA × artefatos de *prompt*
 
