@@ -27,19 +27,6 @@
   padding: 16px;
 }
 
-.chat-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-weight: 500;
-  color: var(--mat-sys-on-surface-variant);
-
-  mat-icon {
-    color: var(--mat-sys-primary);
-  }
-}
-
 .loading-spinner {
   display: flex;
   justify-content: center;

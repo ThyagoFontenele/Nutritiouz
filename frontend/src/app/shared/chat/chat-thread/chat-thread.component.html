@@ -2,13 +2,6 @@
 
 <div class="chat-list" #list (scroll)="onScroll()">
   <div class="chat-content">
-    @if (heading()) {
-      <div class="chat-heading">
-        <mat-icon>account_circle</mat-icon>
-        <span>{{ heading() }}</span>
-      </div>
-    }
-
     @if (s.loading()) {
       <div class="loading-spinner">
         <mat-spinner strokeWidth="6" diameter="56"></mat-spinner>

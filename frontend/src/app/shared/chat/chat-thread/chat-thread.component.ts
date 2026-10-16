@@ -58,8 +58,6 @@ export class ChatThreadComponent {
   readonly #dialog = inject(MatDialog);
 
   readonly session = input.required<ChatSession>();
-  /** Nome de quem está do outro lado, mostrado no topo da conversa. */
-  readonly heading = input<string | null>(null);
   readonly emptyText = input('');
 
   readonly Sender = ChatSender;

@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute } from '@angular/router';
 
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
@@ -16,13 +17,18 @@ import { NutritionistService } from '../nutritionist.service';
 @Component({
   selector: 'app-patient-chat',
   template: `
-    <app-nutritiouz-toolbar [backButton]="true" title="Chat com o paciente"></app-nutritiouz-toolbar>
+    <app-nutritiouz-toolbar [backButton]="true">
+      <span toolbarTitle class="chat-title">
+        <mat-icon>account_circle</mat-icon>
+        <span class="chat-title-name">{{ patientName() ?? 'Paciente' }}</span>
+      </span>
+    </app-nutritiouz-toolbar>
     <app-chat-thread
       [session]="session"
-      [heading]="patientName()"
       emptyText="Escreva para o paciente. O feedback que você deixa no Histórico de IA também aparece aqui."></app-chat-thread>
   `,
-  imports: [NutritiouzToolbarComponent, ChatThreadComponent],
+  styleUrl: '../../shared/chat/chat-toolbar-title.scss',
+  imports: [MatIconModule, NutritiouzToolbarComponent, ChatThreadComponent],
 })
 export class PatientChatComponent {
   readonly #patientId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));

@@ -4,7 +4,11 @@
       <mat-icon>arrow_back</mat-icon>
     </button>
   }
-  <span>{{title()}}</span>
+  <!-- Telas que precisam de mais que texto (ex.: o chat, com ícone e nome)
+       projetam o próprio título; as demais ficam com o `title`. -->
+  <ng-content select="[toolbarTitle]">
+    <span>{{title()}}</span>
+  </ng-content>
   <span class="spacer"></span>
   <ng-content select="[toolbarAction]"></ng-content>
 </mat-toolbar>
