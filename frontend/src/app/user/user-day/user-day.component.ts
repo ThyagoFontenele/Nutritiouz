@@ -36,7 +36,7 @@ import { resizeImage } from '../../shared/image-resize';
 import { Food } from '../../shared/food';
 import { FoodReplaceDialogComponent, FoodReplaceDialogResult } from '../../shared/food-replace-dialog/food-replace-dialog.component';
 import { FoodCalorieSwapDialogComponent, FoodCalorieSwapDialogResult } from '../../shared/food-calorie-swap-dialog/food-calorie-swap-dialog.component';
-import { AiFeedbackNotificationService } from '../../shared/ai-feedback-notification.service';
+import { ChatNotificationService } from '../../shared/chat/chat-notification.service';
 import { MealCardComponent } from '../../shared/meal-card/meal-card.component';
 import { NutritionGoals, mealCalorieGoal } from '../../shared/nutrition-goals';
 import { UserGoalsService } from '../user-goals.service';
@@ -85,7 +85,7 @@ export class UserDayComponent implements OnInit {
   readonly #aiService = inject(AiService);
   readonly #userGoalsService = inject(UserGoalsService);
   // Público: o template lê os signals para decidir o ícone e o badge.
-  readonly feedbackNotification = inject(AiFeedbackNotificationService);
+  readonly chatNotification = inject(ChatNotificationService);
 
   readonly #caloriesBurned = this.#app.user!.caloriesBurned ?? 0;
   /** Metas do nutricionista; `null` enquanto carrega ou sem nutricionista. */
@@ -179,8 +179,8 @@ export class UserDayComponent implements OnInit {
     this.loadMealNotes();
     this.loadFoodSubstitutes();
     // Esta é a tela inicial do paciente e a única com o badge, então recalcular
-    // aqui cobre tanto abrir o app quanto voltar da tela de feedback.
-    this.feedbackNotification.refresh();
+    // aqui cobre tanto abrir o app quanto voltar do chat.
+    this.chatNotification.refresh();
   }
 
   /** Sem meta (ou se a busca falhar) o dia segue como antes, sem as metas. */

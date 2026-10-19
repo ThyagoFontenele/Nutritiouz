@@ -50,7 +50,7 @@ docker-compose up -d
 ```
 
 Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem:
-1. `api/db/tables.sql` → cria as 17 tabelas
+1. `api/db/tables.sql` → cria as 18 tabelas
 2. `api/db/seed.sql` → popula o cenário de demonstração
 
 > Não há `AutoMigrate` no backend nem execução de SQL pela aplicação: a criação das
@@ -62,7 +62,11 @@ Na **primeira** subida (volume vazio), o MySQL executa automaticamente, em ordem
 > aplicar `api/db/migrations/006-patient-meal-notes.sql` (o seed traz anotações no almoço e
 > no jantar do João). Banco criado antes das substituições de alimentos: aplicar
 > `api/db/migrations/007-patient-food-substitutions.sql` (o seed liga a salada com atum ao
-> prato do almoço e ao do jantar do João).
+> prato do almoço e ao do jantar do João). Banco criado antes do chat: aplicar
+> `api/db/migrations/008-chat-messages.sql` (o seed traz 4 mensagens entre a Dra. Ana e o João,
+> com a última de cada lado não lida). Banco criado antes das notificações do nutricionista:
+> aplicar `api/db/migrations/009-ai-history-seen.sql` (coluna nova em `NutritionistPatient`; o
+> seed não a preenche, então todo o histórico de IA do João começa como não visto).
 
 **Para recriar/re-semear** (ex.: rodou o demo e quer estado limpo):
 
@@ -106,8 +110,8 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 
 | Papel | E-mail | Para demonstrar |
 |---|---|---|
-| Nutricionista | `nutri@demo.com` | lista de pacientes, prescrição, histórico de IA, consultas |
-| Paciente (com dados) | `joao@demo.com` | diário, dashboard 7/30 dias, funções de IA |
+| Nutricionista | `nutri@demo.com` | lista de pacientes, prescrição, histórico de IA, consultas, chat |
+| Paciente (com dados) | `joao@demo.com` | diário, dashboard 7/30 dias, funções de IA, chat |
 | Paciente (vazio) | `maria@demo.com` | lista de pacientes não-vazia |
 | Usuário (não vinculado) | `carlos@demo.com` | aceitar convite pendente ao vivo |
 
@@ -147,7 +151,10 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 > e o microfone funciona em `http://localhost`.
 
 ### Fluxo do nutricionista (login: `nutri@demo.com`)
-7. **Lista de pacientes** → abrir **João**.
+7. **Lista de pacientes** — o João já aparece com duas pílulas vermelhas: chat **1** (a última
+   mensagem dele no seed não foi lida) e IA **5** (as interações com a IA do seed, nunca vistas).
+   Abrir **João**: ao lado do nome, o botão de chat tem badge **1** e a aba Histórico de IA mostra
+   a pílula **5** — não abra o chat ainda; fica para o passo 17.
 8. **Card de resumo de consulta** (resumo gerado por IA da última consulta).
 9. Aba **Refeições** — a configuração geral do plano: no topo, os quatro cartões de refeição,
    os mesmos do diário mas sem expandir, com o limite de calorias de cada uma (o almoço mostra
@@ -172,20 +179,32 @@ Senha de **todos**: definida no seed (`seed.sql`, variável `@pwd`).
 10. **Histórico de refeições** — o diário do João, dia a dia, em modo leitura (inclui o que foi
     registrado por foto e voz nos passos 4 e 5).
 11. Aba **Histórico de IA** — o que o paciente consultou na IA (transparência para o nutri).
+    Ao abrir, a pílula da aba some (e some também da lista de pacientes).
 12. **Feedback na aba de IA** — concordar/discordar e comentar uma interação. Mostrar que trocar
     de concordo para discordo é um clique só, e que tirar a avaliação de um item sem comentário
-    apaga o feedback (o item desaparece da tela do paciente).
+    apaga o feedback (o item desaparece do chat do paciente).
 13. **Consultas** — abrir a finalizada (com **resumo por IA**) e criar/finalizar uma nova.
 14. **Convite** — mostrar o envio; e, em outra aba logado como `carlos@demo.com`, **aceitar** o
     convite pendente para vê-lo virar paciente. Alternativa: **cadastrar um paciente novo**
     pela própria lista, já vinculado ao nutri.
 
 ### Fechando o ciclo (volte para o paciente `joao@demo.com`)
-15. **Badge abaixo do ícone do nutricionista** na barra superior — o seed já entra com
-    feedback não lido, e o passo 12 acrescenta mais um.
-16. **Tela de feedback** — o que o nutri achou de cada resposta da IA, em ordem cronológica.
-    Voltar e mostrar que o badge sumiu, inclusive depois de recarregar o app.
-    Só aparecem interações que receberam feedback.
+15. **Ponto vermelho no ícone de chat** da barra superior — o seed já entra com feedback e uma
+    mensagem da Dra. Ana não lidos, e o passo 12 acrescenta mais um feedback.
+16. **Chat com o nutricionista** — a conversa em ordem cronológica, com o separador "Novas" no
+    primeiro item não lido: as mensagens dos dois e, como itens próprios, o que o nutri achou de
+    cada resposta da IA. Voltar e mostrar que o ponto sumiu, inclusive depois de recarregar o app.
+17. **Chat ao vivo em dois navegadores** — abra o chat do João (`joao@demo.com`) num navegador e,
+    em outro (ou numa janela anônima), o do João pelo nutri (`nutri@demo.com`, botão de chat da
+    ficha; o badge some ao abrir). Envie uma mensagem de um lado e mostre que ela aparece no outro
+    sem recarregar. Edite e exclua uma mensagem própria pelo menu dela ("editada" aparece nos dois
+    lados; a excluída some). Com os dois abertos, grave um feedback na aba Histórico de IA (em
+    outra aba do nutri) e mostre o item entrando no chat do paciente.
+18. **Novidades ao vivo na lista do nutri** — com a lista de pacientes aberta no navegador do
+    nutri, use no do João uma função de IA que entra no histórico (substituição, sugestão ou
+    equivalência; o cálculo de macros e o registro por foto não entram): a pílula de IA do João
+    aparece sem recarregar. Uma mensagem do João no chat faz o mesmo com a pílula de chat. Abrir
+    o João e a aba Histórico de IA tira a pílula.
 
 ### Diferencial a enfatizar
 Integração nativa **nutricionista + IA voltada ao paciente** numa só plataforma — a IA apoia
@@ -205,8 +224,9 @@ cálculo/substituição/sugestão/equivalência por IA, dashboard, cadastro/logi
 nutri), convite de paciente, cadastro de paciente pelo nutri, prescrição de alimentos com tags
 de refeição e substituições entre eles (com a troca no diário do paciente), limites do nutricionista (kcal por refeição, cuja soma é o limite do dia, e macros) exibidos no
 diário do paciente, anotações do nutricionista de como montar cada refeição, histórico de refeições do paciente, consulta com resumo por IA, histórico de IA do
-paciente, feedback do nutricionista sobre as interações com a IA (com aviso e tela de leitura
-no lado do paciente).
+paciente, feedback do nutricionista sobre as interações com a IA, chat entre nutricionista e
+paciente em tempo real (com o feedback como item da conversa e aviso de não lidas dos dois
+lados).
 
 **Descrever com cuidado:**
 - "Plano alimentar" = **alimentos prescritos** distribuídos pelas quatro refeições (tags), com
@@ -221,8 +241,17 @@ no lado do paciente).
   porção ao registrar, aquilo virou outro alimento e não ganha o botão de substituir.
 - O **histórico de IA não inclui o cálculo de macros** (`GetFoodMacroHandler` não grava histórico;
   apenas sugestão/substituição/equivalência são registradas) — logo, macro não recebe feedback.
-- A tela de feedback do paciente é **somente leitura**. Não é um chat: o paciente não responde.
-  Chamá-la de "conversa" na apresentação gera a expectativa errada.
+- O chat é **só texto**: sem anexos, sem responder a uma mensagem específica, sem paginação
+  (carrega as 500 mensagens mais recentes) e **sem recibo de leitura** — quem envia nunca sabe se
+  o outro leu. O tempo real vale com a tela do chat aberta e, do lado do nutri, também na lista
+  de pacientes e na ficha (pílulas de chat e de IA); o ponto do paciente é recalculado ao abrir a
+  tela principal. Não há notificação *push*.
+- A pílula de IA do nutri conta as interações feitas **depois da última abertura da aba
+  Histórico de IA** daquele paciente; é "não visto", não "não avaliado" — avaliar não é
+  necessário para ela sumir.
+- O feedback sobre a IA continua sendo dado na **aba Histórico de IA**, não no chat; no chat ele
+  só aparece. No desvínculo, o feedback é apagado, mas as mensagens ficam guardadas e
+  inacessíveis — reaparecem se o mesmo par voltar a se vincular.
 - O registro por **foto, texto e voz também não entra no histórico de IA**: o nutri vê os
   alimentos confirmados no diário (passo 10), mas não a foto nem a proposta original da IA, e
   não pode avaliá-la. A foto e o áudio não são guardados — apresente isso como escolha de
@@ -232,7 +261,7 @@ no lado do paciente).
   fala no aparelho.
 
 **Trabalhos futuros (NÃO apresentar como pronto):** receitas inteligentes por IA, gamificação,
-conversa livre entre paciente e nutricionista, interpretação de exames, consultas remotas
+anexos e notificação *push* no chat, interpretação de exames, consultas remotas
 integradas, pagamento ao nutri, app Android/iOS em Angular + Capacitor (arquitetura e
 justificativa em `arquitetura-alvo.md`, seção 14.1),
 supervisão do registro por foto/voz pelo nutricionista.

@@ -51,6 +51,11 @@ func initializeRoutes(router *gin.Engine) {
 		r.GET("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.GetPatientHandler)
 		r.GET("/nutritionist/patients/:id/ai-history", middleware.RequireNutritionistAuth, handler.ListPatientAiHistoryHandler)
 		r.DELETE("/nutritionist/patients/:id", middleware.RequireNutritionistAuth, handler.RemovePatientHandler)
+		//Nutritionist Notifications (badges; o stream é SSE)
+		r.GET("/nutritionist/notifications", middleware.RequireNutritionistAuth, handler.ListNutritionistNotificationsHandler)
+		r.GET("/nutritionist/stream", middleware.RequireNutritionistAuth, handler.StreamNutritionistHandler)
+		r.GET("/nutritionist/patients/:id/notifications", middleware.RequireNutritionistAuth, handler.GetPatientNotificationsHandler)
+		r.POST("/nutritionist/patients/:id/ai-history/seen", middleware.RequireNutritionistAuth, handler.MarkPatientAiHistorySeenHandler)
 		r.POST("/nutritionist/invite", middleware.RequireNutritionistAuth, handler.SendInviteHandler)
 		//Nutritionist Patient Foods
 		r.GET("/nutritionist/patients/:id/foods", middleware.RequireNutritionistAuth, handler.ListPatientFoodsHandler)
@@ -84,9 +89,21 @@ func initializeRoutes(router *gin.Engine) {
 		//Nutritionist AI Feedback
 		r.PUT("/nutritionist/patients/:id/ai-history/:historyId/feedback", middleware.RequireNutritionistAuth, handler.UpsertAiHistoryFeedbackHandler)
 		r.DELETE("/nutritionist/patients/:id/ai-history/:historyId/feedback", middleware.RequireNutritionistAuth, handler.DeleteAiHistoryFeedbackHandler)
-		//Patient AI Feedback
-		r.GET("/user/ai-feedback", middleware.RequireAuth, handler.ListMyAiFeedbackHandler)
-		r.GET("/user/ai-feedback/unread", middleware.RequireAuth, handler.GetMyAiFeedbackUnreadHandler)
-		r.POST("/user/ai-feedback/read", middleware.RequireAuth, handler.MarkMyAiFeedbackReadHandler)
+		//Patient Chat (stream é SSE: a conexão fica aberta enquanto a tela estiver)
+		r.GET("/user/chat", middleware.RequireAuth, handler.ListMyChatHandler)
+		r.GET("/user/chat/unread", middleware.RequireAuth, handler.GetMyChatUnreadHandler)
+		r.POST("/user/chat/read", middleware.RequireAuth, handler.MarkMyChatReadHandler)
+		r.GET("/user/chat/stream", middleware.RequireAuth, handler.StreamMyChatHandler)
+		r.POST("/user/chat/messages", middleware.RequireAuth, handler.SendMyChatMessageHandler)
+		r.PUT("/user/chat/messages/:messageId", middleware.RequireAuth, handler.UpdateMyChatMessageHandler)
+		r.DELETE("/user/chat/messages/:messageId", middleware.RequireAuth, handler.DeleteMyChatMessageHandler)
+		//Nutritionist Patient Chat
+		r.GET("/nutritionist/patients/:id/chat", middleware.RequireNutritionistAuth, handler.ListPatientChatHandler)
+		r.GET("/nutritionist/patients/:id/chat/unread", middleware.RequireNutritionistAuth, handler.GetPatientChatUnreadHandler)
+		r.POST("/nutritionist/patients/:id/chat/read", middleware.RequireNutritionistAuth, handler.MarkPatientChatReadHandler)
+		r.GET("/nutritionist/patients/:id/chat/stream", middleware.RequireNutritionistAuth, handler.StreamPatientChatHandler)
+		r.POST("/nutritionist/patients/:id/chat/messages", middleware.RequireNutritionistAuth, handler.SendPatientChatMessageHandler)
+		r.PUT("/nutritionist/patients/:id/chat/messages/:messageId", middleware.RequireNutritionistAuth, handler.UpdatePatientChatMessageHandler)
+		r.DELETE("/nutritionist/patients/:id/chat/messages/:messageId", middleware.RequireNutritionistAuth, handler.DeletePatientChatMessageHandler)
 	}
 }

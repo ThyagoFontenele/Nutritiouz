@@ -1,0 +1,268 @@
+// A conversa ocupa a tela abaixo da toolbar fixa: a lista rola sozinha e o
+// campo de escrever fica sempre embaixo. dvh acompanha a barra de endereço e o
+// teclado no Android.
+:host {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 64px);
+
+  @media (max-width: 599px) {
+    height: calc(100dvh - 56px);
+  }
+}
+
+.chat-list {
+  // Posicionada para o offsetTop do separador "Novas" ser relativo a ela.
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.chat-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  margin-top: 48px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 64px;
+  gap: 8px;
+  color: var(--mat-sys-on-surface-variant);
+
+  p {
+    margin: 0;
+  }
+
+  .empty-icon {
+    font-size: 56px;
+    width: 56px;
+    height: 56px;
+    opacity: 0.4;
+  }
+}
+
+.day-separator,
+.new-separator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  font-size: 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.new-separator {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mat-sys-primary);
+
+  &::before,
+  &::after {
+    border-top-color: var(--mat-sys-primary);
+  }
+}
+
+.message-row {
+  display: flex;
+  justify-content: flex-start;
+
+  &.mine {
+    justify-content: flex-end;
+  }
+}
+
+.bubble {
+  max-width: min(80%, 560px);
+  padding: 8px 12px 4px;
+  border-radius: 16px 16px 16px 4px;
+  background-color: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+
+  .mine & {
+    border-radius: 16px 16px 4px 16px;
+    background-color: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  &.unread {
+    box-shadow: inset 3px 0 0 var(--mat-sys-primary);
+  }
+}
+
+.bubble-text {
+  margin: 0;
+  // Texto puro: preservar as quebras de linha digitadas é todo o tratamento.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubble-meta {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+
+.bubble-menu {
+  --mat-icon-button-state-layer-size: 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin-right: -6px;
+  color: inherit;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.feedback-row {
+  margin: 4px 0;
+
+  &.unread {
+    border-left: 4px solid var(--mat-sys-primary);
+    border-radius: 8px;
+    padding-left: 8px;
+  }
+}
+
+.feedback-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--mat-sys-primary);
+  }
+
+  .feedback-time {
+    margin-left: auto;
+    font-weight: 400;
+  }
+}
+
+.nutri-feedback {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background-color: var(--mat-sys-surface-container-high);
+}
+
+.rating-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.rating-like {
+  color: var(--mat-sys-primary);
+}
+
+.rating-dislike {
+  color: var(--mat-sys-error);
+}
+
+.nutri-comment {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--mat-sys-primary);
+  background-color: var(--mat-sys-surface-container-low);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.composer {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  background-color: var(--mat-sys-surface);
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+}
+
+.composer-inner {
+  max-width: 768px;
+  margin: 0 auto;
+}
+
+.editing-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--mat-sys-primary);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  button {
+    margin-left: auto;
+  }
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.composer-field {
+  flex: 1;
+}
+
+.send-button {
+  flex-shrink: 0;
+  color: var(--mat-sys-primary);
+}
+
+@media (max-width: 600px) {
+  .chat-content {
+    padding: 12px;
+  }
+
+  .composer {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}

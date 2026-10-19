@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ThyagoFontenele/Nutritiouz/chat"
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/ThyagoFontenele/Nutritiouz/services"
@@ -138,16 +139,19 @@ func loadFeedbackByHistoryID(nutritionistID uint, historyIDs []uint) (map[uint]s
 // patientUnreadScope narrows AiHistoryFeedback to the unread rows addressed to
 // one patient. Feedback carries no user_id of its own — it reaches the patient
 // through the interaction it comments on, hence the subquery.
-func patientUnreadScope(userID uint) *gorm.DB {
-	return db.Table(tables.AiHistoryFeedback).
+//
+// conn é o *gorm.DB de pacote ou uma transação: o chat marca feedback e
+// mensagens como lidos juntos.
+func patientUnreadScope(conn *gorm.DB, userID uint) *gorm.DB {
+	return conn.Table(tables.AiHistoryFeedback).
 		Where("read_at IS NULL").
 		Where("ai_history_id IN (?)",
-			db.Table(tables.UserAiHistory).Select("id").Where("user_id = ?", userID))
+			conn.Table(tables.UserAiHistory).Select("id").Where("user_id = ?", userID))
 }
 
 func countPatientUnreadFeedback(userID uint) (int, error) {
 	var unread int64
-	if err := patientUnreadScope(userID).Count(&unread).Error; err != nil {
+	if err := patientUnreadScope(db, userID).Count(&unread).Error; err != nil {
 		return 0, err
 	}
 
@@ -157,7 +161,11 @@ func countPatientUnreadFeedback(userID uint) (int, error) {
 // markPatientFeedbackRead clears every unread feedback for one patient in a
 // single statement — opening the screen is enough, no scrolling or per-item taps.
 func markPatientFeedbackRead(userID uint, at time.Time) error {
-	return patientUnreadScope(userID).Update("read_at", at).Error
+	return markPatientFeedbackReadOn(db, userID, at)
+}
+
+func markPatientFeedbackReadOn(conn *gorm.DB, userID uint, at time.Time) error {
+	return patientUnreadScope(conn, userID).Update("read_at", at).Error
 }
 
 // listPatientFeedbackEntries returns the patient's own interactions that received
@@ -174,11 +182,19 @@ func listPatientFeedbackEntries(userID uint) ([]AiHistoryEntry, error) {
 		return make([]AiHistoryEntry, 0), nil
 	}
 
+	return listFeedbackEntries(link.NutritionistID, userID)
+}
+
+// listFeedbackEntries returns the interactions of one patient that received
+// feedback from one nutritionist, oldest first, with the feedback attached and
+// Unread set from the patient's point of view. Callers must have checked the
+// link: both the patient's own screen and the chat of either side use it.
+func listFeedbackEntries(nutritionistID, userID uint) ([]AiHistoryEntry, error) {
 	rows := make([]schemas.UserAiHistory, 0)
-	err = db.Table(tables.UserAiHistory+" uah").
+	err := db.Table(tables.UserAiHistory+" uah").
 		Select("uah.*").
 		Joins("JOIN "+tables.AiHistoryFeedback+" f ON f.ai_history_id = uah.id").
-		Where("uah.user_id = ? AND f.nutritionist_id = ?", userID, link.NutritionistID).
+		Where("uah.user_id = ? AND f.nutritionist_id = ?", userID, nutritionistID).
 		Order("uah.created_at ASC").
 		Limit(aiFeedbackListLimit).
 		Find(&rows).Error
@@ -198,7 +214,7 @@ func listPatientFeedbackEntries(userID uint) ([]AiHistoryEntry, error) {
 		historyIDs = append(historyIDs, row.ID)
 	}
 
-	feedbacks, err := loadFeedbackByHistoryID(link.NutritionistID, historyIDs)
+	feedbacks, err := loadFeedbackByHistoryID(nutritionistID, historyIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -237,22 +253,22 @@ func parseAiHistoryID(ctx *gin.Context) (uint, bool) {
 // The second check is not redundant. Without it a nutritionist could pass the id
 // of any interaction in the database alongside their own patient's id and comment
 // on a stranger's history.
-func authorizeFeedbackWrite(ctx *gin.Context) (nutritionistID uint, historyID uint, ok bool) {
+func authorizeFeedbackWrite(ctx *gin.Context) (key chat.PairKey, historyID uint, ok bool) {
 	nutritionist := GetAuthedNutritionist(ctx)
 
 	patientID, ok := parsePatientID(ctx)
 	if !ok {
-		return 0, 0, false
+		return chat.PairKey{}, 0, false
 	}
 
 	if !verifyPatientOwnership(nutritionist.ID, patientID) {
 		sendError(ctx, http.StatusNotFound, "patient not found")
-		return 0, 0, false
+		return chat.PairKey{}, 0, false
 	}
 
 	historyID, ok = parseAiHistoryID(ctx)
 	if !ok {
-		return 0, 0, false
+		return chat.PairKey{}, 0, false
 	}
 
 	var row schemas.UserAiHistory
@@ -262,22 +278,22 @@ func authorizeFeedbackWrite(ctx *gin.Context) (nutritionistID uint, historyID ui
 
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		sendError(ctx, http.StatusNotFound, "ai history not found")
-		return 0, 0, false
+		return chat.PairKey{}, 0, false
 	}
 	if err != nil {
 		logger.Errorf("error loading ai history (id=%d): %v", historyID, err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error loading ai history")
-		return 0, 0, false
+		return chat.PairKey{}, 0, false
 	}
 
-	return nutritionist.ID, historyID, true
+	return chat.PairKey{NutritionistID: nutritionist.ID, PatientID: patientID}, historyID, true
 }
 
 // UpsertAiHistoryFeedbackHandler saves the nutritionist's assessment of one AI
 // interaction. It is a PUT because the result is always exactly one row: sending
 // it again updates, never duplicates.
 func UpsertAiHistoryFeedbackHandler(ctx *gin.Context) {
-	nutritionistID, historyID, ok := authorizeFeedbackWrite(ctx)
+	key, historyID, ok := authorizeFeedbackWrite(ctx)
 	if !ok {
 		return
 	}
@@ -301,7 +317,7 @@ func UpsertAiHistoryFeedbackHandler(ctx *gin.Context) {
 		return
 	}
 
-	feedback, err := upsertAiFeedback(nutritionistID, historyID, request.Rating, comment, services.GetCurrentTime())
+	feedback, err := upsertAiFeedback(key.NutritionistID, historyID, request.Rating, comment, services.GetCurrentTime())
 	if err != nil {
 		if errors.Is(err, errFeedbackRaceLost) {
 			sendError(ctx, http.StatusConflict, err.Error())
@@ -312,6 +328,10 @@ func UpsertAiHistoryFeedbackHandler(ctx *gin.Context) {
 		sendError(ctx, http.StatusInternalServerError, "error saving feedback")
 		return
 	}
+
+	// O feedback aparece no chat dos dois lados: quem estiver com ele aberto
+	// recarrega a timeline.
+	chatHub.Publish(key)
 
 	if feedback == nil {
 		sendSuccess(ctx, nil)
@@ -324,83 +344,18 @@ func UpsertAiHistoryFeedbackHandler(ctx *gin.Context) {
 // DeleteAiHistoryFeedbackHandler removes the nutritionist's feedback. The
 // interaction goes back to looking untouched, and it leaves the patient's screen.
 func DeleteAiHistoryFeedbackHandler(ctx *gin.Context) {
-	nutritionistID, historyID, ok := authorizeFeedbackWrite(ctx)
+	key, historyID, ok := authorizeFeedbackWrite(ctx)
 	if !ok {
 		return
 	}
 
-	if err := deleteAiFeedback(nutritionistID, historyID); err != nil {
+	if err := deleteAiFeedback(key.NutritionistID, historyID); err != nil {
 		logger.Errorf("error deleting ai feedback (history=%d): %v", historyID, err.Error())
 		sendError(ctx, http.StatusInternalServerError, "error deleting feedback")
 		return
 	}
 
+	chatHub.Publish(key)
+
 	sendSuccess(ctx, gin.H{"message": "feedback deleted"})
-}
-
-func ListMyAiFeedbackHandler(ctx *gin.Context) {
-	user := GetAuthedUser(ctx)
-	if user.ID == 0 {
-		sendError(ctx, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-
-	entries, err := listPatientFeedbackEntries(user.ID)
-	if err != nil {
-		logger.Errorf("error listing ai feedback (user=%d): %v", user.ID, err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error listing feedback")
-		return
-	}
-
-	sendSuccess(ctx, entries)
-}
-
-// GetMyAiFeedbackUnreadHandler drives the patient's toolbar. It answers both
-// questions the app has on startup — is there a nutritionist at all, and is there
-// anything unread — so the icon and its badge cost one request.
-func GetMyAiFeedbackUnreadHandler(ctx *gin.Context) {
-	user := GetAuthedUser(ctx)
-	if user.ID == 0 {
-		sendError(ctx, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-
-	_, linked, err := findUserNutritionist(user.ID)
-	if err != nil {
-		logger.Errorf("error loading nutritionist link (user=%d): %v", user.ID, err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error loading feedback status")
-		return
-	}
-
-	response := schemas.AiFeedbackUnreadResponse{HasNutritionist: linked}
-	if !linked {
-		sendSuccess(ctx, response)
-		return
-	}
-
-	unread, err := countPatientUnreadFeedback(user.ID)
-	if err != nil {
-		logger.Errorf("error counting unread feedback (user=%d): %v", user.ID, err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error loading feedback status")
-		return
-	}
-
-	response.UnreadCount = unread
-	sendSuccess(ctx, response)
-}
-
-func MarkMyAiFeedbackReadHandler(ctx *gin.Context) {
-	user := GetAuthedUser(ctx)
-	if user.ID == 0 {
-		sendError(ctx, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-
-	if err := markPatientFeedbackRead(user.ID, services.GetCurrentTime()); err != nil {
-		logger.Errorf("error marking feedback as read (user=%d): %v", user.ID, err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error marking feedback as read")
-		return
-	}
-
-	sendSuccess(ctx, gin.H{"message": "feedback marked as read"})
 }

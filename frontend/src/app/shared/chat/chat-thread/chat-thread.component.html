@@ -1,0 +1,138 @@
+@let s = session();
+
+<div class="chat-list" #list (scroll)="onScroll()">
+  <div class="chat-content">
+    @if (s.loading()) {
+      <div class="loading-spinner">
+        <mat-spinner strokeWidth="6" diameter="56"></mat-spinner>
+      </div>
+    } @else if (rows().length === 0) {
+      <div class="empty-state">
+        <mat-icon class="empty-icon">forum</mat-icon>
+        <p class="mat-body-large">Nenhuma mensagem ainda</p>
+        @if (emptyText()) {
+          <p class="mat-body-medium">{{ emptyText() }}</p>
+        }
+      </div>
+    } @else {
+      @for (row of rows(); track row.key) {
+        @if (row.day) {
+          <div class="day-separator"><span>{{ row.day }}</span></div>
+        }
+        @if (row.firstNew) {
+          <div class="new-separator"><span>Novas</span></div>
+        }
+
+        @if (row.message; as m) {
+          <div class="message-row" [class.mine]="row.mine">
+            <div class="bubble" [class.unread]="m.unread">
+              <p class="bubble-text">{{ m.text }}</p>
+              <div class="bubble-meta">
+                @if (m.edited) {
+                  <span>editada</span>
+                }
+                <span>{{ m.createdAt | date: 'HH:mm' }}</span>
+                @if (row.mine) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="bubble-menu"
+                    aria-label="Opções da mensagem"
+                    [matMenuTriggerFor]="messageMenu"
+                    [matMenuTriggerData]="{ $implicit: m }">
+                    <mat-icon>expand_more</mat-icon>
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (row.feedback; as f) {
+          <div class="feedback-row" [class.unread]="f.unread">
+            <div class="feedback-title">
+              <mat-icon>rate_review</mat-icon>
+              <span>{{ feedbackTitle() }}</span>
+              <span class="feedback-time">{{ f.createdAt | date: 'HH:mm' }}</span>
+            </div>
+
+            <app-ai-interaction-card [entry]="f.entry">
+              @if (f.entry.feedback; as fb) {
+                <div class="nutri-feedback">
+                  @if (fb.rating) {
+                    <div class="rating-line">
+                      <mat-icon [class.rating-like]="fb.rating === Rating.Like"
+                                [class.rating-dislike]="fb.rating === Rating.Dislike">
+                        {{ fb.rating === Rating.Like ? 'thumb_up' : 'thumb_down' }}
+                      </mat-icon>
+                      <span>{{ ratingLabel(fb.rating) }}</span>
+                    </div>
+                  }
+
+                  @if (fb.comment) {
+                    <p class="nutri-comment mat-body-medium">{{ fb.comment }}</p>
+                  }
+                </div>
+              }
+            </app-ai-interaction-card>
+          </div>
+        }
+      }
+    }
+  </div>
+</div>
+
+<mat-menu #messageMenu="matMenu">
+  <ng-template matMenuContent let-message>
+    <button mat-menu-item type="button" (click)="startEdit(message)">
+      <mat-icon>edit</mat-icon>
+      <span>Editar</span>
+    </button>
+    <button mat-menu-item type="button" (click)="confirmRemove(message)">
+      <mat-icon>delete</mat-icon>
+      <span>Excluir</span>
+    </button>
+  </ng-template>
+</mat-menu>
+
+<div class="composer">
+  <div class="composer-inner">
+    @if (editing()) {
+      <div class="editing-banner">
+        <mat-icon>edit</mat-icon>
+        <span>Editando mensagem</span>
+        <button mat-button type="button" (click)="cancelEdit()">Cancelar</button>
+      </div>
+    }
+
+    <div class="composer-row">
+      <mat-form-field appearance="outline" class="composer-field" subscriptSizing="dynamic">
+        <textarea
+          #composer
+          matInput
+          cdkTextareaAutosize
+          cdkAutosizeMinRows="1"
+          cdkAutosizeMaxRows="5"
+          aria-label="Mensagem"
+          placeholder="Escreva uma mensagem"
+          [maxlength]="maxLength"
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          (keydown.enter)="onEnter($event)"></textarea>
+        @if (showCounter()) {
+          <mat-hint align="end">{{ remaining() }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <button
+        mat-icon-button
+        type="button"
+        class="send-button"
+        [disabled]="!canSubmit()"
+        [attr.aria-label]="editing() ? 'Salvar edição' : 'Enviar mensagem'"
+        (click)="submit()">
+        <mat-icon>{{ editing() ? 'check' : 'send' }}</mat-icon>
+      </button>
+    </div>
+  </div>
+</div>

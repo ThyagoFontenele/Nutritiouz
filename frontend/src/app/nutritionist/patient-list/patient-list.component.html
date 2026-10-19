@@ -58,6 +58,18 @@
           <span matListItemTitle>{{ patient.name }}</span>
           <span matListItemLine>{{ patient.email }}</span>
           <span matListItemMeta class="patient-meta">
+            @if (notificationsFor(patient); as n) {
+              <span class="patient-alerts">
+                <app-notification-pill
+                  icon="chat"
+                  [count]="n.unreadChat"
+                  [label]="n.unreadChat + ' mensagem(ns) não lida(s) no chat'"></app-notification-pill>
+                <app-notification-pill
+                  icon="auto_awesome"
+                  [count]="n.newAiHistory"
+                  [label]="n.newAiHistory + ' uso(s) novo(s) da IA'"></app-notification-pill>
+              </span>
+            }
             <span class="calories-badge">{{ patient.caloriesBurned }} kcal/dia</span>
             <button
                 mat-icon-button

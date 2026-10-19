@@ -17,6 +17,20 @@
         <h2>{{ p.name }}</h2>
         <span class="email">{{ p.email }}</span>
       </div>
+      <a
+        mat-icon-button
+        class="chat-button"
+        title="Chat com o paciente"
+        [routerLink]="['/nutritionist/patients', p.id, 'chat']"
+        [attr.aria-label]="chatUnread() > 0
+          ? 'Chat com o paciente, ' + chatUnread() + ' não lida(s)'
+          : 'Chat com o paciente'"
+        [matBadge]="chatUnread()"
+        [matBadgeHidden]="chatUnread() === 0"
+        matBadgeColor="warn"
+        matBadgeSize="small">
+        <mat-icon>chat</mat-icon>
+      </a>
     </div>
 
     <app-consultation-summary-card [patientId]="p.id!"></app-consultation-summary-card>
@@ -40,8 +54,20 @@
           [goals]="g"
           (goalsChange)="goals.set($event)"></app-patient-meals-tab>
       </mat-tab>
-      <mat-tab label="Histórico de IA">
-        <app-ai-history-tab [patientId]="p.id!"></app-ai-history-tab>
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <span class="tab-label">
+            Histórico de IA
+            <app-notification-pill
+              [count]="newAiHistory()"
+              [label]="newAiHistory() + ' uso(s) novo(s) da IA'"></app-notification-pill>
+          </span>
+        </ng-template>
+        <!-- matTabContent: sem ele o Angular cria a aba já na carga da página,
+             e ela marcaria o histórico como visto sem o nutricionista abrir. -->
+        <ng-template matTabContent>
+          <app-ai-history-tab [patientId]="p.id!" (seen)="onAiHistorySeen()"></app-ai-history-tab>
+        </ng-template>
       </mat-tab>
     </mat-tab-group>
   </div>

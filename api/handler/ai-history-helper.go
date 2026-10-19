@@ -36,5 +36,10 @@ func saveAIHistory(userID uint, t schemas.AIHistoryType, input any, userContext 
 
 	if err := db.Table(tables.UserAiHistory).Create(&row).Error; err != nil {
 		logger.Errorf("ai history: insert failed (user=%d type=%d): %v", userID, t, err)
+		return
 	}
+
+	// A interação nova vira badge na listagem e na aba Histórico de IA do
+	// nutricionista, se ele estiver com alguma dessas telas aberta.
+	notifyPatientActivity(userID)
 }

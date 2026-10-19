@@ -16,7 +16,8 @@ import { PatientListComponent } from './nutritionist/patient-list/patient-list.c
 import { PatientDetailComponent } from './nutritionist/patient-detail/patient-detail.component';
 import { PatientMealHistoryComponent } from './nutritionist/patient-meal-history/patient-meal-history.component';
 import { PatientFoodsComponent } from './nutritionist/patient-foods/patient-foods.component';
-import { NutritionistFeedbackComponent } from './user/nutritionist-feedback/nutritionist-feedback.component';
+import { NutritionistChatComponent } from './user/nutritionist-chat/nutritionist-chat.component';
+import { PatientChatComponent } from './nutritionist/patient-chat/patient-chat.component';
 import { ConsultationHistoryComponent } from './nutritionist/consultation/consultation-history/consultation-history.component';
 import { ConsultationDetailComponent } from './nutritionist/consultation/consultation-detail/consultation-detail.component';
 
@@ -66,6 +67,11 @@ export const routes: Routes = [
     canActivate: [nutritionistGuard],
   },
   {
+    path: 'nutritionist/patients/:id/chat',
+    component: PatientChatComponent,
+    canActivate: [nutritionistGuard],
+  },
+  {
     path: 'nutritionist/patients/:id/consultations',
     component: ConsultationHistoryComponent,
     canActivate: [nutritionistGuard],
@@ -104,8 +110,9 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'feedback-nutricionista',
-    component: NutritionistFeedbackComponent,
+    // Um segmento só: o voltar da toolbar (routerLink="..") leva para a home.
+    path: 'chat-nutricionista',
+    component: NutritionistChatComponent,
     canActivate: [authGuard],
   },
   {

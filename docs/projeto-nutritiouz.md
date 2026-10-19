@@ -138,7 +138,8 @@ Tabela de funcionalidades do projeto, com o **status real no código**. Legenda:
 | Integração com Nutricionista | Histórico de refeições do paciente | Nutri navega, em modo leitura, pelo diário do paciente dia a dia | ✅ | `GET /nutritionist/patients/:id/meals`; `PatientMealHistoryComponent` |
 | Integração com Nutricionista | **Registro de consulta + resumo por IA** | Nutri registra a consulta; ao finalizar, a IA gera um resumo | ✅ | `.../consultations` (CRUD) + `.../finalize`; `ConsultationDetail/HistoryComponent` |
 | Integração com Nutricionista | **Histórico de uso de IA do paciente** | Nutri vê as interações de IA feitas pelo paciente (substituição, sugestão e equivalência; foto, texto e voz não entram) | ✅ | `GET /nutritionist/patients/:id/ai-history`; `AiHistoryTabComponent` |
-| Integração com Nutricionista | **Feedback do nutri sobre a IA** | Nutri concorda/discorda e comenta cada interação; o paciente recebe o retorno com indicador de não lido | ✅ | `PUT/DELETE .../ai-history/:historyId/feedback`, `GET /user/ai-feedback`; `NutritionistFeedbackComponent` |
+| Integração com Nutricionista | **Feedback do nutri sobre a IA** | Nutri concorda/discorda e comenta cada interação; o paciente recebe o retorno no chat, com indicador de não lido | ✅ | `PUT/DELETE .../ai-history/:historyId/feedback`, `GET /user/chat`; `ChatThreadComponent` |
+| Integração com Nutricionista | **Chat nutri ↔ paciente** | Conversa de texto entre os dois do vínculo, em tempo real (SSE), com o feedback sobre a IA como item da conversa; cada lado edita e exclui só as próprias mensagens; badge de não lidas dos dois lados, sem recibo de leitura. Sem anexos nem *push* | ✅ | `/user/chat*`, `/nutritionist/patients/:id/chat*`; `NutritionistChatComponent`, `PatientChatComponent`, `shared/chat/`; tabela `ChatMessage` |
 | Gamificação | Recompensas e compartilhamento | Recompensas visuais ao bater metas; compartilhar progresso | 🔭 | — (proposto) |
 | Segurança | Reportar sugestão de IA ao nutri/sistema | Usuário reporta uma resposta da IA em que não confia | 🔭 | — (proposto); hoje há disclaimer de IA nos diálogos de resultado |
 
@@ -260,7 +261,8 @@ Resumo das entidades GORM / tabelas MySQL. Esquema completo: [`guidelines-databa
 | **PatientMealNote** | Anotação do nutri sobre como montar cada refeição, texto livre de até 2000 caracteres, no máximo uma por refeição e independente do limite de calorias. Sai no desvínculo |
 | **Consultation** | Consulta: título, anotações, observações, próximos passos, peso, medidas, **AISummary**, status (Em andamento/Finalizada), data |
 | **UserAiHistory** | Registro de cada interação de IA do paciente (substituição, sugestão, equivalência): tipo, input, contexto do usuário e output (JSON) |
-| **AiHistoryFeedback** | Avaliação (concorda/discorda) e comentário do nutri sobre uma interação, com estado de leitura do paciente |
+| **AiHistoryFeedback** | Avaliação (concorda/discorda) e comentário do nutri sobre uma interação, com estado de leitura do paciente. Sai no desvínculo |
+| **ChatMessage** | Mensagem do chat entre nutri e paciente: par, autor (paciente/nutri), texto de até 2000 caracteres, leitura pelo destinatário e data de edição. **Fica** no desvínculo, inacessível até um novo vínculo do mesmo par |
 
 ---
 

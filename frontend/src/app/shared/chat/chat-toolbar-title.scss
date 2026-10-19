@@ -1,0 +1,18 @@
+// Título da toolbar das telas de chat: ícone + nome de quem está do outro lado.
+// Nome longo corta com reticências em vez de empurrar a toolbar.
+.chat-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  mat-icon {
+    flex-shrink: 0;
+  }
+}
+
+.chat-title-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
