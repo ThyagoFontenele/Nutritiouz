@@ -58,7 +58,7 @@
 
     <div class="result-list">
       @for (item of e.items; track $index) {
-        <app-ai-food-card [item]="item"></app-ai-food-card>
+        <app-ai-food-card [item]="item" [chosen]="e.chosenItemIndex === $index"></app-ai-food-card>
       }
     </div>
   </div>

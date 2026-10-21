@@ -2,7 +2,14 @@
   appearance="outlined"
   class="ai-food-card"
   [class.clickable]="clickable()"
+  [class.chosen]="chosen()"
   (click)="onClick()">
+  @if (chosen()) {
+    <div class="chosen-label">
+      <mat-icon>check_circle</mat-icon>
+      <span>Escolhido pelo paciente</span>
+    </div>
+  }
   <div class="header">
     <span class="name">{{ item().name }}</span>
     @if (item().calories) {

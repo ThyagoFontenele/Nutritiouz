@@ -259,12 +259,13 @@ resposta traz `replacedFoodId`.
 | Método | Rota | Middleware |
 |---|---|---|
 | POST | `/ai/food/macro` | `RequireAuth` |
-| POST | `/ai/food/replace` | `RequireAuth` |
+| POST | `/ai/food/replace` | `RequireAuth` — a resposta leva `historyId`, o id da linha gravada em `UserAiHistory` |
 | POST | `/ai/food/suggestion` | `RequireAuth` |
 | POST | `/ai/food/swap` | `RequireAuth` |
 | POST | `/ai/food/photo` | `RequireAuth` — multipart, campo `image` (JPEG/PNG/WebP, até 5 MB). Devolve cada alimento do prato separado; nada é persistido (nem imagem nem histórico de IA) |
 | POST | `/ai/food/text` | `RequireAuth` — JSON `{ "text" }` (até 1000 caracteres), a descrição que o paciente escreveu ou ditou. Extrai os alimentos com `gpt-4.1-mini` e devolve no mesmo formato da foto. Nada é persistido |
 | POST | `/ai/food/transcribe` | `RequireAuth` — multipart, campo `audio` (WebM, Ogg, MP4, MP3 ou WAV, até 5 MB). Só transcreve com `gpt-4o-mini-transcribe` e devolve `{ "text" }`, que o front põe no campo da descrição |
+| PUT | `/ai/history/:id/choice` | `RequireAuth` — body `{ "itemIndex" }`: o paciente marca qual substituição sugerida clicou. Só na própria interação, só type=2 e só índice que exista na resposta; 204 sem corpo |
 
 ### Nutritionist
 | Método | Rota | Middleware |

@@ -43,6 +43,7 @@ func initializeRoutes(router *gin.Engine) {
 		r.POST("/ai/food/photo", middleware.RequireAuth, handler.FoodPhotoHandler)
 		r.POST("/ai/food/text", middleware.RequireAuth, handler.FoodTextHandler)
 		r.POST("/ai/food/transcribe", middleware.RequireAuth, handler.FoodTranscribeHandler)
+		r.PUT("/ai/history/:id/choice", middleware.RequireAuth, handler.ChooseAiHistoryItemHandler)
 		//Nutritionist
 		r.POST("/nutritionist", handler.CreateNutritionistHandler)
 		r.POST("/auth/nutritionist/signIn", handler.NutritionistLoginHandler)

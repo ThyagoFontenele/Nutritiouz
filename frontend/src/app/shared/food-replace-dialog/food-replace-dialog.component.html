@@ -13,9 +13,25 @@
         <mat-form-field class="w-full" appearance="outline">
             <mat-label>Alimento a substituir</mat-label>
             <input matInput
-                [(ngModel)]="foodName"
+                [ngModel]="foodName"
+                (ngModelChange)="onFoodNameChange($event)"
                 placeholder="Ex: Batata doce"
+                [matAutocomplete]="foodAuto"
+                #trigger="matAutocompleteTrigger"
+                (blur)="closeAutocomplete(trigger)"
                 required />
+            <mat-autocomplete #foodAuto="matAutocomplete"
+                [displayWith]="displayFoodName"
+                (optionSelected)="selectFood($event)">
+                @for (food of filteredFoods$ | async; track food.id) {
+                    <mat-option [value]="food">
+                        {{ food.name }} — {{ food.weight }}g
+                        @if (food.byNutritionist) {
+                            <span class="nutri-badge mat-primary-container">Nutri</span>
+                        }
+                    </mat-option>
+                }
+            </mat-autocomplete>
             <mat-hint>Nome do alimento que você quer trocar</mat-hint>
         </mat-form-field>
     }
