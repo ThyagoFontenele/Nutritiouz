@@ -67,6 +67,9 @@ CREATE TABLE nutritiouz.UserAiHistory (
     input        text     NOT NULL,
     user_context text     NULL,
     output       text     NOT NULL,
+    -- Índice (base 0) do item do output que o paciente escolheu (só type=2).
+    -- NULL = nenhum escolhido.
+    chosen_item_index tinyint NULL,
     created_at   datetime NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,

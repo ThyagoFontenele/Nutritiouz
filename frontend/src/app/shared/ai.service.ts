@@ -30,6 +30,8 @@ export interface FoodReplacement {
 export interface FoodReplaceResponse {
   substitutions: FoodReplacement[];
   explanation: string;
+  /** Id da interação gravada no histórico de IA; ausente se a gravação falhou. */
+  historyId?: number;
 }
 
 export interface FoodSuggestion {
@@ -110,6 +112,11 @@ export class AiService {
 
   replaceFood(req: FoodReplaceRequest): Observable<FoodReplaceResponse> {
     return this.#httpClient.post<FoodReplaceResponse>(`${environment.apiBaseUrl}/ai/food/replace`, req);
+  }
+
+  /** Registra qual das substituições sugeridas (índice na ordem da resposta) o paciente clicou. */
+  chooseReplacement(historyId: number, itemIndex: number): Observable<void> {
+    return this.#httpClient.put<void>(`${environment.apiBaseUrl}/ai/history/${historyId}/choice`, { itemIndex });
   }
 
   calorieEquiv(req: FoodCalorieEquivRequest): Observable<FoodCalorieEquivResponse> {

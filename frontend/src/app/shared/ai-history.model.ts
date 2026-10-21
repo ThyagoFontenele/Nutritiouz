@@ -68,6 +68,11 @@ export interface AiHistoryEntry {
   /** Ausente quando o nutricionista ainda não avaliou a interação. */
   feedback?: AiFeedback;
   /**
+   * Índice em `items` da substituição que o paciente clicou. Só existe em
+   * substituições e quando ele escolheu alguma.
+   */
+  chosenItemIndex?: number;
+  /**
    * Só vem na listagem do próprio paciente. O nutricionista não recebe este
    * campo — ele não fica sabendo se o paciente leu.
    */

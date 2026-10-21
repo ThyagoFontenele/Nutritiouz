@@ -42,7 +42,10 @@ type AiHistoryEntry struct {
 	Items       []AiHistoryFoodItem                `json:"items"`
 	Request     any                                `json:"request"`
 	Feedback    *schemas.AiHistoryFeedbackResponse `json:"feedback,omitempty"`
-	Unread      bool                               `json:"unread,omitempty"`
+	// ChosenItemIndex is the position in Items the patient picked, only ever set
+	// on food replacements. Nil when nothing was chosen.
+	ChosenItemIndex *int `json:"chosenItemIndex,omitempty"`
+	Unread          bool `json:"unread,omitempty"`
 }
 
 // Output envelopes as stored today by each AI handler.
@@ -156,6 +159,9 @@ func mapAiHistoryRow(row schemas.UserAiHistory) (AiHistoryEntry, bool) {
 		}
 		entry.Explanation = out.Explanation
 		entry.Items = out.Substitutions
+		if idx := row.ChosenItemIndex; idx != nil && *idx >= 0 && *idx < len(out.Substitutions) {
+			entry.ChosenItemIndex = idx
+		}
 
 	case schemas.AIHistoryFoodCalorieEquiv:
 		var out aiCalorieEquivOutput

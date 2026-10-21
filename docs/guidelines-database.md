@@ -152,6 +152,7 @@ de uma resposta válida do modelo — consultas que falharam não deixam registr
 | `input` | TEXT | JSON do corpo da requisição, com o formato próprio de cada tipo |
 | `user_context` | TEXT, NULL | JSON do perfil enviado ao modelo (`buildUserProfile`) |
 | `output` | TEXT | JSON da resposta da IA, no formato que `ai/prompt.go` exige |
+| `chosen_item_index` | TINYINT, NULL | Índice (base 0) do item do `output` que o paciente clicou, só em substituições (type=2). NULL = nenhum escolhido. Gravado por `PUT /ai/history/:id/choice` (migration `010-ai-history-chosen-item.sql`) |
 | `created_at` | DATETIME | |
 
 `INDEX idx_uah_user_created (user_id, created_at)`.

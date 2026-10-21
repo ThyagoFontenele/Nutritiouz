@@ -323,8 +323,11 @@ export class UserDayComponent implements OnInit {
 
       const snackRef: MatSnackBarRef<TextOnlySnackBar> = this.#snackbar.open('Buscando substituições com IA...', undefined, { duration: 0 });
 
+      const food = result.food;
       this.#aiService.replaceFood({
-        food: { name: result.foodName },
+        food: food
+          ? { name: result.foodName, weight: food.weight, calories: food.calories, protein: food.protein, carbs: food.carbs, fats: food.fats }
+          : { name: result.foodName },
         reason: result.reason ?? undefined,
       }).subscribe({
         next: response => {
@@ -497,6 +500,13 @@ export class UserDayComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe((selected: FoodReplaceResponse['substitutions'][number] | null) => {
       if (!selected) return;
+
+      // Registra o clique no histórico: o card ganha a marca "escolhido pelo
+      // paciente" nas duas telas. Falha aqui não atrapalha o fluxo de adicionar.
+      const index = response.substitutions.indexOf(selected);
+      if (response.historyId && index >= 0) {
+        this.#aiService.chooseReplacement(response.historyId, index).subscribe({ error: () => undefined });
+      }
 
       const food: Food = {
         id: 0,

@@ -133,7 +133,14 @@ func ReplaceFoodHandler(ctx *gin.Context) {
 		return
 	}
 
-	saveAIHistory(user.ID, schemas.AIHistoryFoodReplace, req, userProfile, parsed)
+	historyID := saveAIHistory(user.ID, schemas.AIHistoryFoodReplace, req, userProfile, parsed)
+
+	// O id vai na resposta para o app registrar qual substituição o paciente
+	// clicar (PUT /ai/history/:id/choice). Fica fora do que foi gravado em
+	// output, pois é acrescentado depois de salvar.
+	if response, ok := parsed.(map[string]any); ok && historyID != 0 {
+		response["historyId"] = historyID
+	}
 
 	sendSuccess(ctx, parsed)
 }
