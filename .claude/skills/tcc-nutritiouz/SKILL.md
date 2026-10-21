@@ -26,8 +26,8 @@ Antes de escrever qualquer parte do TCC, leia o documento consolidado do domíni
   (implementado/parcial/futuro)**, uso de IA, arquitetura, modelo de dados, mapa
   conceito→capítulo e trabalhos futuros.
 
-Fontes primárias (conceito, em `docs/`): `Objetivo.md`, `Pesquisa de mercado de Apps para
-nutricionistas.md`, `TCC - App Nutricional - Notes.md`.
+Fontes primárias (conceito, em `docs/`): `Objetivo.md`, `TCC - App Nutricional - Notes.md` e
+`pesquisa-mercado-concorrentes-2026.md` (levantamento de 25 concorrentes com fontes, out/2026).
 
 Documentação técnica (quando o capítulo for de metodologia/arquitetura):
 `docs/backend-architecture.md`, `docs/guidelines-frontend.md`, `docs/guidelines-database.md`.
@@ -44,9 +44,10 @@ Documentação técnica (quando o capítulo for de metodologia/arquitetura):
 3. **O sistema é um MVP:** na seção de métodos/resultados, descreva-o como protótipo funcional
    usado para demonstrar o projeto.
 4. **Idioma e tom:** português (pt-BR), registro formal acadêmico.
-5. **Pesquisa de mercado:** cite DietBox, WebDiet, Nutrio e MyFitnessPal como referencial,
-   destacando que o diferencial do Nutritiouz é IA voltada ao paciente + integração nativa com
-   o nutricionista (a tabela comparativa está na seção 3 do doc).
+5. **Pesquisa de mercado:** cite DietBox, WebDiet, Nutrio e MyFitnessPal/Cal AI como
+   referencial e a Fitlab como trabalho relacionado mais próximo, destacando que o diferencial
+   do Nutritiouz é IA voltada ao paciente + vínculo nativo com o próprio nutricionista (tabela
+   resumida na seção 3 do doc; detalhes e fontes em `pesquisa-mercado-concorrentes-2026.md`).
 
 ## Regra de precisão (importante)
 
