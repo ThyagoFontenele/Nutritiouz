@@ -6,7 +6,9 @@
 >
 > Fontes primárias: [`Objetivo.md`](Objetivo.md),
 > [`Pesquisa de mercado de Apps para nutricionistas.md`](Pesquisa%20de%20mercado%20de%20Apps%20para%20nutricionistas.md),
-> [`TCC - App Nutricional - Notes.md`](TCC%20-%20App%20Nutricional%20-%20Notes.md).
+> [`TCC - App Nutricional - Notes.md`](TCC%20-%20App%20Nutricional%20-%20Notes.md),
+> [`pesquisa-mercado-concorrentes-2026.md`](pesquisa-mercado-concorrentes-2026.md) (levantamento
+> de concorrentes de out/2026).
 > Documentação técnica: [`backend-architecture.md`](backend-architecture.md),
 > [`guidelines-frontend.md`](guidelines-frontend.md),
 > [`guidelines-database.md`](guidelines-database.md),
@@ -72,26 +74,42 @@ quanto aos nutricionistas que querem acompanhar seus pacientes de forma mais pr�
 
 ## 3. Pesquisa de mercado (referencial)
 
-Foram analisados aplicativos de mercado voltados a nutricionistas e a contagem calórica. O
-ponto-chave: **nenhum dos apps mais usados por nutricionistas no Brasil combina, de forma
-nativa, integração nutricionista + IA voltada ao paciente** da forma proposta aqui.
+Foram analisados aplicativos voltados a nutricionistas, contadores de calorias com IA e
+entrantes brasileiros (levantamento completo, com 25 apps e fontes, em
+[`pesquisa-mercado-concorrentes-2026.md`](pesquisa-mercado-concorrentes-2026.md)). O
+ponto-chave se mantém em 2026: **os softwares mais usados por nutricionistas no Brasil colocam a
+IA no consultório, e os apps de IA para o consumidor não conhecem o nutricionista do paciente**.
+Nenhum combina, de forma nativa, vínculo com o próprio nutricionista + IA voltada ao paciente
+da forma proposta aqui.
 
 | App | Foco | Integração nutri-paciente | Uso de IA |
 |---|---|---|---|
-| **DietBox** | Mais usado por nutricionistas no Brasil; gestão completa | Forte: prescrição, lista de compras, templates, agenda, videoconferência, chat, gráficos, loja integrada, gestão financeira | **Não usa IA** |
-| **WebDiet** | Plataforma para nutricionistas | Prescrição alimentar, solicitação de exames, diário do paciente, Google Agenda, chat WhatsApp | IA **orienta o nutricionista** a partir de exames e anamnese |
-| **Nutrio** | Plataforma para nutricionistas | Prescrição, exames, consultas online, diário do paciente | IA **orienta o nutricionista** na prescrição; lê, interpreta e destaca resultados críticos de exames; resume exames e anamnese |
-| **MyFitnessPal** | Contagem calórica para o usuário final | Sem integração com nutricionista como recurso nativo | Sem sugestões inteligentes de substituição |
-| **Nutritiouz** (proposta) | Usuário + nutricionista | Nativa: convite de paciente, prescrição de alimentos, consultas com resumo por IA, histórico de uso de IA do paciente visível ao nutri | **IA voltada ao paciente** (substituições, sugestões, equivalência calórica, macros) + **resumo de consulta por IA** para o nutri |
+| **DietBox** | Mais usado por nutricionistas no Brasil; gestão completa | Forte: prescrição, agenda, videoconferência, chat, diário com foto ou texto, gestão financeira | **Só para o nutricionista**: assistente de plano alimentar, medidas corporais por foto (DB360), suporte |
+| **WebDiet** | Plataforma para nutricionistas | Prescrição, exames, diário com fotos e comentários, chat no app | IA **orienta o nutricionista** (exames, anamnese) e gera imagens do plano |
+| **Nutrio** | Plataforma para nutricionistas | Prescrição, exames, consultas online, diário com fotos; grátis sem IA, R$ 44,90/mês com IA | IA **orienta o nutricionista**: monta o plano com macros e substituições, anamnese por voz, lê exames em PDF |
+| **MyFitnessPal / Cal AI** | Contagem calórica para o usuário final; comprou o Cal AI em 2026 (15 mi downloads) | Sem nutricionista como recurso nativo | Registro por **foto e voz** no plano Premium+ (US$ 24,99/mês); sem substituição ligada a uma prescrição |
+| **Fitia, Lifesum, Welling, Noom** | Contadores de calorias com IA (exterior) | Sem nutricionista; o Welling aceita anotações de um profissional externo | Registro por foto, voz e texto; coach conversacional; planos gerados por IA |
+| **Fitlab** (BR) | IA + nutricionistas parceiros | Rede fechada de profissionais; a IA incorpora a metodologia de cada um | Plano gerado por IA; feedback sobre refeições entre consultas. **Concorrente mais próximo** |
+| **CalorIA, Pratoscópio, FitSnap AI** (BR) | Foto → calorias para o consumidor | Sem nutricionista (o CalorIA importa a dieta em PDF) | Reconhecimento de refeição por foto, texto e áudio; CalorIA no WhatsApp por R$ 19,99/mês |
+| **Nutritiouz** (proposta) | Paciente + seu próprio nutricionista | Nativa: convite de paciente, limites e substituições prescritos por refeição, chat, histórico de uso de IA do paciente visível e comentável pelo nutri | **IA voltada ao paciente** (foto, texto e voz com revisão antes de gravar; substituições, sugestões, equivalência calórica, macros) + **resumo de consulta por IA** para o nutri |
 
 **Funcionalidades essenciais ao nutricionista (segundo a pesquisa):** prescrição alimentar,
 acompanhamento, envio/solicitação de exames, anamnese e **resumo da consulta por IA** (a
 consulta é registrada e a IA descreve os pontos mais importantes para a atenção do
 nutricionista).
 
-**Observação relevante da pesquisa:** WebDiet e Nutrio usam IA para orientar o **nutricionista**;
-o Nutritiouz se posiciona usando IA também para apoiar diretamente o **paciente** no dia a dia,
-mantendo o resumo de consulta por IA do lado profissional.
+**Observações relevantes da pesquisa:**
+
+- Nos softwares brasileiros, a foto do paciente no diário é **registro passivo**, revisado por um
+  humano; nenhum a converte em alimentos e macros. O Nutritiouz faz essa conversão e ainda deixa
+  o paciente revisar o resultado antes de gravar.
+- Reconhecimento por foto virou padrão no B2C, mas com precisão limitada (estudo citado pela
+  RaftLabs achou subestimação média de 345 kcal por refeição no Cal AI). Isso reforça a
+  supervisão do nutricionista como diferencial, não como fricção.
+- O modelo **freemium para o nutricionista** (Nutrio sem IA, Nutronum até 5 pacientes, MyNetDiary
+  Professional Connect grátis) é tendência e compatível com a proposta de negócio da seção 4.
+- Fraquezas do Nutritiouz frente aos líderes: sem gestão de consultório (agenda, financeiro,
+  exames), sem base alimentar oficial (TACO) e ainda web (Capacitor é proposta).
 
 ---
 
