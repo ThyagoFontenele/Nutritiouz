@@ -62,6 +62,21 @@ export const routes: Routes = [
     canActivate: [nutritionistGuard],
   },
   {
+    // Abaixo de `meals`: o voltar da toolbar (routerLink="..") volta para o
+    // histórico de refeições, de onde a tela é aberta. `patientOfNutritionist`
+    // faz o componente ler o paciente pelo `:id` em vez do usuário logado.
+    path: 'nutritionist/patients/:id/meals/consumo-calorico',
+    component: UserDashboardComponent,
+    canActivate: [nutritionistGuard],
+    data: { patientOfNutritionist: true },
+  },
+  {
+    path: 'nutritionist/patients/:id/historico-peso',
+    component: UserWeightHistoryComponent,
+    canActivate: [nutritionistGuard],
+    data: { patientOfNutritionist: true },
+  },
+  {
     path: 'nutritionist/patients/:id/foods',
     component: PatientFoodsComponent,
     canActivate: [nutritionistGuard],
@@ -99,7 +114,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'dashboard',
+    // Um segmento só: o voltar da toolbar (routerLink="..") leva para a home.
+    path: 'consumo-calorico',
     component: UserDashboardComponent,
     canActivate: [authGuard],
   },

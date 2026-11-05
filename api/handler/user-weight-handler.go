@@ -148,6 +148,31 @@ func ListMyWeightHistoryHandler(ctx *gin.Context) {
 	sendSuccess(ctx, history)
 }
 
+// ListPatientWeightHistoryHandler devolve o histórico de peso de um paciente
+// para o nutricionista (somente leitura), no mesmo formato de
+// GET /user/weight-history. Paciente não vinculado responde 404.
+func ListPatientWeightHistoryHandler(ctx *gin.Context) {
+	nutritionist := GetAuthedNutritionist(ctx)
+
+	patientID, ok := parsePatientID(ctx)
+	if !ok {
+		return
+	}
+	if !verifyPatientOwnership(nutritionist.ID, patientID) {
+		sendError(ctx, http.StatusNotFound, "patient not found")
+		return
+	}
+
+	history, err := listWeightHistory(patientID)
+	if err != nil {
+		logger.Errorf("error listing patient weight history (patient=%d): %v", patientID, err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error listing weight history")
+		return
+	}
+
+	sendSuccess(ctx, history)
+}
+
 func UpdateMyWeightHandler(ctx *gin.Context) {
 	authedUser := GetAuthedUser(ctx)
 	if authedUser.ID == 0 {

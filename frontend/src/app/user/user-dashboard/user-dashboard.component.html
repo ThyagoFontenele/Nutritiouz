@@ -1,8 +1,15 @@
-<app-nutritiouz-toolbar [backButton]="true" title="Dashboard"></app-nutritiouz-toolbar>
+<app-nutritiouz-toolbar [backButton]="true" title="Consumo calórico"></app-nutritiouz-toolbar>
 
 <main class="dashboard">
+  @if (forPatient && patientName()) {
+    <div class="patient-name">
+      <mat-icon>account_circle</mat-icon>
+      <span>{{ patientName() }}</span>
+    </div>
+  }
+
   <header class="dashboard-header">
-    <h1>Dashboard de calorias</h1>
+    <h1>Consumo calórico</h1>
 
     <mat-button-toggle-group
       [value]="preset()"

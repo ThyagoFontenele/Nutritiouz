@@ -81,6 +81,8 @@ func initializeRoutes(router *gin.Engine) {
 		r.GET("/nutritionist/patients/:id/consultation-summary", middleware.RequireNutritionistAuth, handler.GetLatestConsultationSummaryHandler)
 		//Nutritionist Patient Meals
 		r.GET("/nutritionist/patients/:id/meals", middleware.RequireNutritionistAuth, handler.ListPatientMealsHandler)
+		r.GET("/nutritionist/patients/:id/meals/range", middleware.RequireNutritionistAuth, handler.ListPatientMealRangeHandler)
+		r.GET("/nutritionist/patients/:id/weight-history", middleware.RequireNutritionistAuth, handler.ListPatientWeightHistoryHandler)
 		//Patient Invites
 		r.GET("/user/invites", middleware.RequireAuth, handler.GetPendingInvitesHandler)
 		r.PUT("/user/invites/:id", middleware.RequireAuth, handler.RespondInviteHandler)

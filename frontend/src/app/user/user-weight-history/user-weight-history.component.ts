@@ -6,14 +6,16 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { ActivatedRoute } from '@angular/router';
 import { Chart, ChartConfiguration, registerables } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 
 import { AppContext } from '../../app-context';
+import { NutritionistService } from '../../nutritionist/nutritionist.service';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { formatWeight, formatWeightValue } from '../../shared/weight-format';
-import { UserGoal } from '../user';
+import { User, UserGoal } from '../user';
 import { UserService } from '../user.service';
 import { WeightEntry, WeightEntrySource } from '../weight-history';
 import { WeightUpdateDialogComponent } from './weight-update-dialog/weight-update-dialog.component';
@@ -54,13 +56,27 @@ function formatDay(ms: number): string {
   styleUrl: './user-weight-history.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
+/**
+ * Histórico de peso. A mesma tela serve ao paciente (rota `/historico-peso`,
+ * usuário logado, com "Atualizar peso") e ao nutricionista (rota
+ * `/nutritionist/patients/:id/historico-peso`, com `patientOfNutritionist` no
+ * `data`: dados do paciente pelo `:id`, somente leitura).
+ */
 export class UserWeightHistoryComponent implements OnInit {
   readonly #app = inject(AppContext);
+  readonly #route = inject(ActivatedRoute);
   readonly #userService = inject(UserService);
+  readonly #nutritionistService = inject(NutritionistService);
   readonly #snackbar = inject(SnackbarService);
   readonly #dialog = inject(MatDialog);
 
   readonly Source = WeightEntrySource;
+
+  /** Nutricionista vendo um paciente, e não o usuário vendo a si mesmo. */
+  readonly forPatient = this.#route.snapshot.data['patientOfNutritionist'] === true;
+  readonly #patientId = Number(this.#route.snapshot.paramMap.get('id'));
+  readonly #patient = signal<User | null>(null);
+  readonly patientName = computed(() => this.#patient()?.name ?? '');
 
   readonly loading = signal(false);
   readonly entries = signal<WeightEntry[]>([]);
@@ -68,9 +84,12 @@ export class UserWeightHistoryComponent implements OnInit {
   readonly firstEntry = computed<WeightEntry | null>(() => this.entries()[0] ?? null);
   readonly lastEntry = computed<WeightEntry | null>(() => this.entries().at(-1) ?? null);
 
+  /** Perfil de quem o histórico é: o paciente aberto ou o usuário logado. */
+  readonly #owner = computed<User | null>(() => this.forPatient ? this.#patient() : this.#app.user ?? null);
+
   /** Sem histórico (conta anterior à migration, por exemplo), cai no peso do perfil. */
   readonly currentWeight = computed<number | null>(() =>
-    this.lastEntry()?.weight ?? this.#app.user?.weight ?? null);
+    this.lastEntry()?.weight ?? this.#owner()?.weight ?? null);
 
   readonly variation = computed<number | null>(() => {
     const first = this.firstEntry();
@@ -81,7 +100,7 @@ export class UserWeightHistoryComponent implements OnInit {
   /** Verde quando o peso anda na direção da meta; em "manter peso" fica neutro. */
   readonly variationTrend = computed<Trend>(() => {
     const variation = this.variation();
-    const goal = this.#app.user?.goal;
+    const goal = this.#owner()?.goal;
     if (!variation || goal == null || goal === UserGoal.MaintainWeight) {
       return 'neutral';
     }
@@ -158,12 +177,23 @@ export class UserWeightHistoryComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+
+    if (this.forPatient) {
+      this.#nutritionistService.getPatient(this.#patientId).subscribe({
+        next: patient => this.#patient.set(patient),
+        error: () => this.#snackbar.open('Erro ao carregar dados do paciente.'),
+      });
+    }
   }
 
   load(): void {
     this.loading.set(true);
 
-    this.#userService.getWeightHistory().subscribe({
+    const history$ = this.forPatient
+      ? this.#nutritionistService.getPatientWeightHistory(this.#patientId)
+      : this.#userService.getWeightHistory();
+
+    history$.subscribe({
       next: (history) => {
         this.entries.set(history.entries);
         this.loading.set(false);

@@ -1,6 +1,15 @@
 <app-nutritiouz-toolbar
   [backButton]="true"
-  title="Histórico de refeições"></app-nutritiouz-toolbar>
+  title="Histórico de refeições">
+  <a
+    toolbarAction
+    mat-icon-button
+    title="Consumo calórico"
+    aria-label="Consumo calórico do paciente"
+    [routerLink]="['/nutritionist/patients', patientId, 'meals', 'consumo-calorico']">
+    <mat-icon>local_fire_department</mat-icon>
+  </a>
+</app-nutritiouz-toolbar>
 
 <div class="user-day-view">
   @if (patientName()) {

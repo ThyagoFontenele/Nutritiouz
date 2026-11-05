@@ -38,6 +38,12 @@
     <div class="detail-actions">
       <button
         mat-stroked-button
+        [routerLink]="['/nutritionist/patients', p.id, 'historico-peso']">
+        <mat-icon>monitor_weight</mat-icon>
+        Histórico de peso
+      </button>
+      <button
+        mat-stroked-button
         [routerLink]="['/nutritionist/patients', p.id, 'meals']">
         <mat-icon>restaurant</mat-icon>
         Histórico de refeições
