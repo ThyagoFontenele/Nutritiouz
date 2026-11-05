@@ -288,6 +288,8 @@ resposta traz `replacedFoodId`.
 | GET | `/nutritionist/patients/:id/meal-notes` | `RequireNutritionistAuth` — anotações das refeições do paciente, `[{ mealType, notes }]` |
 | PUT | `/nutritionist/patients/:id/meal-notes/:mealType` | `RequireNutritionistAuth` — `{ notes }` grava a anotação de **uma** refeição (1..4); texto vazio a remove. Devolve `{ mealType, notes }` como ficou gravado; `400` para tipo de refeição inválido ou texto acima de 2000 caracteres |
 | GET | `/nutritionist/patients/:id/meals` | `RequireNutritionistAuth` — refeições do paciente num dia (`?day=YYYY-MM-DD`), no mesmo formato de `GET /meal`; somente leitura |
+| GET | `/nutritionist/patients/:id/meals/range` | `RequireNutritionistAuth` — totais diários do paciente no período (`?from=&to=`, YYYY-MM-DD), no mesmo formato de `GET /meal/range`; tela "Consumo calórico" |
+| GET | `/nutritionist/patients/:id/weight-history` | `RequireNutritionistAuth` — histórico de peso do paciente, no mesmo formato de `GET /user/weight-history`; somente leitura |
 | GET | `/nutritionist/patients/:id/ai-history` | `RequireNutritionistAuth` |
 | POST | `/nutritionist/patients/:id/ai-history/seen` | `RequireNutritionistAuth` — grava `NutritionistPatient.ai_history_seen_at` = agora (a aba Histórico de IA terminou de carregar) e publica no canal do nutricionista |
 | GET | `/nutritionist/notifications` | `RequireNutritionistAuth` — badges da lista de pacientes: `[{ patientId, unreadChat, newAiHistory }]`, só pacientes vinculados com algo novo |

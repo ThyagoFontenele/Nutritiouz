@@ -1,13 +1,22 @@
 <app-nutritiouz-toolbar [backButton]="true" title="Histórico de peso"></app-nutritiouz-toolbar>
 
 <main class="weight-history">
+  @if (forPatient && patientName()) {
+    <div class="patient-name">
+      <mat-icon>account_circle</mat-icon>
+      <span>{{ patientName() }}</span>
+    </div>
+  }
+
   <header class="weight-header">
     <h1>Histórico de peso</h1>
 
-    <button mat-flat-button class="update-button" (click)="openUpdateDialog()">
-      <mat-icon>edit</mat-icon>
-      Atualizar peso
-    </button>
+    @if (!forPatient) {
+      <button mat-flat-button class="update-button" (click)="openUpdateDialog()">
+        <mat-icon>edit</mat-icon>
+        Atualizar peso
+      </button>
+    }
   </header>
 
   @if (loading()) {
@@ -71,7 +80,11 @@
       <div class="empty-state">
         <mat-icon class="empty-icon">monitor_weight</mat-icon>
         <p>Ainda não há alterações de peso.</p>
-        <p>Use "Atualizar peso" sempre que se pesar para acompanhar a evolução aqui.</p>
+        @if (forPatient) {
+          <p>A evolução aparece aqui quando o paciente atualizar o peso no app.</p>
+        } @else {
+          <p>Use "Atualizar peso" sempre que se pesar para acompanhar a evolução aqui.</p>
+        }
       </div>
     }
 

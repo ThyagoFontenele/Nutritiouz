@@ -235,42 +235,49 @@ func fetchDayMeals(userID uint, day string) ([]schemas.UserDayMealResponse, erro
 	return responses, nil
 }
 
-func ListMealRangeHandler(ctx *gin.Context) {
+// parseMealRange valida o período (`from`/`to`, YYYY-MM-DD, até
+// mealRangeMaxDays) e responde o 400 adequado quando ele é inválido.
+func parseMealRange(ctx *gin.Context) (from, to time.Time, ok bool) {
 	var request ListMealRangeRequest
 	if err := ctx.ShouldBindQuery(&request); err != nil {
 		sendError(ctx, http.StatusBadRequest, "invalid query parameters")
-		return
+		return from, to, false
 	}
 
 	if request.From == "" || request.To == "" {
 		sendError(ctx, http.StatusBadRequest, "from and to are required")
-		return
+		return from, to, false
 	}
 
 	from, err := time.Parse("2006-01-02", request.From)
 	if err != nil {
 		sendError(ctx, http.StatusBadRequest, "invalid from format, use YYYY-MM-DD")
-		return
+		return from, to, false
 	}
 
-	to, err := time.Parse("2006-01-02", request.To)
+	to, err = time.Parse("2006-01-02", request.To)
 	if err != nil {
 		sendError(ctx, http.StatusBadRequest, "invalid to format, use YYYY-MM-DD")
-		return
+		return from, to, false
 	}
 
 	if to.Before(from) {
 		sendError(ctx, http.StatusBadRequest, "to must be on or after from")
-		return
+		return from, to, false
 	}
 
 	if int(to.Sub(from).Hours()/24) >= mealRangeMaxDays {
 		sendError(ctx, http.StatusBadRequest, "range too large")
-		return
+		return from, to, false
 	}
 
-	authedUser := GetAuthedUser(ctx)
+	return from, to, true
+}
 
+// fetchMealRangeTotals soma calorias e macros por dia do período, só dos dias
+// com alguma refeição registrada. Compartilhado pelo próprio usuário
+// (GET /meal/range) e pelo nutricionista (GET /nutritionist/patients/:id/meals/range).
+func fetchMealRangeTotals(userID uint, from, to time.Time) ([]DayTotalsResponse, error) {
 	type rangeRow struct {
 		Day      time.Time
 		Calories int
@@ -294,10 +301,8 @@ func ListMealRangeHandler(ctx *gin.Context) {
 		GROUP BY udm.day
 		ORDER BY udm.day ASC`
 
-	if err := db.Raw(query, authedUser.ID, from.Format("2006-01-02"), to.Format("2006-01-02")).Scan(&rows).Error; err != nil {
-		logger.Errorf("error retrieving meal range: %v", err.Error())
-		sendError(ctx, http.StatusInternalServerError, "error retrieving meal range")
-		return
+	if err := db.Raw(query, userID, from.Format("2006-01-02"), to.Format("2006-01-02")).Scan(&rows).Error; err != nil {
+		return nil, err
 	}
 
 	responses := make([]DayTotalsResponse, len(rows))
@@ -309,6 +314,24 @@ func ListMealRangeHandler(ctx *gin.Context) {
 			Carbs:    row.Carbs,
 			Fats:     row.Fats,
 		}
+	}
+
+	return responses, nil
+}
+
+func ListMealRangeHandler(ctx *gin.Context) {
+	from, to, ok := parseMealRange(ctx)
+	if !ok {
+		return
+	}
+
+	authedUser := GetAuthedUser(ctx)
+
+	responses, err := fetchMealRangeTotals(authedUser.ID, from, to)
+	if err != nil {
+		logger.Errorf("error retrieving meal range: %v", err.Error())
+		sendError(ctx, http.StatusInternalServerError, "error retrieving meal range")
+		return
 	}
 
 	sendSuccess(ctx, responses)

@@ -6,10 +6,12 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { ActivatedRoute } from '@angular/router';
 import { Chart, ChartConfiguration, registerables } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 
 import { AppContext } from '../../app-context';
+import { NutritionistService } from '../../nutritionist/nutritionist.service';
 import { NutritiouzToolbarComponent } from '../../shared/nutritiouz-toolbar/nutritiouz-toolbar.component';
 import { SnackbarService } from '../../shared/snackbar.service';
 import { UserMealService } from '../user-meal.service';
@@ -34,16 +36,32 @@ type RangePreset = 7 | 30;
   templateUrl: './user-dashboard.component.html',
   styleUrl: './user-dashboard.component.scss',
 })
+/**
+ * Consumo calórico por período. A mesma tela serve ao paciente (rota
+ * `/consumo-calorico`, dados do usuário logado) e ao nutricionista (rota
+ * `/nutritionist/patients/:id/meals/consumo-calorico`, com `patientOfNutritionist`
+ * no `data`, dados do paciente pelo `:id`).
+ */
 export class UserDashboardComponent implements OnInit {
   readonly #app = inject(AppContext);
+  readonly #route = inject(ActivatedRoute);
   readonly #userMealService = inject(UserMealService);
+  readonly #nutritionistService = inject(NutritionistService);
   readonly #snackbar = inject(SnackbarService);
   readonly #breakpointObserver = inject(BreakpointObserver);
   readonly #userGoalsService = inject(UserGoalsService);
 
+  /** Nutricionista vendo um paciente, e não o usuário vendo a si mesmo. */
+  readonly forPatient = this.#route.snapshot.data['patientOfNutritionist'] === true;
+  readonly #patientId = Number(this.#route.snapshot.paramMap.get('id'));
+  readonly patientName = signal<string>('');
+  readonly #patientCaloriesBurned = signal(0);
+
   /** Meta do nutricionista quando existe; senão, a estimativa do paciente. */
   readonly #nutritionistGoal = signal<number | null>(null);
-  readonly dailyGoal = computed(() => this.#nutritionistGoal() ?? this.#app.user?.caloriesBurned ?? 0);
+  readonly dailyGoal = computed(() => this.#nutritionistGoal()
+    ?? (this.forPatient ? this.#patientCaloriesBurned() : this.#app.user?.caloriesBurned)
+    ?? 0);
 
   readonly preset = signal<RangePreset>(7);
   readonly loading = signal(false);
@@ -162,6 +180,22 @@ export class UserDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+
+    if (this.forPatient) {
+      this.#nutritionistService.getPatient(this.#patientId).subscribe({
+        next: patient => {
+          this.patientName.set(patient.name ?? '');
+          this.#patientCaloriesBurned.set(patient.caloriesBurned ?? 0);
+        },
+        error: () => this.#snackbar.open('Erro ao carregar dados do paciente.'),
+      });
+      this.#nutritionistService.getPatientGoals(this.#patientId).subscribe({
+        next: goals => this.#nutritionistGoal.set(goals.dailyCalories),
+        error: () => this.#nutritionistGoal.set(null),
+      });
+      return;
+    }
+
     this.#userGoalsService.getMyGoals().subscribe({
       next: goals => this.#nutritionistGoal.set(goals.dailyCalories),
       error: () => this.#nutritionistGoal.set(null),
@@ -187,14 +221,18 @@ export class UserDashboardComponent implements OnInit {
     const fromStr = from.toISOString().split('T')[0];
     const toStr = today.toISOString().split('T')[0];
 
-    this.#userMealService.getRange(fromStr, toStr).subscribe({
+    const range$ = this.forPatient
+      ? this.#nutritionistService.getPatientMealRange(this.#patientId, fromStr, toStr)
+      : this.#userMealService.getRange(fromStr, toStr);
+
+    range$.subscribe({
       next: (rows) => {
         this.daysRaw.set(rows);
         this.loading.set(false);
       },
       error: () => {
         this.loading.set(false);
-        this.#snackbar.open('Erro ao carregar dashboard. Tente novamente mais tarde.', 'Tentar novamente')
+        this.#snackbar.open('Erro ao carregar o consumo calórico. Tente novamente mais tarde.', 'Tentar novamente')
           .onAction()
           .subscribe(() => this.load());
       },

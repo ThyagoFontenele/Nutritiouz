@@ -7,6 +7,8 @@ import { PatientNotifications } from './patient-notifications';
 import { environment } from '../../environments/environment';
 import { User } from '../user/user';
 import { UserMeal } from '../user/user-meal';
+import { DayTotals } from '../user/user-dashboard/day-totals';
+import { WeightHistory } from '../user/weight-history';
 import { Food } from '../shared/food';
 import { FoodSubstitutesResponse } from '../shared/food-substitution';
 import { NutritionGoals } from '../shared/nutrition-goals';
@@ -66,6 +68,20 @@ export class NutritionistService {
   listPatientMeals(patientId: number, day?: string): Observable<UserMeal[]> {
     return this.#httpClient.get<UserMeal[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/meals`,
       { params: new HttpParams({ fromObject: day ? { day } : {} }) });
+  }
+
+  /**
+   * Totais diários de calorias e macros do paciente no período, espelhando
+   * `UserMealService.getRange`, para a tela "Consumo calórico".
+   */
+  getPatientMealRange(patientId: number, from: string, to: string): Observable<DayTotals[]> {
+    return this.#httpClient.get<DayTotals[]>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/meals/range`,
+      { params: new HttpParams({ fromObject: { from, to } }) });
+  }
+
+  /** Histórico de peso do paciente (somente leitura), espelhando `UserService.getWeightHistory`. */
+  getPatientWeightHistory(patientId: number): Observable<WeightHistory> {
+    return this.#httpClient.get<WeightHistory>(`${environment.apiBaseUrl}/nutritionist/patients/${patientId}/weight-history`);
   }
 
   listPatientFoods(patientId: number): Observable<Food[]> {

@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatAccordion, MatExpansionModule } from '@angular/material/expansion';
@@ -25,6 +26,8 @@ import { SnackbarService } from '../../shared/snackbar.service';
   selector: 'app-patient-meal-history',
   imports: [
     CommonModule,
+    RouterLink,
+    MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
     MatExpansionModule,
@@ -50,6 +53,8 @@ export class PatientMealHistoryComponent implements OnInit {
   readonly #snackbar = inject(SnackbarService);
 
   readonly #patientId = Number(this.#route.snapshot.paramMap.get('id'));
+  /** Exposto para o link "Consumo calórico" da toolbar. */
+  readonly patientId = this.#patientId;
 
   readonly patientName = signal<string>('');
   readonly selectedDate = signal<string>(this.#app.today.toISOString().split('T')[0]);
