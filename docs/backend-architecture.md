@@ -263,7 +263,7 @@ resposta traz `replacedFoodId`.
 | POST | `/ai/food/suggestion` | `RequireAuth` |
 | POST | `/ai/food/swap` | `RequireAuth` |
 | POST | `/ai/food/photo` | `RequireAuth` — multipart, campo `image` (JPEG/PNG/WebP, até 5 MB). Devolve cada alimento do prato separado e um `draftId`. A imagem não é guardada; a análise fica em `UserAiDraft` e só entra no histórico de IA se o paciente salvar a refeição com esse id |
-| POST | `/ai/food/text` | `RequireAuth` — JSON `{ "text" }` (até 1000 caracteres), a descrição que o paciente escreveu ou ditou. Extrai os alimentos com `gpt-4.1-mini` e devolve no mesmo formato da foto, com `draftId`; mesma regra de histórico da foto |
+| POST | `/ai/food/text` | `RequireAuth` — JSON `{ "text" }` (até 1000 caracteres), a descrição que o paciente escreveu ou ditou. Extrai os alimentos com `gpt-6-luna` e devolve no mesmo formato da foto, com `draftId`; mesma regra de histórico da foto |
 | POST | `/ai/food/transcribe` | `RequireAuth` — multipart, campo `audio` (WebM, Ogg, MP4, MP3 ou WAV, até 5 MB). Só transcreve com `gpt-4o-mini-transcribe` e devolve `{ "text" }`, que o front põe no campo da descrição |
 | PUT | `/ai/history/:id/choice` | `RequireAuth` — body `{ "itemIndex" }`: o paciente marca qual substituição sugerida clicou. Só na própria interação, só type=2 e só índice que exista na resposta; 204 sem corpo |
 

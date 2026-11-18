@@ -265,7 +265,10 @@ Objetivos:
 
 Instruções (Importante):
 - Utilize apenas os nomes dos alimentos fornecidos.
-- Não invente valores nutricionais.
+- Não invente valores nutricionais: use os valores médios de referência de tabelas como TACO ou USDA. Usar um valor médio de referência não é inventar.
+- As calorias do alimento de origem vêm do registro do usuário: use-as como estão, sem conferir se batem com o peso.
+- Se o tipo ou o preparo do alimento alvo não for informado, considere a forma mais comum de consumo no país do usuário (por exemplo, grãos e tubérculos cozidos; tapioca pronta, feita com goma hidratada) e diga essa suposição no campo "reason".
+- Só responda "Dados insuficientes para uma sugestão segura" quando o alimento alvo não puder ser identificado.
 - Retorne inteiros sem casas decimais para todos os valores numéricos.
 - Retorne um campo "explanation" com no máximo 2 frases explicando o cálculo.
 

@@ -428,7 +428,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | **RNF-40** | O profissional de nutrição vinculado deve ter acesso íntegro ao histórico de recomendações fornecidas ao seu paciente. | `ListPatientAiHistoryHandler` |
 | **RNF-41** | Os *prompts* devem conter salvaguardas explícitas contra diagnóstico médico, prescrição clínica e substituição do profissional. | `ai/prompt.go` |
 | **RNF-42** | O modelo deve ser instruído a fundamentar valores nutricionais em fontes de referência reconhecidas (TACO, USDA ou equivalentes) e a não fabricar dados. | `ai/prompt.go` |
-| **RNF-43** | As respostas devem ser obtidas com temperatura baixa (0,2) e formato de resposta forçado a objeto JSON, reduzindo variabilidade e garantindo interpretabilidade programática. | `ChatRequest` |
+| **RNF-43** | As respostas devem ser obtidas com temperatura baixa (0,2), raciocínio desligado e formato de resposta forçado a objeto JSON, reduzindo variabilidade e garantindo interpretabilidade programática. A equivalência calórica é a exceção: usa raciocínio `low` para acertar a conta, e o modelo então só aceita a temperatura padrão. | `ChatRequest` |
 | **RNF-44** | Os valores estimados pela IA devem permanecer editáveis pelo usuário antes da persistência, mantendo-o como decisor final. | `user-meal-form.component.ts`, `FoodBatchResultDialogComponent` |
 | **RNF-45** | O resumo de consulta gerado por IA deve ser explicitamente destinado ao nutricionista, e não ao paciente, e sintetizar apenas informações fornecidas no contexto. | *prompt* `consultationSummarySystem` |
 | **RNF-46** | O juízo profissional sobre uma recomendação automatizada deve chegar ao paciente pelo mesmo canal em que a recomendação foi dada, fechando o ciclo de supervisão humana sobre a IA. | `listChatTimeline`, `NutritionistChatComponent` |
@@ -445,7 +445,7 @@ Este grupo de requisitos é particularmente relevante para a discussão ética d
 | **RE-01** | Frontend em Angular 21 com componentes *standalone*, Angular Material (tema *azure-blue*) e Tailwind CSS 4. |
 | **RE-02** | Backend em Go 1.23 com Gin, GORM e `golang-jwt/v5`. |
 | **RE-03** | Banco de dados MySQL 8; nomes de tabela em `PascalCase` e colunas em `snake_case`. |
-| **RE-04** | Provedor de IA: OpenAI. API de *chat completions* com o modelo `gpt-4.1-mini` em todas as operações de texto e imagem; API de transcrição com `gpt-4o-mini-transcribe` para o ditado. |
+| **RE-04** | Provedor de IA: OpenAI. API de *chat completions* com o modelo `gpt-6-luna` em todas as operações de texto e imagem; API de transcrição com `gpt-4o-mini-transcribe` para o ditado. |
 | **RE-05** | Todos os endpoints agrupados sob o prefixo `/api`; base configurável por ambiente (`http://localhost:8080/api` em desenvolvimento, `/api` em produção). |
 | **RE-06** | Autenticação exclusivamente por cookie; não há suporte a cabeçalho `Authorization` nem a *refresh token*. |
 | **RE-07** | Valores nutricionais representados como inteiros, sem casas decimais, em toda a pilha. |
