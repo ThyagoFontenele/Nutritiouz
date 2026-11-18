@@ -42,6 +42,14 @@
           → {{ c.target_food }}
         </span>
       }
+      @case (AiHistoryType.FoodPhoto) {
+        <span class="request-text">Foto do prato</span>
+        <span class="request-reason">A imagem não fica salva.</span>
+      }
+      @case (AiHistoryType.FoodText) {
+        <span class="request-label">Descrição:</span>
+        <span class="request-text">“{{ asFoodBatch(e).text }}”</span>
+      }
     }
   </div>
 
@@ -62,6 +70,33 @@
       }
     </div>
   </div>
+
+  <!-- Registro por foto/descrição: só existe no histórico se foi salvo, então
+       sempre há o que o paciente registrou, com ou sem ajustes na estimativa. -->
+  @let b = asFoodBatch(e);
+  <!-- Sem mealType é uma linha da primeira versão do registro por foto, que
+       não guardava onde nem o que foi salvo. -->
+  @if (isFoodBatch(e) && b.mealType) {
+    <div class="registered-section">
+      <div class="section-header">
+        <mat-icon>restaurant</mat-icon>
+        <span>Registrado no {{ mealLabel(b.mealType) }} de {{ b.day | date: 'dd/MM/yyyy' }}</span>
+      </div>
+      @if (wasAdjusted(e)) {
+        <span class="registered-note">Ajustado antes de salvar:</span>
+        <ul class="registered-list">
+          @for (food of b.registered; track $index) {
+            <li>
+              <span class="registered-name">{{ food.quantity }}× {{ food.name }}</span>
+              <span class="registered-detail">{{ food.weight }}g · {{ food.calories }} kcal</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <span class="registered-note">Salvo sem alterações na estimativa da IA.</span>
+      }
+    </div>
+  }
 
   <!-- Cada tela acrescenta aqui o que precisa: controles de feedback do
        nutricionista, ou a exibição do feedback para o paciente. -->

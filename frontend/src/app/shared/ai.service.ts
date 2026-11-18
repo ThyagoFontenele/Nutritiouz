@@ -85,6 +85,12 @@ export interface FoodPhotoFood {
 export interface FoodPhotoResponse {
   foods: FoodPhotoFood[];
   explanation: string;
+  /**
+   * Rascunho da análise no servidor. Mandado de volta ao salvar (aiDraftId),
+   * faz a análise entrar no histórico de IA; sem salvar, ela não aparece lá.
+   * Ausente quando o servidor não conseguiu gravar o rascunho.
+   */
+  draftId?: number;
 }
 
 /** Texto transcrito de um áudio. */

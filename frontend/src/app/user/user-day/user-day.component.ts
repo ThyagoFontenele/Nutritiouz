@@ -448,6 +448,7 @@ export class UserDayComponent implements OnInit {
       explanation: response.explanation,
       day: this.selectedDate(),
       foods: response.foods.map(food => ({ id: 0, ...food, quantity: 1 })),
+      aiDraftId: response.draftId,
     };
 
     return this.dialog.open(FoodBatchResultDialogComponent, {

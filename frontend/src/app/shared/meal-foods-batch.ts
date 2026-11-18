@@ -34,6 +34,8 @@ export interface NewMealFoodsBatchRequest {
   day?: string;
   mealType: MealType;
   foods: NewMealFoodsBatchItem[];
+  /** draftId da análise por foto ou descrição que originou os alimentos. */
+  aiDraftId?: number;
 }
 
 export interface MealFoodsBatchResponse {

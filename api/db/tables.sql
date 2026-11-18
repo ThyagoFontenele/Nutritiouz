@@ -76,6 +76,21 @@ CREATE TABLE nutritiouz.UserAiHistory (
     INDEX idx_uah_user_created (user_id, created_at)
 );
 
+-- Análise da IA (registro por foto ou por descrição) que espera o paciente
+-- salvar o resultado. Ao salvar, vira uma linha de UserAiHistory (type 4 =
+-- foto, 5 = descrição) e sai daqui; se ele descartar, expira em 24h.
+CREATE TABLE nutritiouz.UserAiDraft (
+    id         int      NOT NULL AUTO_INCREMENT,
+    user_id    int      NOT NULL,
+    type       tinyint  NOT NULL,
+    input      text     NOT NULL,
+    output     text     NOT NULL,
+    created_at datetime NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
+    INDEX idx_uad_user_created (user_id, created_at)
+);
+
 -- Histórico de peso do paciente, no máximo um registro por dia.
 -- source: 1 = peso inicial (cadastro), 2 = alteração feita pelo paciente.
 CREATE TABLE nutritiouz.UserWeightHistory (

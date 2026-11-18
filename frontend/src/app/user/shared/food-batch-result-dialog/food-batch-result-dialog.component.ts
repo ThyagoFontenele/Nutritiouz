@@ -36,13 +36,16 @@ export interface FoodBatchResultDialogData {
   foods: Food[];
   explanation: string;
   day: string;
+  /** Rascunho da análise; ao salvar, ela entra no histórico de IA do nutricionista. */
+  aiDraftId?: number;
 }
 
 /**
  * Revisão do registro por foto ou por texto: mostra a origem (foto ou
  * descrição) e cada alimento que a IA separou. O usuário escolhe a refeição,
  * ajusta ou remove itens e salva tudo de uma vez. Nada é gravado antes do
- * "Salvar"; "Descartar" só fecha.
+ * "Salvar"; "Descartar" só fecha. Só o que é salvo entra no histórico de IA
+ * que o nutricionista vê.
  */
 @Component({
   selector: 'app-food-batch-result-dialog',
@@ -127,6 +130,7 @@ export class FoodBatchResultDialogComponent {
         fats: food.fats,
         quantity: food.quantity ?? 1,
       })),
+      aiDraftId: this.data.aiDraftId,
     }).subscribe({
       next: response => {
         this.#mealStore.addFoods(response.mealType, response.mealId, response.day, response.foods);

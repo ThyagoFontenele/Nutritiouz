@@ -30,6 +30,10 @@ type AddNewFoodsToMealRequest struct {
 	MealType schemas.MealType   `json:"mealType"`
 	Day      string             `json:"day"` // formato: 2024-01-15
 	Foods    []NewBatchFoodItem `json:"foods"`
+	// Rascunho da análise por foto ou por descrição que originou os alimentos
+	// (draftId da resposta de /ai/food/photo ou /ai/food/text). Com ele, a
+	// análise entra no histórico de IA junto com o registro. 0 = sem IA.
+	AiDraftID uint `json:"aiDraftId"`
 }
 
 const (
@@ -50,6 +54,9 @@ var errBatchInvalidFood = errors.New("invalid food")
 //
 // Se o alimento já estiver na refeição, a quantidade é somada: o usuário está
 // registrando mais uma porção, não corrigindo a anterior.
+//
+// Com AiDraftID, a análise da IA que originou o pedido vira uma interação do
+// histórico na mesma transação (promoteAIDraft).
 func saveNewMealFoods(userID uint, request AddNewFoodsToMealRequest) (AddFoodsToMealResponse, error) {
 	var empty AddFoodsToMealResponse
 
@@ -92,6 +99,7 @@ func saveNewMealFoods(userID uint, request AddNewFoodsToMealRequest) (AddFoodsTo
 	}
 
 	var foods []schemas.FoodDTO
+	var promoted bool
 	err = db.Transaction(func(tx *gorm.DB) error {
 		// Itens idênticos no mesmo pedido viram um só alimento com as
 		// quantidades somadas; a ordem de chegada é preservada na resposta.
@@ -129,10 +137,23 @@ func saveNewMealFoods(userID uint, request AddNewFoodsToMealRequest) (AddFoodsTo
 			food := byID[foodID]
 			foods = append(foods, food.ToResponse(quantity))
 		}
+
+		if request.AiDraftID != 0 {
+			var err error
+			promoted, err = promoteAIDraft(tx, userID, request.AiDraftID, request.MealType, mealDay.Format("2006-01-02"), items)
+			if err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 	if err != nil {
 		return empty, err
+	}
+
+	// Depois do commit: a interação nova vira badge para o nutricionista.
+	if promoted {
+		notifyPatientActivity(userID)
 	}
 
 	return AddFoodsToMealResponse{

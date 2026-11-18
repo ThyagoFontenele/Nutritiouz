@@ -1,7 +1,13 @@
+import { MealType } from './meal-type';
+
 export enum AiHistoryType {
   FoodSuggestion = 1,
   FoodReplace = 2,
   FoodCalorieEquiv = 3,
+  /** Registro de refeição por foto. Só entra no histórico quando o paciente salva. */
+  FoodPhoto = 4,
+  /** Registro de refeição por descrição (digitada ou ditada). Idem. */
+  FoodText = 5,
 }
 
 export interface AiHistoryFoodItem {
@@ -40,7 +46,31 @@ export interface CalorieEquivRequest {
   target_food: string;
 }
 
-export type AiHistoryRequest = SuggestionRequest | ReplaceRequest | CalorieEquivRequest;
+/** Alimento como o paciente salvou depois de revisar a análise. */
+export interface FoodBatchRegisteredItem {
+  name: string;
+  weight: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  quantity: number;
+}
+
+/**
+ * Registro por foto ou por descrição. A foto não é guardada, então só a
+ * descrição tem texto. mealType, day e registered dizem onde e o que o
+ * paciente salvou; a resposta da IA (items) é a estimativa original.
+ */
+export interface FoodBatchRequest {
+  text?: string;
+  mealType: MealType;
+  /** Formato YYYY-MM-DD. */
+  day: string;
+  registered: FoodBatchRegisteredItem[];
+}
+
+export type AiHistoryRequest = SuggestionRequest | ReplaceRequest | CalorieEquivRequest | FoodBatchRequest;
 
 export enum AiFeedbackRating {
   Like = 1,

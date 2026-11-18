@@ -12,7 +12,8 @@ import (
 )
 
 // AiHistoryFoodItem is the normalized representation of a single food entry
-// returned by any of the AI features (suggestion, replacement, calorie swap).
+// returned by any of the AI features (suggestion, replacement, calorie swap,
+// photo and text meal logging).
 type AiHistoryFoodItem struct {
 	Name     string  `json:"name"`
 	Weight   float64 `json:"weight,omitempty"`
@@ -62,6 +63,13 @@ type aiReplaceOutput struct {
 type aiCalorieEquivOutput struct {
 	Result      AiHistoryFoodItem `json:"result"`
 	Explanation string            `json:"explanation"`
+}
+
+// aiFoodBatchOutput is the photo/text analysis as the patient received it
+// (FoodPhotoResponse, without the draft id).
+type aiFoodBatchOutput struct {
+	Foods       []AiHistoryFoodItem `json:"foods"`
+	Explanation string              `json:"explanation"`
 }
 
 func ListPatientAiHistoryHandler(ctx *gin.Context) {
@@ -171,6 +179,26 @@ func mapAiHistoryRow(row schemas.UserAiHistory) (AiHistoryEntry, bool) {
 		}
 		entry.Explanation = out.Explanation
 		entry.Items = []AiHistoryFoodItem{out.Result}
+
+	case schemas.AIHistoryFoodPhoto, schemas.AIHistoryFoodText:
+		// The request carries the description (text only), where the patient
+		// registered it and what was saved after the review.
+		var out aiFoodBatchOutput
+		if err := json.Unmarshal([]byte(row.Output), &out); err != nil {
+			logger.Errorf("ai history: parse output (id=%d type=food-batch): %v", row.ID, err)
+			return AiHistoryEntry{}, false
+		}
+		entry.Explanation = out.Explanation
+		if out.Foods != nil {
+			entry.Items = out.Foods
+		} else {
+			// Formato da primeira versão do registro por foto, que gravava o
+			// prato inteiro como um só alimento, sem a lista.
+			var legacy AiHistoryFoodItem
+			if err := json.Unmarshal([]byte(row.Output), &legacy); err == nil && legacy.Name != "" {
+				entry.Items = []AiHistoryFoodItem{legacy}
+			}
+		}
 
 	default:
 		logger.Errorf("ai history: unknown type (id=%d type=%d)", row.ID, row.Type)
