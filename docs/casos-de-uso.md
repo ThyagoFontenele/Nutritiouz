@@ -280,7 +280,7 @@
 1. O usuário aciona a busca de nutrientes no formulário.
 2. A interface zera e desabilita os campos de macros e exibe indicador de carregamento.
 3. O backend monta o contexto com o alimento e o envia ao modelo, usando o *prompt* de sistema restrito — que proíbe inventar valores, exige fontes de referência e proíbe alterar o nome do alimento.
-4. A resposta é exigida em formato JSON, com temperatura 0,2 e limite de 400 *tokens*.
+4. A resposta é exigida em formato JSON, com raciocínio desligado, temperatura 0,2 e limite de 400 *tokens* (`max_completion_tokens`).
 5. O backend valida que a resposta é JSON e a repassa ao cliente.
 6. O formulário é preenchido e os campos voltam a ficar habilitados, permitindo correção manual antes de salvar.
 

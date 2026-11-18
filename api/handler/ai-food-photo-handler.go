@@ -82,7 +82,7 @@ func FoodPhotoHandler(ctx *gin.Context) {
 		return
 	}
 
-	client := ai.NewClientWithTimeout("gpt-4.1-mini", foodPhotoTimeout)
+	client := ai.NewClientWithTimeout(ai.ChatModel, foodPhotoTimeout)
 	messages := ai.BuildMessagesFoodPhoto(imageURL)
 
 	result, err := ai.Retry(ctx, 2, func() (string, error) {

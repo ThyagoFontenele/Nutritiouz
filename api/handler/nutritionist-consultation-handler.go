@@ -341,7 +341,7 @@ func generateConsultationSummary(reqCtx context.Context, nutritionistID, patient
 		"previous_summary": prevSummary,
 	}
 
-	client := ai.NewClient("gpt-4.1-mini")
+	client := ai.NewClient(ai.ChatModel)
 	contextJSON := ai.SerializeContext(aiContext)
 	messages := ai.BuildMessagesConsultationSummary(contextJSON)
 

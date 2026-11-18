@@ -98,7 +98,7 @@ func FoodTextHandler(ctx *gin.Context) {
 		return
 	}
 
-	client := ai.NewClientWithTimeout("gpt-4.1-mini", foodTextTimeout)
+	client := ai.NewClientWithTimeout(ai.ChatModel, foodTextTimeout)
 	messages := ai.BuildMessagesFoodText(text)
 
 	result, err := ai.Retry(ctx, 2, func() (string, error) {

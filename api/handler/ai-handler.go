@@ -17,7 +17,7 @@ func GetFoodMacroHandler(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid payload"})
 		return
 	}
-	client := ai.NewClient("gpt-4.1-mini")
+	client := ai.NewClient(ai.ChatModel)
 
 	contextJSON := ai.SerializeContext(payload)
 	messages := ai.BuildMessagesFoodMacro(contextJSON)
@@ -114,7 +114,7 @@ func ReplaceFoodHandler(ctx *gin.Context) {
 		"reason": req.Reason,
 	}
 
-	client := ai.NewClient("gpt-4.1-mini")
+	client := ai.NewClient(ai.ChatModel)
 	contextJSON := ai.SerializeContext(aiContext)
 	messages := ai.BuildMessagesFoodReplace(contextJSON)
 
@@ -175,12 +175,16 @@ func CalorieEquivHandler(ctx *gin.Context) {
 		"target_food_name": req.TargetFood,
 	}
 
-	client := ai.NewClient("gpt-4.1-mini")
+	client := ai.NewClient(ai.ChatModel)
 	contextJSON := ai.SerializeContext(aiContext)
 	messages := ai.BuildMessagesFoodCalorieEquiv(contextJSON)
 
+	// A equivalência é uma conta (gramas = calorias de origem / kcal por grama
+	// do alvo). Sem raciocínio o gpt-6-luna erra a divisão com frequência; com
+	// "low" acerta, ao custo de alguns segundos. O limite folgado é para os
+	// tokens de raciocínio, que contam nele.
 	result, err := ai.Retry(ctx, 3, func() (string, error) {
-		return client.CallWithMaxTokens(ctx, messages, 400)
+		return client.CallWithReasoning(ctx, messages, 2000, "low")
 	})
 
 	if err != nil {
@@ -218,7 +222,7 @@ func SuggestFoodHandler(ctx *gin.Context) {
 		"foods":        req.Foods,
 	}
 
-	client := ai.NewClient("gpt-4.1-mini")
+	client := ai.NewClient(ai.ChatModel)
 	contextJSON := ai.SerializeContext(aiContext)
 	messages := ai.BuildMessagesFoodSuggestion(contextJSON)
 

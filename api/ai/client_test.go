@@ -57,6 +57,90 @@ func TestCallSendsTextContentAsString(t *testing.T) {
 	}
 }
 
+// O gpt-6-luna recusa max_tokens; o limite vai em max_completion_tokens, com o
+// raciocínio desligado para não consumir esse limite.
+func TestCallSendsReasoningModelParams(t *testing.T) {
+	c, body := newTestClient(t, `{"ok":true}`)
+
+	if _, err := c.CallWithMaxTokens(context.Background(), []Message{{Role: "user", Content: "olá"}}, 800); err != nil {
+		t.Fatalf("CallWithMaxTokens: %v", err)
+	}
+
+	var req map[string]any
+	if err := json.Unmarshal(*body, &req); err != nil {
+		t.Fatalf("corpo inválido: %v", err)
+	}
+	if _, ok := req["max_tokens"]; ok {
+		t.Fatal("max_tokens não deve ser enviado")
+	}
+	if req["max_completion_tokens"] != float64(800) {
+		t.Fatalf("max_completion_tokens = %v, esperava 800", req["max_completion_tokens"])
+	}
+	if req["reasoning_effort"] != "none" {
+		t.Fatalf("reasoning_effort = %v, esperava \"none\"", req["reasoning_effort"])
+	}
+}
+
+// Com raciocínio ligado o gpt-6-luna recusa temperature diferente de 1, então
+// o campo não vai; sem raciocínio, vai 0.2.
+func TestCallWithReasoningOmitsTemperature(t *testing.T) {
+	c, body := newTestClient(t, `{"ok":true}`)
+
+	if _, err := c.CallWithReasoning(context.Background(), []Message{{Role: "user", Content: "olá"}}, 2000, "low"); err != nil {
+		t.Fatalf("CallWithReasoning: %v", err)
+	}
+	var req map[string]any
+	if err := json.Unmarshal(*body, &req); err != nil {
+		t.Fatalf("corpo inválido: %v", err)
+	}
+	if _, ok := req["temperature"]; ok {
+		t.Fatalf("temperature não deve ir com raciocínio ligado, veio %v", req["temperature"])
+	}
+	if req["reasoning_effort"] != "low" {
+		t.Fatalf("reasoning_effort = %v, esperava \"low\"", req["reasoning_effort"])
+	}
+
+	if _, err := c.Call(context.Background(), []Message{{Role: "user", Content: "olá"}}); err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	if err := json.Unmarshal(*body, &req); err != nil {
+		t.Fatalf("corpo inválido: %v", err)
+	}
+	if temp, ok := req["temperature"].(float64); !ok || temp < 0.19 || temp > 0.21 {
+		t.Fatalf("temperature = %v, esperava 0.2", req["temperature"])
+	}
+}
+
+// Quando o limite acaba (por exemplo, consumido pelo raciocínio), a OpenAI
+// devolve finish_reason "length" e conteúdo vazio ou cortado: vira erro, e
+// Retry não insiste.
+func TestCallReturnsTruncatedError(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{
+				{"message": map[string]any{"role": "assistant", "content": ""}, "finish_reason": "length"},
+			},
+		})
+	}))
+	t.Cleanup(srv.Close)
+
+	c := NewClientWithTimeout("test-model", 5*time.Second)
+	c.baseURL = srv.URL
+
+	_, err := Retry(context.Background(), 3, func() (string, error) {
+		return c.Call(context.Background(), []Message{{Role: "user", Content: "olá"}})
+	})
+	if !errors.Is(err, ErrResponseTruncated) {
+		t.Fatalf("esperava ErrResponseTruncated, veio %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("Retry não deveria retentar resposta cortada, fez %d chamadas", calls)
+	}
+}
+
 func TestBuildMessagesFoodPhotoSendsImagePart(t *testing.T) {
 	c, body := newTestClient(t, `{"is_food":true}`)
 

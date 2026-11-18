@@ -25,6 +25,9 @@ func Retry(ctx context.Context, attempts int, fn func() (string, error)) (string
 		if errors.As(err, &apiErr) && !apiErr.Retryable() {
 			return "", err
 		}
+		if errors.Is(err, ErrResponseTruncated) {
+			return "", err
+		}
 
 		// Sem espera após a última tentativa.
 		if i == attempts-1 {
