@@ -148,8 +148,8 @@ de uma resposta válida do modelo — consultas que falharam não deixam registr
 |---|---|---|
 | `id` | INT, PK, AI | |
 | `user_id` | INT, FK → `User.id` | ON DELETE CASCADE |
-| `type` | TINYINT | 1=sugestão 2=substituição 3=equivalência calórica |
-| `input` | TEXT | JSON do corpo da requisição, com o formato próprio de cada tipo |
+| `type` | TINYINT | 1=sugestão 2=substituição 3=equivalência calórica 4=registro por foto 5=registro por descrição |
+| `input` | TEXT | JSON do corpo da requisição, com o formato próprio de cada tipo. Em 4 e 5: `text` (só descrição), `mealType`, `day` e `registered` (o que o paciente salvou depois de revisar) |
 | `user_context` | TEXT, NULL | JSON do perfil enviado ao modelo (`buildUserProfile`) |
 | `output` | TEXT | JSON da resposta da IA, no formato que `ai/prompt.go` exige |
 | `chosen_item_index` | TINYINT, NULL | Índice (base 0) do item do `output` que o paciente clicou, só em substituições (type=2). NULL = nenhum escolhido. Gravado por `PUT /ai/history/:id/choice` (migration `010-ai-history-chosen-item.sql`) |
@@ -160,6 +160,9 @@ de uma resposta válida do modelo — consultas que falharam não deixam registr
 Os formatos de `input` e `output` são contrato com `mapAiHistoryRow`: uma linha em
 formato divergente não quebra a leitura, ela renderiza **em branco** na tela. Vale
 lembrar disso ao mexer nos *prompts* ou no seed.
+
+Os tipos 4 e 5 **não** passam por `saveAIHistory`: a análise fica em `UserAiDraft` (3.18) e só
+vira linha aqui quando o paciente salva a refeição, com `created_at` = hora do salvamento.
 
 ### 3.6 `Nutritionist`
 Cadastro de nutricionistas.
@@ -476,6 +479,28 @@ Decisões de modelagem:
   `(nutritionist_id, patient_id, created_at)` cobre a timeline (as 500 mais recentes) e a
   contagem de não lidas.
 
+### 3.18 `UserAiDraft`
+Rascunho da análise por foto ou por descrição, que espera o paciente salvar o resultado
+(migration `011-ai-drafts.sql`). `/ai/food/photo` e `/ai/food/text` gravam aqui (`saveAIDraft`)
+e devolvem o `draftId`; `POST /meal/food/batch/new` com `aiDraftId` move a linha para
+`UserAiHistory` na mesma transação dos alimentos (`promoteAIDraft`) e a apaga. Descartar a revisão
+não avisa o servidor: o rascunho vence em 24h e é apagado na próxima análise do mesmo paciente.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | INT, PK, AI | |
+| `user_id` | INT, FK → `User.id` | ON DELETE CASCADE |
+| `type` | TINYINT | 4=foto 5=descrição (mesmos valores de `UserAiHistory.type`) |
+| `input` | TEXT | JSON: `{}` na foto (a imagem não é guardada), `{ "text" }` na descrição |
+| `output` | TEXT | JSON da análise como o paciente recebeu (`FoodPhotoResponse`, sem o `draftId`) |
+| `created_at` | DATETIME | |
+
+`INDEX idx_uad_user_created (user_id, created_at)`.
+
+- **Tabela separada, e não uma flag em `UserAiHistory`**: assim nenhuma leitura do histórico, dos
+  badges do nutricionista ou do chat precisa filtrar o que ainda não foi salvo.
+- **A resposta da IA vem do servidor**, não do app: o paciente só escolhe salvar e o que salvar.
+
 ---
 
 ## 4. Convenções de Nomenclatura
@@ -512,6 +537,7 @@ Decisões de modelagem:
 | `PatientMealNote` | `schemas.PatientMealNote` | `api/schemas/patient-meal-note.go` |
 | `PatientFoodSubstitution` | `schemas.PatientFoodSubstitution` | `api/schemas/patient-food-substitution.go` |
 | `ChatMessage` | `schemas.ChatMessage` | `api/schemas/chat-message.go` |
+| `UserAiDraft` | `schemas.UserAiDraft` | `api/schemas/user-ai-draft.go` |
 
 Os nomes das tabelas estão centralizados como constantes em `api/db/tables.go`. **Use sempre essas constantes** — nunca strings literais.
 

@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ThyagoFontenele/Nutritiouz/ai"
+	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/gin-gonic/gin"
 )
 
@@ -78,8 +79,8 @@ func FoodTranscribeHandler(ctx *gin.Context) {
 
 // FoodTextHandler recebe a descrição do que o paciente comeu e devolve a
 // estimativa da IA para cada alimento citado, no mesmo formato do registro por
-// foto. Nada é persistido; o registro na refeição é feito depois, pelo
-// usuário, via POST /meal/food/batch/new.
+// foto. Como na foto, a análise fica num rascunho e só entra no histórico de
+// IA se o usuário salvar o resultado, via POST /meal/food/batch/new.
 func FoodTextHandler(ctx *gin.Context) {
 	var request FoodTextRequest
 	if err := ctx.ShouldBindJSON(&request); err != nil {
@@ -121,6 +122,8 @@ func FoodTextHandler(ctx *gin.Context) {
 		sendError(ctx, http.StatusUnprocessableEntity, "Não identificamos alimentos na descrição. Tente descrever de outro jeito.")
 		return
 	}
+
+	response.DraftID = saveAIDraft(GetAuthedUser(ctx).ID, schemas.AIHistoryFoodText, map[string]any{"text": text}, response)
 
 	sendSuccess(ctx, response)
 }

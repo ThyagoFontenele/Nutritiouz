@@ -7,11 +7,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { AiFoodCardComponent } from '../ai-food-card/ai-food-card.component';
 import {
   AiHistoryEntry,
+  AiHistoryFoodItem,
   AiHistoryType,
   CalorieEquivRequest,
+  FoodBatchRequest,
   ReplaceRequest,
   SuggestionRequest,
 } from '../ai-history.model';
+import { MealType, mealTypeLabel } from '../meal-type';
 
 interface AiTypeMeta {
   label: string;
@@ -51,6 +54,8 @@ export class AiInteractionCardComponent {
     [AiHistoryType.FoodSuggestion]: { label: 'Sugestão de alimento', icon: 'lightbulb' },
     [AiHistoryType.FoodReplace]: { label: 'Substituição de alimento', icon: 'swap_horiz' },
     [AiHistoryType.FoodCalorieEquiv]: { label: 'Equivalência calórica', icon: 'sync_alt' },
+    [AiHistoryType.FoodPhoto]: { label: 'Registro por foto', icon: 'photo_camera' },
+    [AiHistoryType.FoodText]: { label: 'Registro por descrição', icon: 'edit_note' },
   };
 
   typeMeta(type: AiHistoryType): AiTypeMeta {
@@ -68,5 +73,32 @@ export class AiInteractionCardComponent {
 
   asCalorieEquiv(entry: AiHistoryEntry): CalorieEquivRequest {
     return entry.request as CalorieEquivRequest;
+  }
+
+  asFoodBatch(entry: AiHistoryEntry): FoodBatchRequest {
+    return entry.request as FoodBatchRequest;
+  }
+
+  isFoodBatch(entry: AiHistoryEntry): boolean {
+    return entry.type === AiHistoryType.FoodPhoto || entry.type === AiHistoryType.FoodText;
+  }
+
+  mealLabel(type: MealType): string {
+    return mealTypeLabel(type);
+  }
+
+  /**
+   * Se o paciente mudou a estimativa antes de salvar: editou, removeu ou mudou
+   * a quantidade de algum alimento. A comparação ignora a ordem, porque
+   * remover um item desloca os seguintes.
+   */
+  wasAdjusted(entry: AiHistoryEntry): boolean {
+    const registered = this.asFoodBatch(entry).registered ?? [];
+    const key = (food: AiHistoryFoodItem, quantity: number): string =>
+      [food.name, food.weight ?? 0, food.calories ?? 0, food.protein ?? 0, food.carbs ?? 0, food.fats ?? 0, quantity].join('|');
+
+    const suggested = entry.items.map(item => key(item, 1)).sort();
+    const saved = registered.map(food => key(food, food.quantity)).sort();
+    return suggested.length !== saved.length || suggested.some((value, i) => value !== saved[i]);
   }
 }

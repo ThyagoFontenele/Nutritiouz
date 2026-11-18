@@ -226,7 +226,7 @@ cronológica (teto de 200).
 | GET | `/meal/range` | `RequireAuth` |
 | POST | `/meal/food` | `RequireAuth` |
 | POST | `/meal/food/batch` | `RequireAuth` |
-| POST | `/meal/food/batch/new` | `RequireAuth` — alimentos novos (nome + macros) em lote, tudo-ou-nada; reaproveita alimento idêntico já registrado pelo usuário e soma a quantidade |
+| POST | `/meal/food/batch/new` | `RequireAuth` — alimentos novos (nome + macros) em lote, tudo-ou-nada; reaproveita alimento idêntico já registrado pelo usuário e soma a quantidade. Com `aiDraftId` (da foto ou da descrição), a análise entra no histórico de IA na mesma transação; rascunho inexistente, alheio ou vencido só é ignorado |
 | POST | `/meal/food/substitute` | `RequireAuth` — `{ mealId, foodId, substituteId }` troca o alimento da refeição por uma substituição definida pelo nutricionista, numa transação; devolve `{ mealId, replacedFoodId, food }`. `404` se a refeição não é do usuário, o alimento não está nela ou o par não está ligado |
 | DELETE | `/meal/food` | `RequireAuth` |
 
@@ -262,8 +262,8 @@ resposta traz `replacedFoodId`.
 | POST | `/ai/food/replace` | `RequireAuth` — a resposta leva `historyId`, o id da linha gravada em `UserAiHistory` |
 | POST | `/ai/food/suggestion` | `RequireAuth` |
 | POST | `/ai/food/swap` | `RequireAuth` |
-| POST | `/ai/food/photo` | `RequireAuth` — multipart, campo `image` (JPEG/PNG/WebP, até 5 MB). Devolve cada alimento do prato separado; nada é persistido (nem imagem nem histórico de IA) |
-| POST | `/ai/food/text` | `RequireAuth` — JSON `{ "text" }` (até 1000 caracteres), a descrição que o paciente escreveu ou ditou. Extrai os alimentos com `gpt-4.1-mini` e devolve no mesmo formato da foto. Nada é persistido |
+| POST | `/ai/food/photo` | `RequireAuth` — multipart, campo `image` (JPEG/PNG/WebP, até 5 MB). Devolve cada alimento do prato separado e um `draftId`. A imagem não é guardada; a análise fica em `UserAiDraft` e só entra no histórico de IA se o paciente salvar a refeição com esse id |
+| POST | `/ai/food/text` | `RequireAuth` — JSON `{ "text" }` (até 1000 caracteres), a descrição que o paciente escreveu ou ditou. Extrai os alimentos com `gpt-4.1-mini` e devolve no mesmo formato da foto, com `draftId`; mesma regra de histórico da foto |
 | POST | `/ai/food/transcribe` | `RequireAuth` — multipart, campo `audio` (WebM, Ogg, MP4, MP3 ou WAV, até 5 MB). Só transcreve com `gpt-4o-mini-transcribe` e devolve `{ "text" }`, que o front põe no campo da descrição |
 | PUT | `/ai/history/:id/choice` | `RequireAuth` — body `{ "itemIndex" }`: o paciente marca qual substituição sugerida clicou. Só na própria interação, só type=2 e só índice que exista na resposta; 204 sem corpo |
 

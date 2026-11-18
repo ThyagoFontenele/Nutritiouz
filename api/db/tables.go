@@ -19,4 +19,5 @@ const (
 	PatientMealNote         = "PatientMealNote"
 	PatientFoodSubstitution = "PatientFoodSubstitution"
 	ChatMessage             = "ChatMessage"
+	UserAiDraft             = "UserAiDraft"
 )

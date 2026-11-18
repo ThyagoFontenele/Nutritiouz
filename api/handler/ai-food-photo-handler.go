@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ThyagoFontenele/Nutritiouz/ai"
+	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/gin-gonic/gin"
 )
 
@@ -61,15 +62,19 @@ type FoodPhotoFood struct {
 }
 
 // FoodPhotoResponse traz cada alimento do prato separado, mais a explicação.
+// DraftID identifica o rascunho que o app devolve ao salvar (aiDraftId em
+// POST /meal/food/batch/new) para a análise entrar no histórico de IA; fica
+// fora do que é gravado no rascunho, pois só existe depois de gravá-lo.
 type FoodPhotoResponse struct {
 	Foods       []FoodPhotoFood `json:"foods"`
 	Explanation string          `json:"explanation"`
+	DraftID     uint            `json:"draftId,omitempty"`
 }
 
 // FoodPhotoHandler recebe a foto de um prato (multipart, campo "image") e
-// devolve a estimativa da IA para cada alimento identificado. Nada é
-// persistido: nem a imagem nem o histórico de IA. O registro na refeição é
-// feito depois, pelo usuário, via POST /meal/food/batch/new.
+// devolve a estimativa da IA para cada alimento identificado. A imagem não é
+// guardada. A análise fica num rascunho e só entra no histórico de IA se o
+// usuário salvar o resultado na refeição, via POST /meal/food/batch/new.
 func FoodPhotoHandler(ctx *gin.Context) {
 	imageURL, status, msg := readFoodPhoto(ctx)
 	if status != 0 {
@@ -100,6 +105,9 @@ func FoodPhotoHandler(ctx *gin.Context) {
 		sendError(ctx, http.StatusUnprocessableEntity, "Não identificamos um alimento na foto. Tente outra foto.")
 		return
 	}
+
+	// A foto não é guardada, então a solicitação fica vazia.
+	response.DraftID = saveAIDraft(GetAuthedUser(ctx).ID, schemas.AIHistoryFoodPhoto, map[string]any{}, response)
 
 	sendSuccess(ctx, response)
 }
