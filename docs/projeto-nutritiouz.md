@@ -18,8 +18,8 @@
 
 ## 1. Visão geral
 
-**Título do trabalho:** *Desenvolvimento de um Aplicativo Inteligente para Apoio Nutricional
-com Sugestões de Substituições Calóricas feitas por IA e Acompanhamento de Progresso Corporal.*
+**Título do trabalho:** *Nutritiouz: desenvolvimento de um aplicativo de apoio nutricional com
+inteligência artificial voltada ao paciente e supervisão do nutricionista.*
 
 **Tema:** Aplicativo de acompanhamento nutricional com sugestões de substituição equivalentes
 por IA e monitoramento de progresso.
@@ -75,7 +75,7 @@ quanto aos nutricionistas que querem acompanhar seus pacientes de forma mais pr�
 ## 3. Pesquisa de mercado (referencial)
 
 Foram analisados aplicativos voltados a nutricionistas, contadores de calorias com IA e
-entrantes brasileiros (levantamento completo, com 25 apps e fontes, em
+entrantes brasileiros (levantamento completo, com 23 apps e fontes, em
 [`pesquisa-mercado-concorrentes-2026.md`](pesquisa-mercado-concorrentes-2026.md)). O
 ponto-chave se mantém em 2026: **os softwares mais usados por nutricionistas no Brasil colocam a
 IA no consultório, e os apps de IA para o consumidor não conhecem o nutricionista do paciente**.
@@ -90,7 +90,7 @@ da forma proposta aqui.
 | **MyFitnessPal / Cal AI** | Contagem calórica para o usuário final; comprou o Cal AI em 2026 (15 mi downloads) | Sem nutricionista como recurso nativo | Registro por **foto e voz** no plano Premium+ (US$ 24,99/mês); sem substituição ligada a uma prescrição |
 | **Fitia, Lifesum, Welling, Noom** | Contadores de calorias com IA (exterior) | Sem nutricionista; o Welling aceita anotações de um profissional externo | Registro por foto, voz e texto; coach conversacional; planos gerados por IA |
 | **Fitlab** (BR) | IA + nutricionistas parceiros | Rede fechada de profissionais; a IA incorpora a metodologia de cada um | Plano gerado por IA; feedback sobre refeições entre consultas. **Concorrente mais próximo** |
-| **CalorIA, Pratoscópio, FitSnap AI** (BR) | Foto → calorias para o consumidor | Sem nutricionista (o CalorIA importa a dieta em PDF) | Reconhecimento de refeição por foto, texto e áudio; CalorIA no WhatsApp por R$ 19,99/mês |
+| **CalorIA, FitSnap AI** (BR) | Foto → calorias para o consumidor | Sem nutricionista (o CalorIA importa a dieta em PDF) | Reconhecimento de refeição por foto, texto e áudio; CalorIA no WhatsApp por R$ 19,99/mês |
 | **Nutritiouz** (proposta) | Paciente + seu próprio nutricionista | Nativa: convite de paciente, limites e substituições prescritos por refeição, chat, histórico de uso de IA do paciente visível e comentável pelo nutri | **IA voltada ao paciente** (foto, texto e voz com revisão antes de gravar; substituições, sugestões, equivalência calórica, macros) + **resumo de consulta por IA** para o nutri |
 
 **Funcionalidades essenciais ao nutricionista (segundo a pesquisa):** prescrição alimentar,
