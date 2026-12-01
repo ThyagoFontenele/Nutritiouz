@@ -15,7 +15,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// weightHistoryLimit segue o teto das outras listagens (RNF-20). Com no máximo
+// weightHistoryLimit segue o teto das outras listagens (RNF-22). Com no máximo
 // um registro por dia, 200 registros cobrem meses de pesagens diárias.
 const weightHistoryLimit = 200
 

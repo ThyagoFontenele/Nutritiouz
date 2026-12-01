@@ -38,6 +38,38 @@ type Client struct {
 	client           *http.Client
 	model            string
 	timeout          time.Duration
+
+	// metrics acumula as chamadas de chat feitas por este cliente. Cada
+	// operação cria o seu cliente e as retentativas são sequenciais, então não
+	// há acesso concorrente.
+	metrics Metrics
+	started time.Time
+}
+
+// Metrics resume como a resposta de uma operação de IA foi obtida, somando as
+// retentativas: o modelo que respondeu, a versão dos prompts, os tokens
+// cobrados e o tempo desde a primeira tentativa até a última resposta. Vai
+// para o histórico de IA, para que custo e latência possam ser reportados por
+// operação.
+type Metrics struct {
+	Model           string
+	PromptVersion   string
+	InputTokens     int
+	OutputTokens    int
+	ReasoningTokens int
+	Latency         time.Duration
+	Attempts        int
+}
+
+// Metrics devolve o que este cliente acumulou. Sem nenhuma chamada, Attempts
+// é zero e o modelo é o configurado.
+func (c *Client) Metrics() Metrics {
+	m := c.metrics
+	if m.Model == "" {
+		m.Model = c.model
+	}
+	m.PromptVersion = PromptVersion
+	return m
 }
 
 func NewClient(model string) *Client {
@@ -103,6 +135,10 @@ type ChatRequest struct {
 }
 
 type ChatResponse struct {
+	// Model é a versão exata que respondeu (ex.: um snapshot datado), que pode
+	// ser mais específica do que o nome pedido.
+	Model   string `json:"model"`
+	Usage   *Usage `json:"usage"`
 	Choices []struct {
 		Message struct {
 			Role    string `json:"role"`
@@ -110,6 +146,16 @@ type ChatResponse struct {
 		} `json:"message"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
+}
+
+// Usage é a contagem de tokens que a OpenAI devolve em cada resposta. Os de
+// raciocínio já estão dentro de CompletionTokens.
+type Usage struct {
+	PromptTokens            int `json:"prompt_tokens"`
+	CompletionTokens        int `json:"completion_tokens"`
+	CompletionTokensDetails struct {
+		ReasoningTokens int `json:"reasoning_tokens"`
+	} `json:"completion_tokens_details"`
 }
 
 // ErrResponseTruncated indica que a resposta bateu em max_completion_tokens
@@ -171,6 +217,12 @@ func (c *Client) CallWithReasoning(ctx context.Context, messages []Message, maxT
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	req.Header.Set("Content-Type", "application/json")
 
+	if c.metrics.Attempts == 0 {
+		c.started = time.Now()
+	}
+	c.metrics.Attempts++
+	defer func() { c.metrics.Latency = time.Since(c.started) }()
+
 	resp, err := c.client.Do(req)
 	if err != nil {
 		return "", err
@@ -185,6 +237,16 @@ func (c *Client) CallWithReasoning(ctx context.Context, messages []Message, maxT
 	var response ChatResponse
 	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
 		return "", err
+	}
+
+	// Uma tentativa cortada ou vazia também é cobrada, então entra na soma.
+	if response.Model != "" {
+		c.metrics.Model = response.Model
+	}
+	if u := response.Usage; u != nil {
+		c.metrics.InputTokens += u.PromptTokens
+		c.metrics.OutputTokens += u.CompletionTokens
+		c.metrics.ReasoningTokens += u.CompletionTokensDetails.ReasoningTokens
 	}
 
 	if len(response.Choices) == 0 {

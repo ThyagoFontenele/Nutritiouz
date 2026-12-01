@@ -29,7 +29,7 @@ O documento responde a três perguntas:
 
 O levantamento do *as-is* foi feito por leitura do código-fonte do repositório em setembro de
 2026. As decisões do *to-be* foram avaliadas contra os requisitos não funcionais já
-especificados (RNF-01 a RNF-48), contra as exigências das lojas de aplicativos e contra a Lei
+especificados (RNF-01 a RNF-52), contra as exigências das lojas de aplicativos e contra a Lei
 Geral de Proteção de Dados (LGPD), dado que o sistema trata dados de saúde.
 
 ---
@@ -117,16 +117,16 @@ flowchart LR
   (`RequireAuth`, `RequireNutritionistAuth`) e verificação de propriedade do recurso em cada
   handler (`verifyPatientOwnership`). Atende RNF-06.
 - **IA sempre no backend**, com chave restrita ao servidor (RNF-09), prompts com salvaguardas
-  (RN-17), saída forçada em JSON (RNF-43) e **histórico auditável** de cada interação
-  (`UserAiHistory`, RNF-39), fechado pelo ciclo de feedback do nutricionista (RNF-46).
+  (RN-17), saída forçada em JSON (RNF-46) e **histórico auditável** de cada interação
+  (`UserAiHistory`, RNF-42), fechado pelo ciclo de feedback do nutricionista (RNF-49).
 - **Degradação controlada**: falha da IA não impede registro alimentar nem finalização de
-  consulta (RNF-11, RF-49).
+  consulta (RNF-11, RF-67).
 - **Captura de mídia por APIs Web padrão** (foto por `<input capture>`, voz por
   `MediaRecorder`), com redução da imagem no cliente e revisão humana antes de gravar
-  (RF-81). Por não depender de API nativa, o mesmo código roda no navegador e na WebView do
+  (RF-79). Por não depender de API nativa, o mesmo código roda no navegador e na WebView do
   app (seção 5.2).
 - **Integridade referencial** declarada, com regras de unicidade no banco e não só no código
-  (RNF-16, RN-05, RF-53).
+  (RNF-16, RN-05, RF-71).
 - Documentação de requisitos, casos de uso e arquitetura já existente e rastreável ao código.
 
 ### 3.4 Dívidas técnicas com evidência
@@ -138,19 +138,19 @@ flowchart LR
 | D-03 | API só alcançável via proxy do CloudFront; sem domínio próprio com TLS | `deploy-frontend.yml`, `environment.prod.ts` (`/api` relativo) | RNF-02 | Bloqueante: iOS (ATS) e Android bloqueiam HTTP em texto claro |
 | D-04 | Sem *refresh token*; sessão de 30 dias num único JWT | `api/handler/auth-handler.go:53` | RNF-03 | Um token longo em dispositivo móvel amplia a janela de comprometimento |
 | D-05 | Sem versionamento de API (`/api` sem `/v1`) | `api/router/routes.go` | — | Apps publicados não podem ser atualizados junto com a API |
-| D-06 | Bundle inicial único de **1,46 MB**; todas as rotas com import estático | `frontend/src/app/app.routes.ts`; `frontend/dist/nutritiouz/browser/main-*.js`; budget de aviso 1 MB em `angular.json:48` | RNF-31 | Paciente carrega as telas do nutricionista; *cold start* lento em Android intermediário |
+| D-06 | Bundle inicial único de **1,46 MB**; todas as rotas com import estático | `frontend/src/app/app.routes.ts`; `frontend/dist/nutritiouz/browser/main-*.js`; budget de aviso 1 MB em `angular.json:48` | RNF-33 | Paciente carrega as telas do nutricionista; *cold start* lento em Android intermediário |
 | D-07 | Modelo de IA fixo em código, em oito pontos | `api/handler/ai-handler.go:20,117,171,214`; `api/handler/nutritionist-consultation-handler.go:344`; `api/handler/ai-food-photo-handler.go:80`; `api/handler/ai-food-text-handler.go:60,100` | RE-04 | Impede troca de modelo/provedor sem novo deploy |
-| D-08 | Histórico de IA **não registra** modelo, versão do prompt, tokens nem latência; registro por foto, texto e voz **não grava** histórico algum | `api/handler/ai-history-helper.go`; tabela `UserAiHistory`; `FoodPhotoHandler`, `FoodTextHandler` | RNF-39, RNF-40 | Impede reportar custo e latência no artigo; as operações de IA mais usadas no app ficam fora da supervisão do nutricionista |
+| D-08 | Histórico de IA **não registra** modelo, versão do prompt, tokens nem latência; registro por foto, texto e voz **não grava** histórico algum | `api/handler/ai-history-helper.go`; tabela `UserAiHistory`; `FoodPhotoHandler`, `FoodTextHandler` | RNF-42, RNF-43 | Impede reportar custo e latência no artigo; as operações de IA mais usadas no app ficam fora da supervisão do nutricionista |
 | D-09 | Sem *rate limiting* em login nem em `/ai/*` | `api/router/routes.go` | — | Exposição a força bruta e a consumo abusivo de tokens |
 | D-10 | Sem *health check*, logs em texto plano, sem métricas | `api/config/logger.go`; ausência de rota `/health` | — | Sem sinal para orquestrador nem para alarmes |
 | D-11 | Fuso horário fixo em −3 h no servidor | RN-19; `ListMealsHandler`, `ShowSessionInfoHandler` | RN-19 | Diário mostra o dia errado quando o paciente muda de fuso |
-| D-12 | Migrations SQL aplicadas à mão, sem ferramenta nem tabela de versão | `api/db/migrations/00N-*.sql`; `guidelines-database.md` §10 | RNF-37 | Risco de divergência entre ambientes |
-| D-13 | CI publica só `latest`, executa `docker system prune -a -f` em produção e injeta segredos por `--env-file /etc/environment`; **nenhum** workflow roda lint ou testes | `.github/workflows/api-ci.yml:41,52,56` | RNF-36 | Sem rollback; deploy sem verificação |
+| D-12 | Migrations SQL aplicadas à mão, sem ferramenta nem tabela de versão | `api/db/migrations/00N-*.sql`; `guidelines-database.md` §10 | RNF-40 | Risco de divergência entre ambientes |
+| D-13 | CI publica só `latest`, executa `docker system prune -a -f` em produção e injeta segredos por `--env-file /etc/environment`; **nenhum** workflow roda lint ou testes | `.github/workflows/api-ci.yml:41,52,56` | RNF-39 | Sem rollback; deploy sem verificação |
 | D-14 | `api/.env` **versionado no repositório** | `git ls-files api/.env` | RNF-08 | Segredos expostos no histórico; precisam ser rotacionados |
 | D-15 | Dockerfile single-stage (~1 GB) e três versões distintas de Go (1.23, 1.24, 1.25) | `api/Dockerfile:1`; `api/go.mod:3,5` | — | Imagem grande e ambiente irreprodutível |
-| D-16 | Karma (deprecado) com 12 specs, 3 com testes reais; 4 arquivos de teste Go dependentes de MySQL real | `frontend/angular.json`; `api/handler/*_test.go` | RNF-36 | Baixa cobertura das peças que o mobile vai tocar (auth, interceptor, store) |
-| D-17 | `<html lang="en">` com conteúdo pt-BR; sem `registerLocaleData` | `frontend/src/index.html:2` | RNF-25 | Leitores de tela pronunciam em inglês |
-| D-18 | Responsividade em SCSS `max-width` ad-hoc; breakpoints Tailwind configurados e não usados | 20 arquivos `.scss`; `frontend/src/tailwind.css` | RNF-31 | Layout não é *mobile-first* de fato |
+| D-16 | Karma (deprecado) com 12 specs, 3 com testes reais; 4 arquivos de teste Go dependentes de MySQL real | `frontend/angular.json`; `api/handler/*_test.go` | RNF-39 | Baixa cobertura das peças que o mobile vai tocar (auth, interceptor, store) |
+| D-17 | `<html lang="en">` com conteúdo pt-BR; sem `registerLocaleData` | `frontend/src/index.html:2` | RNF-27 | Leitores de tela pronunciam em inglês |
+| D-18 | Responsividade em SCSS `max-width` ad-hoc; breakpoints Tailwind configurados e não usados | 20 arquivos `.scss`; `frontend/src/tailwind.css` | RNF-33 | Layout não é *mobile-first* de fato |
 
 As dívidas D-01 a D-03 são **pré-requisitos** do aplicativo: sem resolvê-las o app não fala
 com a API. As demais são melhorias de qualidade, segurança e operação.
@@ -299,7 +299,7 @@ A validação em dispositivo físico da fase 2 deve cobrir os dois fluxos nas du
 - Botão voltar do Android: interceptar e delegar ao `Location.back()`; sair do app apenas na
   rota raiz (hoje o comportamento padrão fecharia o app em qualquer tela).
 - Campos numéricos com `inputmode="decimal"`. Em pt-BR o teclado decimal do iOS usa vírgula; a
-  função `preventDecimal` (RNF-32) precisa aceitar esse caso.
+  função `preventDecimal` (RNF-34) precisa aceitar esse caso.
 - `window:beforeunload` não existe no app. Só afeta telas do nutricionista hoje
   (`consultation-detail`), mas qualquer formulário longo do paciente deve usar o evento `pause`
   do plugin App.
@@ -529,18 +529,20 @@ Bedrock, Azure OpenAI), relevante para a transferência internacional de dados s
 ### 8.2 Saída estruturada
 
 Substituir `response_format: json_object` por **`json_schema` com `strict: true`**. O "exatamente
-três substituições" de RF-20 deixa de depender do prompt e passa a ser garantido pelo esquema;
-o `json.Unmarshal` frágil de RF-27 deixa de ser o único guardião do formato.
+três substituições" de RF-24 deixa de depender do prompt e passa a ser garantido pelo esquema;
+o `json.Unmarshal` frágil de RF-31 deixa de ser o único guardião do formato.
 
 ### 8.3 Rastreabilidade completa
+
+> **Implementado em 12/2026** (migration `012-ai-call-metrics.sql`): `UserAiHistory` e `UserAiDraft` gravam `model`, `prompt_version`, `input_tokens`, `output_tokens`, `reasoning_tokens`, `latency_ms` e `attempts`; o registro por foto e por descrição já entrava no histórico desde a migration 011. Fica proposto o restante desta seção.
 
 Cada interação passa a gravar `model`, `prompt_version`, `prompt_tokens`,
 `completion_tokens` e `latency_ms`. Hoje `UserAiHistory` guarda entrada, contexto e saída, mas
 não permite responder "quanto custou", "qual versão do prompt gerou isto" nem "qual foi a
 latência". Esses campos são a base para os resultados quantitativos do artigo e completam
-RNF-39.
+RNF-42.
 
-O registro por foto, texto e voz passa a gravar `UserAiHistory` em novos tipos (RF-83),
+O registro por foto, texto e voz passa a gravar `UserAiHistory` em novos tipos (RF-104),
 guardando a proposta da IA e o que o paciente efetivamente confirmou na revisão, **mas não a
 imagem nem o áudio** (mantém RN-33). Isso fecha a segunda metade de D-08: o nutricionista
 passa a ver quanto a IA errou e o que o paciente corrigiu, e pode avaliar essas interações com o
@@ -563,7 +565,7 @@ Reduz custo e latência da operação mais frequente. Sem Redis.
 ### 8.6 O que foi descartado
 
 - **Resumo de consulta assíncrono** (fila + *worker*): é operação do nutricionista no Web,
-  síncrona, com degradação já especificada (RF-49). Assíncrono exigiria *polling* ou WebSocket.
+  síncrona, com degradação já especificada (RF-67). Assíncrono exigiria *polling* ou WebSocket.
   Fica como futuro.
 - **SDK de IA no cliente**: exporia a chave no pacote do app, eliminaria quota, auditoria e as
   salvaguardas de RN-17.
@@ -599,12 +601,12 @@ sequenceDiagram
 |---|---|---|---|
 | Push | **Firebase Cloud Messaging** (HTTP v1, conta de serviço) | Convite recebido; mensagem nova no chat ou feedback do nutricionista sobre uma interação de IA | Cobre Android e iOS (via APNs). Amazon SNS Mobile Push foi descartado por ser camada adicional sem benefício. Tabela `DeviceToken`; tokens `UNREGISTERED` são removidos |
 | Lembretes | `@capacitor/local-notifications` | Lembrete de registro de refeição por horário | Agendado no dispositivo; funciona offline; sem servidor |
-| E-mail | **Amazon SES** | Recuperação de senha; convite para quem ainda não tem conta (evolução de RF-35) | Domínio verificado; saída da *sandbox* do SES exige solicitação |
+| E-mail | **Amazon SES** | Recuperação de senha; convite para quem ainda não tem conta (evolução de RF-44) | Domínio verificado; saída da *sandbox* do SES exige solicitação |
 
-Fluxo do push: o nutricionista envia uma mensagem no chat (RF-98) ou grava o feedback (RF-52)
+Fluxo do push: o nutricionista envia uma mensagem no chat (RF-81) ou grava o feedback (RF-70)
 → o handler consulta os `DeviceToken` do paciente → envia via FCM → o app, ao abrir pela
-notificação, navega para o chat (RF-56), que marca tudo como lido (RF-57). Hoje, sem push, o
-chat aberto se atualiza em tempo real por SSE (RF-102), e o *badge* da tela principal (RF-55)
+notificação, navega para o chat (RF-74), que marca tudo como lido (RF-75). Hoje, sem push, o
+chat aberto se atualiza em tempo real por SSE (RF-85), e o *badge* da tela principal (RF-73)
 é recalculado a cada carga dela; esse cálculo permanece como fallback. O envio do push pode
 sair do mesmo ponto em que o handler publica no hub do chat.
 
@@ -615,7 +617,7 @@ quem publica nem quem assina — mesmo critério do *rate limit* em memória (se
 
 Custos ocultos: **Apple Developer Program** (US$ 99/ano) e chave APNs para push em iOS;
 projeto Firebase gratuito para Android. *Deep links* do convite (Universal Links / App Links)
-ficam como futuro; hoje o convite aparece na inicialização do app (RF-36).
+ficam como futuro; hoje o convite aparece na inicialização do app (RF-45).
 
 ---
 
@@ -717,7 +719,7 @@ Rollback = trocar a tag da imagem. Versão do Go alinhada em `go.mod` e Dockerfi
   projeto: **elevar a idade mínima para 18** no escopo do TCC (o fluxo de consentimento
   parental fica como evolução). Deve constar no artigo.
 - **Direitos do titular** (art. 18): exclusão já existe (RF-09); adicionar exportação em JSON
-  (RF-72).
+  (RF-99).
 
 ### 12.2 Minimização e transferência internacional
 
@@ -725,7 +727,7 @@ Rollback = trocar a tag da imagem. Versão do Go alinhada em `go.mod` e Dockerfi
   objetivo, meta calórica, alergias e país; **não envia nome nem e-mail**. Documentar como
   controle existente; `prompt_version` passa a provar o que foi enviado.
 - No registro por foto, texto e voz, a IA recebe **só a mídia ou a descrição**, sem o perfil
-  (RNF-75), e a imagem e o áudio não são armazenados (RN-33). Mesmo assim, a foto de um prato
+  (RNF-52), e a imagem e o áudio não são armazenados (RN-33). Mesmo assim, a foto de um prato
   e a voz do paciente são dados pessoais (a voz é potencialmente biométrica): o envio ao
   provedor deve constar na política de privacidade, e o consentimento de dados de saúde
   (12.1) deve citá-los explicitamente.
@@ -738,7 +740,7 @@ Hoje a exclusão do usuário apaga `Consultation` em cascata. A consulta é regi
 sujeito à guarda de prontuário exigida pelo Conselho Federal de Nutricionistas, e o art. 16, I
 da LGPD permite retenção para cumprimento de obrigação legal. Proposta: **anonimizar** `User`
 (nome, e-mail, data de nascimento) e preservar `Consultation` sem vínculo identificável
-(RF-75). É um ponto de discussão ética relevante para o artigo.
+(RF-102). É um ponto de discussão ética relevante para o artigo.
 
 ### 12.4 Requisitos das lojas
 
@@ -766,65 +768,66 @@ da LGPD permite retenção para cumprimento de obrigação legal. Proposta: **an
 ## 13. Requisitos introduzidos pela arquitetura alvo
 
 Numeração contínua a [`especificacao-requisitos.md`](especificacao-requisitos.md)
-(último RF-61, RNF-48, RE-10). Prioridade: **E** essencial, **I** importante, **D** desejável.
+(último RF-49, RNF-51, RE-10). Prioridade: **E** essencial, **I** importante, **D** desejável.
 Todos são **propostos**, não implementados.
 
 ### 13.1 Requisitos funcionais
 
 | ID | Requisito | Prior. | Decisão arquitetural |
 |---|---|:---:|---|
-| **RF-62** | O login a partir do cliente móvel deve retornar um par de tokens (acesso de curta duração e *refresh*) no corpo da resposta, em vez de cookie. | E | Auth Bearer (6.2) |
-| **RF-63** | O endpoint `/auth/refresh` deve emitir um novo par de tokens, rotacionando o *refresh* e invalidando o anterior. | E | Refresh rotativo (6.2) |
-| **RF-64** | O logout deve revogar o *refresh token* do dispositivo; o usuário deve poder encerrar todas as sessões, revogando a família. | E | Tabela `RefreshToken` (6.5) |
-| **RF-65** | O sistema deve permitir recuperação de senha por e-mail, com token de uso único e validade de 1 hora. | E | SES (9); exigência de loja (6.4) |
-| **RF-66** | O app deve registrar e atualizar o token de push do dispositivo e removê-lo no logout. | I | FCM, `DeviceToken` (9) |
-| **RF-67** | O sistema deve enviar notificação push ao paciente ao receber convite e ao receber mensagem ou feedback do nutricionista no chat. | I | FCM (9) |
-| **RF-68** | O app deve permitir configurar lembretes locais de registro de refeição por horário. | D | Local notifications (9) |
-| **RF-69** | O app deve detectar ausência de rede, sinalizá-la ao usuário, desabilitar ações dependentes de IA e manter a leitura do último dia carregado. | I | Plugin Network (5.2) |
-| **RF-70** | A API deve expor a versão mínima suportada do app; o app deve exigir atualização quando estiver abaixo dela. | E | `/v1/meta` (7) |
-| **RF-71** | O cadastro deve registrar consentimento explícito (versão dos termos e data) para tratamento de dados de saúde, e a política de privacidade deve ser acessível no app e por URL pública. | E | `Consent`; LGPD e lojas (12) |
-| **RF-72** | O usuário deve poder exportar seus dados em formato legível por máquina (JSON). | D | LGPD art. 18 (12.1) |
-| **RF-73** | O sistema deve aplicar quota de operações de IA por plano, retornando erro específico ao atingir o limite. | I | `AiUsage` (8.4) |
-| **RF-74** | O cliente deve informar seu fuso horário e data local; o servidor deve usá-los em lugar do deslocamento fixo. | E | Correção de RN-19 (7) |
-| **RF-75** | A exclusão de conta deve anonimizar o paciente e preservar as consultas como registro profissional, em vez de excluí-las em cascata. | I | LGPD art. 16 (12.3) |
-| **RF-76** | O app deve tratar o botão voltar do Android como navegação do roteador, encerrando o app apenas na rota raiz. | E | Plugin App (5.2) |
-| **RF-83** | O sistema deve gravar no histórico de IA as interações de registro por foto, texto e voz — a proposta da IA e o que o paciente confirmou —, sem armazenar a imagem nem o áudio, tornando-as auditáveis e avaliáveis pelo nutricionista. | I | `UserAiHistory`, novos tipos (8.3) |
+| **RF-89** | O login a partir do cliente móvel deve retornar um par de tokens (acesso de curta duração e *refresh*) no corpo da resposta, em vez de cookie. | E | Auth Bearer (6.2) |
+| **RF-90** | O endpoint `/auth/refresh` deve emitir um novo par de tokens, rotacionando o *refresh* e invalidando o anterior. | E | Refresh rotativo (6.2) |
+| **RF-91** | O logout deve revogar o *refresh token* do dispositivo; o usuário deve poder encerrar todas as sessões, revogando a família. | E | Tabela `RefreshToken` (6.5) |
+| **RF-92** | O sistema deve permitir recuperação de senha por e-mail, com token de uso único e validade de 1 hora. | E | SES (9); exigência de loja (6.4) |
+| **RF-93** | O app deve registrar e atualizar o token de push do dispositivo e removê-lo no logout. | I | FCM, `DeviceToken` (9) |
+| **RF-94** | O sistema deve enviar notificação push ao paciente ao receber convite e ao receber mensagem ou feedback do nutricionista no chat. | I | FCM (9) |
+| **RF-95** | O app deve permitir configurar lembretes locais de registro de refeição por horário. | D | Local notifications (9) |
+| **RF-96** | O app deve detectar ausência de rede, sinalizá-la ao usuário, desabilitar ações dependentes de IA e manter a leitura do último dia carregado. | I | Plugin Network (5.2) |
+| **RF-97** | A API deve expor a versão mínima suportada do app; o app deve exigir atualização quando estiver abaixo dela. | E | `/v1/meta` (7) |
+| **RF-98** | O cadastro deve registrar consentimento explícito (versão dos termos e data) para tratamento de dados de saúde, e a política de privacidade deve ser acessível no app e por URL pública. | E | `Consent`; LGPD e lojas (12) |
+| **RF-99** | O usuário deve poder exportar seus dados em formato legível por máquina (JSON). | D | LGPD art. 18 (12.1) |
+| **RF-100** | O sistema deve aplicar quota de operações de IA por plano, retornando erro específico ao atingir o limite. | I | `AiUsage` (8.4) |
+| **RF-101** | O cliente deve informar seu fuso horário e data local; o servidor deve usá-los em lugar do deslocamento fixo. | E | Correção de RN-19 (7) |
+| **RF-102** | A exclusão de conta deve anonimizar o paciente e preservar as consultas como registro profissional, em vez de excluí-las em cascata. | I | LGPD art. 16 (12.3) |
+| **RF-103** | O app deve tratar o botão voltar do Android como navegação do roteador, encerrando o app apenas na rota raiz. | E | Plugin App (5.2) |
+| **RF-104** | O sistema deve gravar no histórico de IA as interações de registro por foto, texto e voz — a proposta da IA e o que o paciente confirmou —, sem armazenar a imagem nem o áudio, tornando-as auditáveis e avaliáveis pelo nutricionista. *Implementado em 11/2026 (migration 011).* | I | `UserAiHistory`, novos tipos (8.3) |
 
-RF-77 a RF-82, RF-84 e RF-85 estão em [`especificacao-requisitos.md`](especificacao-requisitos.md):
-são funcionalidades implementadas depois desta proposta (registro por foto, texto e voz, tags
-de refeição e histórico de refeições visto pelo nutricionista).
+Os requisitos funcionais implementados, RF-01 a RF-88, estão em
+[`especificacao-requisitos.md`](especificacao-requisitos.md); vários deles vieram depois desta
+proposta (registro por foto, texto e voz, tags de refeição e histórico de refeições visto pelo
+nutricionista). A numeração foi revista em 12/2026 (ver o Apêndice A daquele documento).
 
 ### 13.2 Requisitos não funcionais
 
 | ID | Requisito | Decisão arquitetural |
 |---|---|---|
-| **RNF-49** | Token de acesso com validade ≤ 15 min; *refresh* ≤ 30 dias, rotativo, com detecção de reuso e revogação em família; apenas o hash é armazenado. | 6.2 |
-| **RNF-50** | No app, o *refresh token* é armazenado exclusivamente em Keychain (iOS) ou Android Keystore; nunca em Preferences, localStorage ou IndexedDB. | 5.2 |
-| **RNF-51** | Toda comunicação em HTTPS com certificado válido; API em domínio próprio; HSTS habilitado. | 10.1 |
-| **RNF-52** | CORS com lista explícita de origens, incluindo `capacitor://localhost` e `https://localhost`; requisições Bearer sem credenciais de cookie. | 7 |
-| **RNF-53** | *Cold start* do app ≤ 3 s até a tela interativa em Android intermediário (referência: 4 GB de RAM). | 5.4 |
-| **RNF-54** | Bundle inicial Web ≤ 1 MB; build do app sem o código do perfil nutricionista. | 5.1, 5.4 |
-| **RNF-55** | Pacote do app ≤ 30 MB (AAB / IPA). | 5.2 |
-| **RNF-56** | Versões mínimas de sistema conforme a versão do Capacitor adotada (fixada em `package.json`). | 5.2 |
-| **RNF-57** | Conformidade com as lojas: política de privacidade pública, exclusão de conta no app e por URL, formulários *Data Safety* / *App Privacy*, declaração de app de saúde, ausência de publicidade baseada em dados de saúde. | 12.4 |
-| **RNF-58** | Aviso de que a IA não substitui o nutricionista exibido no primeiro uso e acessível permanentemente. | 12.4; reforça RN-17 |
-| **RNF-59** | *Rate limiting*: login por IP e por e-mail; `/ai/*` por usuário. | 7 |
-| **RNF-60** | Endpoints `/healthz` e `/readyz`; deploy com imagem identificada por SHA; rollback em ≤ 5 min. | 7, 11.1 |
-| **RNF-61** | Logs estruturados em JSON com `request_id`, sem PII nem dados de saúde. | 7, 12.5 |
-| **RNF-62** | Segredos fora do repositório (SSM Parameter Store), rotacionados; `.env` removido do histórico. | 10.2, 12.5 |
-| **RNF-63** | Banco com criptografia em repouso, backup automático ≥ 7 dias e recuperação pontual (PITR). | 10.2 |
-| **RNF-64** | Cada interação de IA registra modelo, versão do prompt, tokens de entrada e saída e latência. | 8.3 |
-| **RNF-65** | Dados enviados ao provedor de IA limitados ao perfil nutricional pseudonimizado; transferência internacional documentada. | 12.2 |
-| **RNF-66** | Retenção: *refresh tokens* expirados purgados após 30 dias; histórico de IA conforme política declarada. | 12.5 |
-| **RNF-67** | Compatibilidade retroativa da API `/v1` com as versões do app publicadas nos últimos N meses, definidos em `min_app_version`. | 7 |
-| **RNF-68** | Timeout do cliente móvel maior que o do servidor; tentativas automáticas apenas em leituras idempotentes. | 7 |
-| **RNF-69** | Acessibilidade no app: alvos de toque ≥ 44 pt, *safe areas* respeitadas, fluxos principais operáveis com TalkBack e VoiceOver. | 5.2 |
-| **RNF-70** | CI obrigatório com lint e testes em todo pull request, frontend e API. | 11.1 |
-| **RNF-71** | Cadastro apenas para maiores de 18 anos, ou fluxo de consentimento de responsável para menores. | 12.1 |
-| **RNF-72** | Rolagem da lista de refeições do dia com ≥ 90 % dos quadros renderizados em até 16,7 ms (60 fps) no mesmo aparelho de referência do RNF-53. | 14.1 |
-| **RNF-76** | O app declara as permissões de câmera, galeria e microfone com texto de finalidade em português (`Info.plist` e `AndroidManifest.xml`); negar uma permissão não bloqueia os demais modos de registro. | 5.2 |
+| **RNF-53** | Token de acesso com validade ≤ 15 min; *refresh* ≤ 30 dias, rotativo, com detecção de reuso e revogação em família; apenas o hash é armazenado. | 6.2 |
+| **RNF-54** | No app, o *refresh token* é armazenado exclusivamente em Keychain (iOS) ou Android Keystore; nunca em Preferences, localStorage ou IndexedDB. | 5.2 |
+| **RNF-55** | Toda comunicação em HTTPS com certificado válido; API em domínio próprio; HSTS habilitado. | 10.1 |
+| **RNF-56** | CORS com lista explícita de origens, incluindo `capacitor://localhost` e `https://localhost`; requisições Bearer sem credenciais de cookie. | 7 |
+| **RNF-57** | *Cold start* do app ≤ 3 s até a tela interativa em Android intermediário (referência: 4 GB de RAM). | 5.4 |
+| **RNF-58** | Bundle inicial Web ≤ 1 MB; build do app sem o código do perfil nutricionista. | 5.1, 5.4 |
+| **RNF-59** | Pacote do app ≤ 30 MB (AAB / IPA). | 5.2 |
+| **RNF-60** | Versões mínimas de sistema conforme a versão do Capacitor adotada (fixada em `package.json`). | 5.2 |
+| **RNF-61** | Conformidade com as lojas: política de privacidade pública, exclusão de conta no app e por URL, formulários *Data Safety* / *App Privacy*, declaração de app de saúde, ausência de publicidade baseada em dados de saúde. | 12.4 |
+| **RNF-62** | Aviso de que a IA não substitui o nutricionista exibido no primeiro uso e acessível permanentemente. | 12.4; reforça RN-17 |
+| **RNF-63** | *Rate limiting*: login por IP e por e-mail; `/ai/*` por usuário. | 7 |
+| **RNF-64** | Endpoints `/healthz` e `/readyz`; deploy com imagem identificada por SHA; rollback em ≤ 5 min. | 7, 11.1 |
+| **RNF-65** | Logs estruturados em JSON com `request_id`, sem PII nem dados de saúde. | 7, 12.5 |
+| **RNF-66** | Segredos fora do repositório (SSM Parameter Store), rotacionados; `.env` removido do histórico. | 10.2, 12.5 |
+| **RNF-67** | Banco com criptografia em repouso, backup automático ≥ 7 dias e recuperação pontual (PITR). | 10.2 |
+| **RNF-68** | Cada interação de IA registra modelo, versão do prompt, tokens de entrada e saída e latência. *Implementado em 12/2026 (migration 012) e incorporado ao RNF-42 da especificação.* | 8.3 |
+| **RNF-69** | Dados enviados ao provedor de IA limitados ao perfil nutricional pseudonimizado; transferência internacional documentada. | 12.2 |
+| **RNF-70** | Retenção: *refresh tokens* expirados purgados após 30 dias; histórico de IA conforme política declarada. | 12.5 |
+| **RNF-71** | Compatibilidade retroativa da API `/v1` com as versões do app publicadas nos últimos N meses, definidos em `min_app_version`. | 7 |
+| **RNF-72** | Timeout do cliente móvel maior que o do servidor; tentativas automáticas apenas em leituras idempotentes. | 7 |
+| **RNF-73** | Acessibilidade no app: alvos de toque ≥ 44 pt, *safe areas* respeitadas, fluxos principais operáveis com TalkBack e VoiceOver. | 5.2 |
+| **RNF-74** | CI obrigatório com lint e testes em todo pull request, frontend e API. | 11.1 |
+| **RNF-75** | Cadastro apenas para maiores de 18 anos, ou fluxo de consentimento de responsável para menores. | 12.1 |
+| **RNF-76** | Rolagem da lista de refeições do dia com ≥ 90 % dos quadros renderizados em até 16,7 ms (60 fps) no mesmo aparelho de referência do RNF-57. | 14.1 |
+| **RNF-77** | O app declara as permissões de câmera, galeria e microfone com texto de finalidade em português (`Info.plist` e `AndroidManifest.xml`); negar uma permissão não bloqueia os demais modos de registro. | 5.2 |
 
-RNF-73 a RNF-75 estão em [`especificacao-requisitos.md`](especificacao-requisitos.md).
+Os requisitos não funcionais implementados, RNF-01 a RNF-52, estão em [`especificacao-requisitos.md`](especificacao-requisitos.md).
 
 ### 13.3 Restrições
 
@@ -855,9 +858,9 @@ passaram. Por fim, a hipótese resultante é validada por medição em dispositi
 O aplicativo registra refeições, exibe o plano alimentar e os totais de macronutrientes, chama
 a IA pelo backend (requisições HTTP de 15 s a 45 s, conforme a operação) e recebe
 notificações. É uma interface de formulários, listas e cartões de dados. Os recursos de
-dispositivo exigidos são câmera e microfone (RF-78, RF-80, **já implementados** com APIs Web
-padrão), push (RF-66, RF-67), notificação local e armazenamento seguro em Keychain/Keystore
-(RNF-50).
+dispositivo exigidos são câmera e microfone (RF-76, RF-78, **já implementados** com APIs Web
+padrão), push (RF-93, RF-94), notificação local e armazenamento seguro em Keychain/Keystore
+(RNF-54).
 
 A câmera e o microfone mostram o padrão do produto: a captura é **pontual** (uma foto, até 60 s
 de áudio) e o processamento acontece **no servidor**. O dispositivo só coleta a mídia, sem
@@ -872,8 +875,8 @@ dispositivo. A seção 14.1.5 registra o que acontece se esse perfil mudar.
 
 | Filtro | Requisito de origem | Opção eliminada | Motivo |
 |---|---|---|---|
-| **F1.** Push confiável e armazenamento seguro de credenciais em iOS e Android | RF-66, RF-67, RNF-50 | **PWA instalável** | No iOS o push só funciona depois de "Adicionar à Tela de Início"; não há acesso a Keychain/Keystore; o app fica fora das lojas, o que reduz a credibilidade diante de um paciente indicado pelo nutricionista |
-| **F2.** Web do nutricionista com bundle inicial ≤ 1 MB e comportamento padrão de navegador (busca, seleção de texto, leitor de tela) | RNF-54 | **Flutter como cliente único (app + Web)** | O Flutter Web desenha a interface em *canvas* (CanvasKit/Skwasm em WebAssembly). Busca do navegador, seleção de texto e leitores de tela dependem de uma árvore de semântica paralela. O *runtime* de renderização consome sozinho o orçamento de 1 MB do RNF-54 (verificável com `flutter build web --release`). As telas do nutricionista são densas e de uso diário: lista de pacientes, consultas e histórico de refeições |
+| **F1.** Push confiável e armazenamento seguro de credenciais em iOS e Android | RF-93, RF-94, RNF-54 | **PWA instalável** | No iOS o push só funciona depois de "Adicionar à Tela de Início"; não há acesso a Keychain/Keystore; o app fica fora das lojas, o que reduz a credibilidade diante de um paciente indicado pelo nutricionista |
+| **F2.** Web do nutricionista com bundle inicial ≤ 1 MB e comportamento padrão de navegador (busca, seleção de texto, leitor de tela) | RNF-58 | **Flutter como cliente único (app + Web)** | O Flutter Web desenha a interface em *canvas* (CanvasKit/Skwasm em WebAssembly). Busca do navegador, seleção de texto e leitores de tela dependem de uma árvore de semântica paralela. O *runtime* de renderização consome sozinho o orçamento de 1 MB do RNF-58 (verificável com `flutter build web --release`). As telas do nutricionista são densas e de uso diário: lista de pacientes, consultas e histórico de refeições |
 
 O filtro F2 elimina o Flutter **só como cliente único**. Um app Flutter com o Web mantido em
 Angular continua na disputa (opção C abaixo).
@@ -897,8 +900,8 @@ isso, "qualidade do Web" deixou de diferenciar as opções e não aparece como c
 |---|---|---|---|
 | **K1.** Consistência de domínio entre Web e app | 25 | Se as regras e a apresentação dos dados de saúde ficam num único código | Nutricionista e paciente discutem os mesmos números. Um total de macros calculado de um jeito no app e de outro no Web é um erro de comunicação clínica, não só de interface. Hoje `UserMealStore` (totais do dia), `FoodCardComponent`, `NutrientItemComponent`, `AiInteractionCardComponent` e `PersonalDataCardComponent` já são usados pelos dois perfis (`user/user-day`, `nutritionist/patient-meal-history`, `nutritionist/patient-detail`) |
 | **K2.** Custo de manutenção | 25 | Número de códigos-base e de linguagens de cliente a evoluir, testar e publicar | Restrição de equipe de uma pessoa (seção 2.2). Manutenibilidade é atributo de qualidade da ISO/IEC 25010 |
-| **K3.** UX e desempenho no mobile | 20 | Fluidez, *cold start* e sensação de app nativo | RNF-53, RNF-69, RNF-72. Pesa menos que K1 e K2 porque o perfil de interface (14.1.1) não exige desempenho gráfico |
-| **K4.** Acesso a recursos nativos exigidos | 15 | Push, notificação local, Keychain/Keystore, câmera, microfone | RF-66, RF-67, RF-78, RF-80, RNF-50 |
+| **K3.** UX e desempenho no mobile | 20 | Fluidez, *cold start* e sensação de app nativo | RNF-57, RNF-73, RNF-76. Pesa menos que K1 e K2 porque o perfil de interface (14.1.1) não exige desempenho gráfico |
+| **K4.** Acesso a recursos nativos exigidos | 15 | Push, notificação local, Keychain/Keystore, câmera, microfone | RF-93, RF-94, RF-76, RF-78, RNF-54 |
 | **K5.** Maturidade e risco tecnológico | 15 | Estabilidade do ecossistema, suporte das lojas, longevidade | Mitiga o risco de a ferramenta ser descontinuada ou mudar radicalmente durante a vida do produto |
 
 **Notas (1 a 5)**
@@ -926,8 +929,8 @@ Justificativa das notas que decidem o resultado:
   Swift + Kotlin). As regras de domínio ficariam duplicadas e a paridade entre as
   implementações dependeria de disciplina e de testes cruzados.
 - **Em C, D, E e F, a captura de mídia seria refeita.** Redução da imagem, escolha do formato
-  de áudio por plataforma, limite de gravação e liberação do microfone (RNF-74) teriam de ser
-  reimplementados com plugins nativos. A revisão antes de gravar (RF-81) também teria de ser
+  de áudio por plataforma, limite de gravação e liberação do microfone (RNF-35) teriam de ser
+  reimplementados com plugins nativos. A revisão antes de gravar (RF-79) também teria de ser
   refeita, e com ela as regras de lote. É o exemplo mais concreto do custo medido por K1 e K2.
 - **E em K5 = 3.** O Compose Multiplatform para iOS é o componente mais recente entre as
   opções avaliadas.
@@ -977,12 +980,12 @@ nas fases 3 e 4.
 
 | Métrica | Meta | Instrumento | Procedimento |
 |---|---|---|---|
-| *Cold start* até tela interativa | ≤ 3 s (RNF-53) | `performance.mark` no primeiro render de `user-day`, registrado no log, mais `adb shell am start -W` como referência do primeiro quadro | 10 execuções a frio (`am force-stop` entre elas); reportar mediana e p90 |
-| Fluidez de rolagem | ≥ 90 % dos quadros em até 16,7 ms (RNF-72) | Chrome DevTools remoto (`chrome://inspect`), painel Performance | Rolar a lista de um dia com 6 refeições e 30 alimentos; 3 gravações |
-| Tamanho do pacote | ≤ 30 MB (RNF-55) | Saída do build AAB / IPA | Build de release |
+| *Cold start* até tela interativa | ≤ 3 s (RNF-57) | `performance.mark` no primeiro render de `user-day`, registrado no log, mais `adb shell am start -W` como referência do primeiro quadro | 10 execuções a frio (`am force-stop` entre elas); reportar mediana e p90 |
+| Fluidez de rolagem | ≥ 90 % dos quadros em até 16,7 ms (RNF-76) | Chrome DevTools remoto (`chrome://inspect`), painel Performance | Rolar a lista de um dia com 6 refeições e 30 alimentos; 3 gravações |
+| Tamanho do pacote | ≤ 30 MB (RNF-59) | Saída do build AAB / IPA | Build de release |
 | Memória em uso | Registrar (sem meta) | `adb shell dumpsys meminfo <pacote>` (PSS) | Após abrir o dia, o perfil e uma interação de IA |
 
-- **Aparelho de referência:** Android intermediário com 4 GB de RAM (RNF-53). Se houver
+- **Aparelho de referência:** Android intermediário com 4 GB de RAM (RNF-57). Se houver
   iPhone disponível, repetir *cold start* e rolagem com o Xcode Instruments.
 - **Critério:** se *cold start* ou fluidez reprovarem **depois** das otimizações da seção 5.4
   previstas para a fase 2 (lazy loading por perfil, bundle sem o código do nutricionista),
@@ -1009,7 +1012,7 @@ nas fases 3 e 4.
 | **Angular + Capacitor** | Flutter, React Native, Kotlin/Compose Multiplatform, nativo, PWA | Ver seção 14.1: filtros eliminatórios, matriz ponderada, análise de sensibilidade e validação por medição | UX de WebView; premissa de que consistência e manutenção pesam mais que UX nativa (14.1.4) |
 | Capacitor sem Ionic | Ionic Framework (componentes) | Reescrever a UI Material; Ionic é opcional sobre o Capacitor | — |
 | **MySQL 8** mantido | PostgreSQL | Postgres seria a melhor escolha em projeto novo (JSONB para `UserAiHistory`, `RETURNING`, tipos ricos); mantido porque já existe, o RDS suporta ambos ao mesmo custo e a migração não agrega ao objetivo | Reconhecer na defesa que a escolha é de continuidade, não de mérito |
-| **IA pelo backend** | SDK no cliente | Chave exposta no APK/IPA, sem quota, sem auditoria (RNF-39/40), sem controle de prompt (RN-17) | Latência adicional de um salto |
+| **IA pelo backend** | SDK no cliente | Chave exposta no APK/IPA, sem quota, sem auditoria (RNF-42/40), sem controle de prompt (RN-17) | Latência adicional de um salto |
 | **OpenAI** atrás de `LLMProvider` | Amazon Bedrock / modelo próprio | Bedrock manteria dados na AWS (ponto LGPD), mas disponibilidade em `sa-east-1` e custo/qualidade no MVP não compensam; modelo próprio exige GPU | Transferência internacional a declarar; a interface deixa a porta aberta |
 | **REST/JSON** | GraphQL | Telas com uma ou duas chamadas, sem *over-fetching* real; GraphQL dificultaria *rate limit* e quota por operação de IA | — |
 | REST/JSON | gRPC / gRPC-Web | WebView exige gRPC-Web e um proxy; ganho de desempenho imperceptível no volume do app | — |
@@ -1053,8 +1056,8 @@ flowchart LR
 | Fase | Conteúdo | Pré-requisito | Estimativa |
 |---|---|---|---|
 | **0 — Higiene** | Remover `api/.env` do repositório e do histórico e rotacionar segredos; Dockerfile multi-stage e Go alinhado; imagem por SHA, sem `prune -a`, compose pinado; CI com `go vet`/`go test` (MySQL em container) e `ng lint`/`ng test`; `/healthz` e `/readyz`; `slog` JSON com `request_id`; **domínio `api.<domínio>` com TLS (Caddy)**; migrations com goose | — | 1–2 semanas |
-| **1 — API pronta para mobile** | Alias `/api/v1` e `/meta`; Bearer + refresh rotativo, `/auth/refresh`, logout com revogação; CORS multi-origem; recuperação de senha (SES); rate limit em login e `/ai/*`; `LLMProvider`, modelo por configuração, rastreabilidade no histórico, incluindo foto, texto e voz (RF-83); data e fuso do cliente | Fase 0 | 2–3 semanas |
-| **2 — App shell** | Rotas lazy por perfil; `app.routes.mobile.ts`, `environment.mobile.ts`, configuração `mobile`; `cap init` Android e iOS; plugins App, StatusBar, SplashScreen, Keyboard, Network, Secure Storage; permissões de câmera, galeria e microfone (RNF-76) e teste da foto e do ditado na WebView; interceptor Bearer com refresh transparente e logout em 401 definitivo; *safe areas*, botão voltar, teclado, banner offline; teste em dispositivo físico; medição da seção 14.1.6 como critério para seguir às fases 3 e 4 | Fase 1 | 2–3 semanas → **marco "app mínimo funcional"** |
+| **1 — API pronta para mobile** | Alias `/api/v1` e `/meta`; Bearer + refresh rotativo, `/auth/refresh`, logout com revogação; CORS multi-origem; recuperação de senha (SES); rate limit em login e `/ai/*`; `LLMProvider`, modelo por configuração, rastreabilidade no histórico, incluindo foto, texto e voz (RF-104); data e fuso do cliente | Fase 0 | 2–3 semanas |
+| **2 — App shell** | Rotas lazy por perfil; `app.routes.mobile.ts`, `environment.mobile.ts`, configuração `mobile`; `cap init` Android e iOS; plugins App, StatusBar, SplashScreen, Keyboard, Network, Secure Storage; permissões de câmera, galeria e microfone (RNF-77) e teste da foto e do ditado na WebView; interceptor Bearer com refresh transparente e logout em 401 definitivo; *safe areas*, botão voltar, teclado, banner offline; teste em dispositivo físico; medição da seção 14.1.6 como critério para seguir às fases 3 e 4 | Fase 1 | 2–3 semanas → **marco "app mínimo funcional"** |
 | **3 — Prontidão para lojas** | Páginas públicas de privacidade e exclusão; `Consent`; consentimento e disclaimer de IA no primeiro uso; idade mínima 18; ícones e *splash*; *Data Safety* / *App Privacy*; Android AAB → Internal Testing; iOS → TestFlight | Fase 2 | 1–2 semanas (paralela à 4) |
 | **4 — Engajamento** | FCM: `DeviceToken`, registro no app, envio em convite, mensagem do chat e feedback; lembretes locais | Fase 2 | 1–2 semanas |
 | **5 — Plataforma** | `service/` incremental (auth, meal, ai); envelope de erro; `openapi.yaml`; *structured outputs*; quotas e `AiUsage`; cache de macros; EC2 → App Runner, RDS, SSM, alarmes; Vitest, Playwright, zoneless; anonimização na exclusão | Fase 0 | contínuo; nada bloqueia o app |
@@ -1068,7 +1071,7 @@ flowchart LR
 |---|---|---|
 | UX de WebView percebida como "site dentro de app" | Avaliação baixa nas lojas; rejeição por "app wrapper" | *Safe areas*, *splash*, botão voltar, teclado e desempenho tratados na fase 2; uso de recursos nativos (câmera, microfone, push, Keychain, notificações locais) diferencia de um simples *wrapper* |
 | Dependência da OpenAI (disponibilidade, preço, política) | Recursos de IA indisponíveis ou mais caros | Degradação já especificada (RNF-11); `LLMProvider` permite troca; quotas limitam custo |
-| Latência de IA em rede móvel | Espera de vários segundos; abandono | Limite total de ~20 s, feedback visual persistente (RNF-29), cache de macros |
+| Latência de IA em rede móvel | Espera de vários segundos; abandono | Limite total de ~20 s, feedback visual persistente (RNF-31), cache de macros |
 | Custo e burocracia da Apple | Atraso na publicação iOS | Iniciar a conta e o TestFlight cedo; Android primeiro |
 | Build de iOS exige macOS com Xcode (o ambiente de desenvolvimento é Windows) | Impossível gerar o IPA localmente | *Runner* macOS na CI (GitHub Actions) ou serviço como Codemagic; se o prazo apertar, demonstrar o Android na defesa e declarar o iOS como suportado pela arquitetura, sem afirmá-lo como publicado |
 | Medição da seção 14.1.6 reprova a WebView | Decisão de stack reaberta no meio do cronograma | Medir ao fim da fase 2, antes das fases 3 e 4; lógica de domínio em TS puro para permitir o plano de saída (14.1.5) |
@@ -1082,7 +1085,7 @@ flowchart LR
 
 Os itens abaixo continuam **fora do escopo do TCC**, mas passam a ter caminho técnico claro:
 
-- **Supervisão do registro por foto, texto e voz** (RF-83): gravar a proposta da IA e o que o
+- **Supervisão do registro por foto, texto e voz** (RF-104): gravar a proposta da IA e o que o
   paciente corrigiu, para o nutricionista avaliar e para medir a precisão da IA no artigo.
 - **Receitas inteligentes** como nova operação de IA sob a mesma quota e rastreabilidade.
 - ***Deep links*** de convite (Universal Links / App Links) para quem ainda não tem conta.

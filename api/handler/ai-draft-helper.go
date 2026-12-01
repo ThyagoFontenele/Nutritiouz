@@ -23,7 +23,7 @@ const aiDraftTTL = 24 * time.Hour
 //
 // Aproveita para apagar os rascunhos vencidos do mesmo paciente: quem descarta
 // a revisão não avisa o servidor.
-func saveAIDraft(userID uint, t schemas.AIHistoryType, input any, output any) uint {
+func saveAIDraft(userID uint, t schemas.AIHistoryType, input any, output any, metrics schemas.AiCallMetrics) uint {
 	inputJSON, err := json.Marshal(input)
 	if err != nil {
 		logger.Errorf("ai draft: marshal input: %v", err)
@@ -44,11 +44,12 @@ func saveAIDraft(userID uint, t schemas.AIHistoryType, input any, output any) ui
 	}
 
 	row := schemas.UserAiDraft{
-		UserID:    userID,
-		Type:      t,
-		Input:     string(inputJSON),
-		Output:    string(outputJSON),
-		CreatedAt: now,
+		UserID:        userID,
+		Type:          t,
+		Input:         string(inputJSON),
+		Output:        string(outputJSON),
+		AiCallMetrics: metrics,
+		CreatedAt:     now,
 	}
 	if err := db.Table(tables.UserAiDraft).Create(&row).Error; err != nil {
 		logger.Errorf("ai draft: insert failed (user=%d type=%d): %v", userID, t, err)
@@ -99,6 +100,8 @@ func promoteAIDraft(tx *gorm.DB, userID, draftID uint, mealType schemas.MealType
 		Type:   draft.Type,
 		Input:  string(inputJSON),
 		Output: draft.Output,
+		// As métricas são as da análise, feita quando o rascunho foi criado.
+		AiCallMetrics: draft.AiCallMetrics,
 		// A interação entra no histórico agora, ao salvar. É essa data que conta
 		// para o badge de novidades do nutricionista.
 		CreatedAt: now,

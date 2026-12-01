@@ -70,6 +70,17 @@ CREATE TABLE nutritiouz.UserAiHistory (
     -- Índice (base 0) do item do output que o paciente escolheu (só type=2).
     -- NULL = nenhum escolhido.
     chosen_item_index tinyint NULL,
+    -- Métricas da chamada à IA (NULL nas interações anteriores à migração 012):
+    -- modelo que respondeu, versão dos prompts (ai.PromptVersion), tokens
+    -- cobrados somando as retentativas, latência da primeira tentativa até a
+    -- última resposta e número de tentativas.
+    model            varchar(64) NULL,
+    prompt_version   varchar(32) NULL,
+    input_tokens     int         NULL,
+    output_tokens    int         NULL,
+    reasoning_tokens int         NULL,
+    latency_ms       int         NULL,
+    attempts         tinyint     NULL,
     created_at   datetime NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,
@@ -85,6 +96,14 @@ CREATE TABLE nutritiouz.UserAiDraft (
     type       tinyint  NOT NULL,
     input      text     NOT NULL,
     output     text     NOT NULL,
+    -- Métricas da análise; passam ao UserAiHistory quando o paciente salva.
+    model            varchar(64) NULL,
+    prompt_version   varchar(32) NULL,
+    input_tokens     int         NULL,
+    output_tokens    int         NULL,
+    reasoning_tokens int         NULL,
+    latency_ms       int         NULL,
+    attempts         tinyint     NULL,
     created_at datetime NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES User(id) ON DELETE CASCADE,

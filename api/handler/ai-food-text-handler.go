@@ -123,7 +123,8 @@ func FoodTextHandler(ctx *gin.Context) {
 		return
 	}
 
-	response.DraftID = saveAIDraft(GetAuthedUser(ctx).ID, schemas.AIHistoryFoodText, map[string]any{"text": text}, response)
+	response.DraftID = saveAIDraft(GetAuthedUser(ctx).ID, schemas.AIHistoryFoodText, map[string]any{"text": text}, response,
+		aiMetricsColumns("food-text", client.Metrics()))
 
 	sendSuccess(ctx, response)
 }

@@ -153,6 +153,11 @@ de uma resposta válida do modelo — consultas que falharam não deixam registr
 | `user_context` | TEXT, NULL | JSON do perfil enviado ao modelo (`buildUserProfile`) |
 | `output` | TEXT | JSON da resposta da IA, no formato que `ai/prompt.go` exige |
 | `chosen_item_index` | TINYINT, NULL | Índice (base 0) do item do `output` que o paciente clicou, só em substituições (type=2). NULL = nenhum escolhido. Gravado por `PUT /ai/history/:id/choice` (migration `010-ai-history-chosen-item.sql`) |
+| `model` | VARCHAR(64), NULL | Modelo que respondeu, como a OpenAI o devolve (pode ser um *snapshot* datado). Esta coluna e as seguintes vêm da migration `012-ai-call-metrics.sql` e ficam NULL nas interações anteriores |
+| `prompt_version` | VARCHAR(32), NULL | `ai.PromptVersion`, atualizada a cada mudança de *prompt* |
+| `input_tokens`, `output_tokens`, `reasoning_tokens` | INT, NULL | Tokens cobrados, somando as retentativas; os de raciocínio já estão em `output_tokens` |
+| `latency_ms` | INT, NULL | Da primeira tentativa até a última resposta, incluindo a espera entre retentativas |
+| `attempts` | TINYINT, NULL | Chamadas feitas ao modelo |
 | `created_at` | DATETIME | |
 
 `INDEX idx_uah_user_created (user_id, created_at)`.
@@ -493,6 +498,7 @@ não avisa o servidor: o rascunho vence em 24h e é apagado na próxima análise
 | `type` | TINYINT | 4=foto 5=descrição (mesmos valores de `UserAiHistory.type`) |
 | `input` | TEXT | JSON: `{}` na foto (a imagem não é guardada), `{ "text" }` na descrição |
 | `output` | TEXT | JSON da análise como o paciente recebeu (`FoodPhotoResponse`, sem o `draftId`) |
+| `model` … `attempts` | | Métricas da análise, as mesmas de `UserAiHistory` (3.5), copiadas para lá ao salvar |
 | `created_at` | DATETIME | |
 
 `INDEX idx_uad_user_created (user_id, created_at)`.

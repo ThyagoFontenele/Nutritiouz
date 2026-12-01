@@ -7,16 +7,46 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/ThyagoFontenele/Nutritiouz/ai"
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
-// saveAIHistory grava a interação e devolve o id da linha, ou 0 quando a
-// gravação falhou. A falha é só logada: a resposta da IA já existe e deve chegar
-// ao paciente de qualquer jeito.
-func saveAIHistory(userID uint, t schemas.AIHistoryType, input any, userContext any, output any) uint {
+// aiMetricsColumns registra no log as métricas da operação e as converte para
+// as colunas do histórico. Sem nenhuma chamada (Attempts == 0) as colunas ficam
+// NULL.
+func aiMetricsColumns(operation string, m ai.Metrics) schemas.AiCallMetrics {
+	if m.Attempts == 0 {
+		return schemas.AiCallMetrics{}
+	}
+	logAIMetrics(operation, m)
+
+	latency := int(m.Latency.Milliseconds())
+	return schemas.AiCallMetrics{
+		Model:           &m.Model,
+		PromptVersion:   &m.PromptVersion,
+		InputTokens:     &m.InputTokens,
+		OutputTokens:    &m.OutputTokens,
+		ReasoningTokens: &m.ReasoningTokens,
+		LatencyMs:       &latency,
+		Attempts:        &m.Attempts,
+	}
+}
+
+// logAIMetrics deixa no log o custo e o tempo de cada operação de IA, inclusive
+// das que não vão para o histórico (estimativa de macros, resumo de consulta).
+func logAIMetrics(operation string, m ai.Metrics) {
+	logger.Infof("ai metrics: op=%s model=%s prompt=%s in=%d out=%d reasoning=%d latency_ms=%d attempts=%d",
+		operation, m.Model, m.PromptVersion, m.InputTokens, m.OutputTokens, m.ReasoningTokens,
+		m.Latency.Milliseconds(), m.Attempts)
+}
+
+// saveAIHistory grava a interação, com as métricas da chamada, e devolve o id
+// da linha, ou 0 quando a gravação falhou. A falha é só logada: a resposta da
+// IA já existe e deve chegar ao paciente de qualquer jeito.
+func saveAIHistory(userID uint, t schemas.AIHistoryType, input any, userContext any, output any, metrics schemas.AiCallMetrics) uint {
 	inputJSON, err := json.Marshal(input)
 	if err != nil {
 		logger.Errorf("ai history: marshal input: %v", err)
@@ -34,12 +64,13 @@ func saveAIHistory(userID uint, t schemas.AIHistoryType, input any, userContext 
 	}
 
 	row := schemas.UserAiHistory{
-		UserID:      userID,
-		Type:        t,
-		Input:       string(inputJSON),
-		UserContext: string(contextJSON),
-		Output:      string(outputJSON),
-		CreatedAt:   time.Now().UTC(),
+		UserID:        userID,
+		Type:          t,
+		Input:         string(inputJSON),
+		UserContext:   string(contextJSON),
+		Output:        string(outputJSON),
+		AiCallMetrics: metrics,
+		CreatedAt:     time.Now().UTC(),
 	}
 
 	if err := db.Table(tables.UserAiHistory).Create(&row).Error; err != nil {

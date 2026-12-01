@@ -18,8 +18,8 @@ Para organizar a análise, os concorrentes foram divididos em três grupos:
    Nutrium, Nutronum, Healthie, MyNetDiary Professional Connect, Cronometer Pro.
 2. **Contadores de calorias com IA para o consumidor** (B2C): Cal AI, MyFitnessPal, Lifesum,
    Yazio, Fitia, Welling, Noom, Foodvisor, SnapCalorie, Cronometer.
-3. **Entrantes brasileiros com IA**: Fitlab, CalorIA, Pratoscópio, FitSnap AI, Olho no Prato,
-   Fitto, Tecnonutri, HerbaFit/Vita.
+3. **Entrantes brasileiros com IA**: Fitlab, CalorIA, FitSnap AI, Olho no Prato, Tecnonutri,
+   HerbaFit/Vita.
 
 ## 2. Contexto de mercado
 
@@ -91,10 +91,8 @@ mais se aproxima é o **Welling** (IA que respeita orientações de um profissio
 |---|---|---|---|---|---|
 | **Fitlab** (SP, 2020) | App iOS/Android | Analisa refeições reportadas e dá feedback entre consultas; plano gerado por IA com a metodologia do nutricionista | **Sim**: nutricionistas parceiros, a IA incorpora o método de cada um | Não divulgado | **Concorrente mais próximo** do posicionamento do Nutritiouz |
 | **CalorIA** | WhatsApp | Foto, texto e áudio; entende gírias; lê PDF da dieta do nutricionista | Indireto (importa a dieta, não conecta o profissional) | R$ 19,99/mês, R$ 200/ano | Sem app; baixa fricção |
-| **Pratoscópio** | App | Foto com tabela TACO/Unicamp e pratos brasileiros; usuário corrige a IA | Não | Não informado | Projeto indie (TabNews) |
 | **FitSnap AI** | App/web | Foto; alega 98,4 % de precisão (autodeclarado) | Não | Assinatura | — |
 | **Olho no Prato** | iOS (out/2025) | Foto | Não; aviso de que não substitui nutricionista | Assinatura | — |
-| **Fitto** | iOS | Substituições por equivalência de macros dos alimentos prescritos | Sim, como origem da dieta (sem vínculo no app) | Grátis | Faz uma única coisa que o Nutritiouz também faz (substituição) |
 | **Tecnonutri** (Vitat) | App | Diário manual; sem IA confirmada | Acompanhamento por nutricionista só no premium | Freemium | Pontos trocáveis no ecossistema Vitat |
 | **HerbaFit / Vita** (Herbalife) | App | Calorias por foto | Não | Só clientes Premium Herbalife | Ecossistema fechado |
 
@@ -102,6 +100,10 @@ Síntese do grupo: há muitos apps de "foto → calorias" surgindo no Brasil, qu
 nutricionista. A exceção é a Fitlab, que une IA e profissional, mas com modelo de **nutricionista
 parceiro da plataforma** e plano gerado por IA, não de **vínculo livre entre o paciente e o seu
 próprio nutricionista** como no Nutritiouz.
+
+Pratoscópio e Fitto saíram do levantamento em 25/11/2026: as páginas consultadas (post no TabNews
+e página da App Store) não estavam mais disponíveis, e o levantamento passou de 25 para 23
+aplicativos.
 
 ## 6. Quadro comparativo com o Nutritiouz
 
@@ -169,10 +171,8 @@ Brasil, softwares para nutricionistas:
 Brasil, entrantes com IA:
 [Fitlab (Startupi, jul/2025)](https://startupi.com.br/fitlab-inteligencia-artificial-personalizacao/) ·
 [CalorIA](https://usecaloria.com/) ·
-[Pratoscópio (TabNews)](https://www.tabnews.com.br/SamuelValente/pratoscopio) ·
 [FitSnap AI](https://fitsnapia.com.br/) ·
 [Olho no Prato](https://apps.apple.com/br/app/id6757802677) ·
-[Fitto](https://apps.apple.com/br/app/fitto/id6752209929) ·
 [Tecnonutri review 2025](https://www.somosconsumidores.com.br/post/tecnonutri-e-bom-mesmo-review-completo-do-app-de-dieta-e-nutricao-em-2025) ·
 [Herbalife/Vita](https://portal.clientesa.com.br/herbalife-aposta-em-ia-para-mapear-nutricao-dos-brasileiros-por-foto/) ·
 [IAs para nutricionistas 2026](https://treinamentosaf.com.br/ias-para-nutricionistas-2026/)

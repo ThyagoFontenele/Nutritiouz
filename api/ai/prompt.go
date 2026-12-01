@@ -2,6 +2,12 @@ package ai
 
 import "encoding/json"
 
+// PromptVersion identifica o conjunto de prompts deste arquivo e vai gravado
+// em cada interação do histórico de IA. Atualize para a data da mudança sempre
+// que alterar um prompt, para que respostas de versões diferentes possam ser
+// comparadas. 2026-11-17 é a última mudança, a da migração para o gpt-6-luna.
+const PromptVersion = "2026-11-17"
+
 const system string = `
 Você é um assistente de apoio nutricional.
 

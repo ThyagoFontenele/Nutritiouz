@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ThyagoFontenele/Nutritiouz/ai"
 	tables "github.com/ThyagoFontenele/Nutritiouz/db"
 	"github.com/ThyagoFontenele/Nutritiouz/schemas"
 )
@@ -53,7 +54,9 @@ func TestFoodBatchDraftEntersHistoryOnlyWhenSaved(t *testing.T) {
 		Foods:       []FoodPhotoFood{{Name: "Arroz branco", Weight: 150, Calories: 190, Protein: 4, Carbs: 42}},
 		Explanation: "Arroz.",
 	}
-	draftID := saveAIDraft(f.userID, schemas.AIHistoryFoodText, map[string]any{"text": "comi arroz"}, analysis)
+	metrics := aiMetricsColumns("test", ai.Metrics{Model: "gpt-6-luna-test", PromptVersion: ai.PromptVersion,
+		InputTokens: 120, OutputTokens: 80, Latency: 1500 * time.Millisecond, Attempts: 2})
+	draftID := saveAIDraft(f.userID, schemas.AIHistoryFoodText, map[string]any{"text": "comi arroz"}, analysis, metrics)
 	if draftID == 0 {
 		t.Fatal("rascunho não foi gravado")
 	}
@@ -79,6 +82,12 @@ func TestFoodBatchDraftEntersHistoryOnlyWhenSaved(t *testing.T) {
 	}
 	if draftExists(t, draftID) {
 		t.Fatal("o rascunho deveria ter sido apagado ao salvar")
+	}
+	// As métricas da análise passam do rascunho ao histórico.
+	if row.Model == nil || *row.Model != "gpt-6-luna-test" || row.PromptVersion == nil || *row.PromptVersion != ai.PromptVersion ||
+		row.InputTokens == nil || *row.InputTokens != 120 || row.OutputTokens == nil || *row.OutputTokens != 80 ||
+		row.LatencyMs == nil || *row.LatencyMs != 1500 || row.Attempts == nil || *row.Attempts != 2 {
+		t.Fatalf("métricas não chegaram ao histórico: %+v", row.AiCallMetrics)
 	}
 
 	var input struct {
@@ -126,7 +135,7 @@ func TestFoodBatchDraftIgnoresOtherUserAndExpired(t *testing.T) {
 
 	// Rascunho de outro paciente: o registro funciona, mas nada vai ao histórico
 	// de ninguém e o rascunho continua com o dono.
-	draftID := saveAIDraft(owner.userID, schemas.AIHistoryFoodPhoto, map[string]any{}, analysis)
+	draftID := saveAIDraft(owner.userID, schemas.AIHistoryFoodPhoto, map[string]any{}, analysis, schemas.AiCallMetrics{})
 	response, err := saveNewMealFoods(other.userID, newDraftBatchRequest(other, draftID))
 	if err != nil {
 		t.Fatalf("saveNewMealFoods com rascunho alheio: %v", err)
@@ -154,7 +163,7 @@ func TestFoodBatchDraftIgnoresOtherUserAndExpired(t *testing.T) {
 	}
 
 	// A próxima análise do dono apaga o vencido.
-	saveAIDraft(owner.userID, schemas.AIHistoryFoodPhoto, map[string]any{}, analysis)
+	saveAIDraft(owner.userID, schemas.AIHistoryFoodPhoto, map[string]any{}, analysis, schemas.AiCallMetrics{})
 	if draftExists(t, draftID) {
 		t.Fatal("o rascunho vencido deveria ter sido apagado na análise seguinte")
 	}

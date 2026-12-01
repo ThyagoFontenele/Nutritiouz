@@ -51,35 +51,35 @@
 | CDU-03 | Autenticar-se no sistema | Visitante | RF-04, RF-06, RF-07, RF-10 |
 | CDU-04 | Manter perfil nutricional | Usuário | RF-08, RF-09 |
 | CDU-05 | Registrar alimento em refeição | Usuário | RF-11, RF-12, RF-14, RF-15 |
-| CDU-06 | Consultar diário alimentar | Usuário | RF-13, RF-17, RF-18, RF-92, RF-95 |
-| CDU-07 | Estimar macronutrientes com IA | Usuário | RF-19 |
+| CDU-06 | Consultar diário alimentar | Usuário | RF-13, RF-17, RF-18, RF-41, RF-42 |
+| CDU-07 | Estimar macronutrientes com IA | Usuário | RF-23 |
 | CDU-08 | Remover alimento de refeição | Usuário | RF-16 |
-| CDU-09 | Solicitar substituição de alimento | Usuário | RF-20, RF-21, RF-24, RF-25, RF-26 |
-| CDU-10 | Escolher o melhor alimento entre candidatos | Usuário | RF-22, RF-24, RF-25, RF-26 |
-| CDU-11 | Calcular equivalência calórica | Usuário | RF-23, RF-25, RF-26 |
-| CDU-12 | Acompanhar progresso no dashboard | Usuário | RF-29 a RF-34, RF-93 |
-| CDU-13 | Responder convite de nutricionista | Usuário | RF-36, RF-37 |
-| CDU-14 | Convidar paciente | Nutricionista | RF-35 |
-| CDU-15 | Consultar pacientes | Nutricionista | RF-39, RF-40, RF-103, RF-105 |
-| CDU-16 | Prescrever alimentos ao paciente | Nutricionista | RF-41, RF-42, RF-38, RF-91 |
-| CDU-17 | Auditar histórico de IA do paciente | Nutricionista | RF-43, RF-104, RF-105 |
-| CDU-18 | Registrar consulta | Nutricionista | RF-44 |
-| CDU-19 | Editar consulta em andamento | Nutricionista | RF-45 |
-| CDU-20 | Finalizar consulta e gerar resumo | Nutricionista | RF-46 a RF-49 |
-| CDU-21 | Consultar histórico de consultas | Nutricionista | RF-50, RF-51 |
-| CDU-22 | Avaliar e comentar as interações de IA do paciente | Nutricionista | RF-52, RF-53, RF-54 |
-| CDU-23 | Conversar com o nutricionista | Usuário / Paciente | RF-55, RF-56, RF-57, RF-98, RF-99, RF-101, RF-102 |
-| CDU-24 | Registrar vários alimentos já cadastrados de uma vez | Usuário | RF-58, RF-59 |
-| CDU-25 | Cadastrar paciente já vinculado | Nutricionista | RF-60, RF-61 |
-| CDU-26 | Registrar refeição por foto | Usuário | RF-78 |
-| CDU-27 | Registrar refeição por descrição ou ditado | Usuário | RF-79, RF-80 |
-| CDU-28 | Revisar e gravar os alimentos propostos pela IA | Usuário | RF-77, RF-81, RF-82 |
-| CDU-29 | Consultar o histórico de refeições do paciente | Nutricionista | RF-85, RF-93 |
-| CDU-30 | Definir limites de calorias e macronutrientes do paciente | Nutricionista | RF-89, RF-90, RF-91 |
-| CDU-31 | Anotar como o paciente deve montar cada refeição | Nutricionista | RF-94 |
-| CDU-32 | Definir substituições entre os alimentos do paciente | Nutricionista | RF-96 |
-| CDU-33 | Substituir um alimento da refeição | Usuário / Paciente | RF-97 |
-| CDU-34 | Conversar com o paciente | Nutricionista | RF-98 a RF-102 |
+| CDU-09 | Solicitar substituição de alimento | Usuário | RF-24, RF-25, RF-28, RF-29, RF-30 |
+| CDU-10 | Escolher o melhor alimento entre candidatos | Usuário | RF-26, RF-28, RF-29, RF-30 |
+| CDU-11 | Calcular equivalência calórica | Usuário | RF-27, RF-29, RF-30 |
+| CDU-12 | Acompanhar progresso no dashboard | Usuário | RF-33 a RF-37, RF-43 |
+| CDU-13 | Responder convite de nutricionista | Usuário | RF-45, RF-46 |
+| CDU-14 | Convidar paciente | Nutricionista | RF-44 |
+| CDU-15 | Consultar pacientes | Nutricionista | RF-50, RF-51, RF-86, RF-88 |
+| CDU-16 | Prescrever alimentos ao paciente | Nutricionista | RF-52, RF-55, RF-47, RF-59 |
+| CDU-17 | Auditar histórico de IA do paciente | Nutricionista | RF-56, RF-87, RF-88 |
+| CDU-18 | Registrar consulta | Nutricionista | RF-62 |
+| CDU-19 | Editar consulta em andamento | Nutricionista | RF-63 |
+| CDU-20 | Finalizar consulta e gerar resumo | Nutricionista | RF-64 a RF-67 |
+| CDU-21 | Consultar histórico de consultas | Nutricionista | RF-68, RF-69 |
+| CDU-22 | Avaliar e comentar as interações de IA do paciente | Nutricionista | RF-70, RF-71, RF-72 |
+| CDU-23 | Conversar com o nutricionista | Usuário / Paciente | RF-73, RF-74, RF-75, RF-81, RF-82, RF-84, RF-85 |
+| CDU-24 | Registrar vários alimentos já cadastrados de uma vez | Usuário | RF-19, RF-20 |
+| CDU-25 | Cadastrar paciente já vinculado | Nutricionista | RF-48, RF-49 |
+| CDU-26 | Registrar refeição por foto | Usuário | RF-76 |
+| CDU-27 | Registrar refeição por descrição ou ditado | Usuário | RF-77, RF-78 |
+| CDU-28 | Revisar e gravar os alimentos propostos pela IA | Usuário | RF-21, RF-79, RF-80 |
+| CDU-29 | Consultar o histórico de refeições do paciente | Nutricionista | RF-54, RF-43 |
+| CDU-30 | Definir limites de calorias e macronutrientes do paciente | Nutricionista | RF-57, RF-58, RF-59 |
+| CDU-31 | Anotar como o paciente deve montar cada refeição | Nutricionista | RF-60 |
+| CDU-32 | Definir substituições entre os alimentos do paciente | Nutricionista | RF-61 |
+| CDU-33 | Substituir um alimento da refeição | Usuário / Paciente | RF-22 |
+| CDU-34 | Conversar com o paciente | Nutricionista | RF-81 a RF-85 |
 
 **Relacionamentos entre casos de uso**
 
@@ -245,7 +245,7 @@
 | **Ator primário** | Usuário |
 | **Objetivo** | Visualizar as refeições e os totais nutricionais de uma data. |
 | **Pré-condições** | Sessão ativa. |
-| **Requisitos** | RF-13, RF-17, RF-18, RF-92, RF-95 · RN-10, RN-19, RN-40, RN-41, RN-46 |
+| **Requisitos** | RF-13, RF-17, RF-18, RF-41, RF-42 · RN-10, RN-19, RN-40, RN-41, RN-46 |
 
 **Fluxo principal**
 
@@ -273,7 +273,7 @@
 | **Objetivo** | Obter calorias, proteínas, carboidratos e gorduras de um alimento a partir de nome e peso. |
 | **Pré-condições** | Nome com ao menos 3 caracteres e peso maior que zero; a operação é bloqueada em modo de edição. |
 | **Pós-condições** | Campos de macronutrientes preenchidos e editáveis. Não há gravação em histórico. |
-| **Requisitos** | RF-19 · RNF-42, RNF-43, RNF-44 |
+| **Requisitos** | RF-23 · RNF-45, RNF-46, RNF-47 |
 
 **Fluxo principal**
 
@@ -330,7 +330,7 @@
 | **Objetivo** | Obter três alternativas caloricamente equivalentes a um alimento, adequadas ao seu perfil e ao motivo declarado. |
 | **Pré-condições** | Sessão ativa; nome do alimento informado. |
 | **Pós-condições** | Interação persistida em `UserAiHistory` com tipo "substituição". |
-| **Requisitos** | RF-20, RF-21, RF-24, RF-25, RF-26 · RN-17, RN-18 |
+| **Requisitos** | RF-24, RF-25, RF-28, RF-29, RF-30 · RN-17, RN-18 |
 
 **Fluxo principal**
 
@@ -362,7 +362,7 @@
 | **Objetivo** | Decidir, entre alimentos que o usuário tem à disposição, qual melhor atende ao seu objetivo nutricional. |
 | **Pré-condições** | Sessão ativa; entre 2 e 10 candidatos informados. |
 | **Pós-condições** | Interação persistida em `UserAiHistory` com tipo "sugestão". |
-| **Requisitos** | RF-22, RF-24, RF-25, RF-26 · RN-17, RN-18 |
+| **Requisitos** | RF-26, RF-28, RF-29, RF-30 · RN-17, RN-18 |
 
 **Fluxo principal**
 
@@ -391,7 +391,7 @@
 | **Objetivo** | Descobrir quantos gramas de um alimento-alvo equivalem, em calorias, a uma porção de um alimento de origem. |
 | **Pré-condições** | Sessão ativa; alimento de origem com nome, peso e calorias, e nome do alimento-alvo. |
 | **Pós-condições** | Interação persistida em `UserAiHistory` com tipo "equivalência calórica". |
-| **Requisitos** | RF-23, RF-25, RF-26 |
+| **Requisitos** | RF-27, RF-29, RF-30 |
 
 **Fluxo principal**
 
@@ -417,7 +417,7 @@
 | **Ator primário** | Usuário |
 | **Objetivo** | Visualizar a evolução do consumo calórico em relação ao limite do dia. |
 | **Pré-condições** | Sessão ativa. |
-| **Requisitos** | RF-29 a RF-32, RF-34, RF-93 · RN-40 |
+| **Requisitos** | RF-33 a RF-36, RF-37, RF-43 · RN-40 |
 
 **Fluxo principal**
 
@@ -447,7 +447,7 @@
 | **Objetivo** | Decidir sobre o vínculo com um nutricionista que o convidou. |
 | **Pré-condições** | Sessão de usuário ativa; existir convite pendente dirigido ao seu e-mail. |
 | **Pós-condições** | Convite marcado como aceito ou recusado; vínculo criado apenas no aceite. |
-| **Requisitos** | RF-36, RF-37 · RN-13 |
+| **Requisitos** | RF-45, RF-46 · RN-13 |
 
 **Fluxo principal**
 
@@ -475,7 +475,7 @@
 | **Objetivo** | Montar uma refeição selecionando de uma só vez vários alimentos que já estão no seu catálogo. |
 | **Pré-condições** | Sessão ativa; data selecionada editável (hoje ou ontem); a refeição existe no diário do dia. |
 | **Pós-condições** | Um vínculo em `MealFood` por alimento selecionado, criado ou com a quantidade substituída. |
-| **Requisitos** | RF-58, RF-59 · RN-05, RN-06, RN-10, RN-27, RN-28 |
+| **Requisitos** | RF-19, RF-20 · RN-05, RN-06, RN-10, RN-27, RN-28 |
 | **Relação** | Caminho alternativo ao CDU-05, para alimentos que já existem; não cria alimento novo. |
 
 **Fluxo principal**
@@ -514,7 +514,7 @@
 | **Objetivo** | Registrar os alimentos de um prato a partir de uma foto, sem digitá-los. |
 | **Pré-condições** | Sessão ativa; data selecionada editável (hoje ou ontem). |
 | **Pós-condições** | Nenhuma, até a confirmação no CDU-28. A foto não é armazenada. |
-| **Requisitos** | RF-78 · RN-33, RN-34, RN-35 · RNF-73, RNF-75 |
+| **Requisitos** | RF-76 · RN-33, RN-34, RN-35 · RNF-17, RNF-52 |
 | **Relação** | `«include»` CDU-28. |
 
 **Fluxo principal**
@@ -548,7 +548,7 @@
 | **Objetivo** | Registrar uma refeição descrevendo-a em linguagem natural, por texto ou por voz. |
 | **Pré-condições** | Sessão ativa; data selecionada editável. Para ditar: contexto seguro (HTTPS ou `localhost`) e permissão de microfone. |
 | **Pós-condições** | Nenhuma, até a confirmação no CDU-28. O áudio não é armazenado. |
-| **Requisitos** | RF-79, RF-80 · RN-33, RN-34, RN-35 · RNF-73, RNF-74, RNF-75 |
+| **Requisitos** | RF-77, RF-78 · RN-33, RN-34, RN-35 · RNF-17, RNF-35, RNF-52 |
 | **Relação** | `«include»` CDU-28. |
 
 **Fluxo principal**
@@ -580,14 +580,14 @@
 | **Objetivo** | Decidir o que a IA identificou e gravar o resultado no diário em uma única operação. |
 | **Pré-condições** | CDU-26 ou CDU-27 devolveu ao menos um alimento. |
 | **Pós-condições** | Alimentos gravados na refeição escolhida (novos `UserFood` ou porções reaproveitadas, mais os vínculos em `MealFood`); ou nada gravado, se descartado. |
-| **Requisitos** | RF-81, RF-82 · RN-05, RN-06, RN-32, RN-36 · RNF-44 |
+| **Requisitos** | RF-79, RF-80 · RN-05, RN-06, RN-32, RN-36 · RNF-47 |
 | **Relação** | Incluído por CDU-26 e CDU-27. |
 
 **Fluxo principal**
 
 1. O sistema exibe a origem (a foto ou a descrição), a explicação da IA e um cartão por alimento proposto.
 2. O usuário escolhe a refeição de destino; não há valor pré-selecionado.
-3. O usuário pode editar nome, peso, quantidade e macronutrientes de um item — ao mudar o peso, os macros são recalculados proporcionalmente (RF-77) — ou removê-lo.
+3. O usuário pode editar nome, peso, quantidade e macronutrientes de um item — ao mudar o peso, os macros são recalculados proporcionalmente (RF-21) — ou removê-lo.
 4. O usuário confirma.
 5. O sistema valida o lote inteiro (tipo de refeição, até 50 itens, nome, peso positivo, macros não negativos, quantidade entre 1 e 999).
 6. Em uma única transação, o sistema localiza ou cria a refeição e, para cada item, reaproveita a porção idêntica já acessível (mesmo nome e peso) ou cria uma nova; se o alimento já estiver na refeição, soma a quantidade.
@@ -610,7 +610,7 @@
 | **Objetivo** | Trocar um alimento já registrado na refeição por uma das substituições que o nutricionista definiu para ele — por exemplo, a carne pelo peixe. |
 | **Pré-condições** | Sessão ativa; data selecionada editável (hoje ou ontem); o alimento está na refeição e tem substituições definidas pelo nutricionista (CDU-32). |
 | **Pós-condições** | O alimento sai da refeição e o substituto entra com as mesmas porções; os totais do dia são recalculados. |
-| **Requisitos** | RF-97 · RN-10, RN-47, RN-48 |
+| **Requisitos** | RF-22 · RN-10, RN-47, RN-48 |
 | **Relação** | `«extend»` CDU-06. Diferente do CDU-09: a opção é a que o nutricionista definiu, não uma sugestão da IA. |
 
 **Fluxo principal**
@@ -643,7 +643,7 @@
 | **Objetivo** | Solicitar vínculo com um usuário existente. |
 | **Pré-condições** | Sessão de nutricionista ativa. |
 | **Pós-condições** | Convite criado com status pendente. |
-| **Requisitos** | RF-35 · RN-11, RN-12 |
+| **Requisitos** | RF-44 · RN-11, RN-12 |
 
 **Fluxo principal**
 
@@ -670,7 +670,7 @@
 | **Objetivo** | Trazer para o sistema um paciente que ainda não tem conta, deixando-o acompanhado desde o primeiro acesso. |
 | **Pré-condições** | Sessão de nutricionista ativa; o e-mail do paciente não pertence a nenhuma conta de usuário. |
 | **Pós-condições** | Conta de usuário criada e linha em `NutritionistPatient` ligando-a ao nutricionista autenticado, ambas na mesma transação. |
-| **Requisitos** | RF-60, RF-61 · RN-13, RN-29, RN-30 |
+| **Requisitos** | RF-48, RF-49 · RN-13, RN-29, RN-30 |
 | **Relação** | Reaproveita a tela de CDU-01; alternativa a CDU-14 seguido de CDU-13, para quem ainda não é usuário do app. |
 
 **Fluxo principal**
@@ -691,7 +691,7 @@
 - **A3 — Data de nascimento fora do formato esperado:** retorno `400`, sem criar conta.
 - **A4 — Falha ao gravar conta ou vínculo:** a transação inteira é desfeita (RN-30); retorno `500` e nenhuma conta órfã permanece.
 - **A5 — Convite pendente para aquele e-mail:** é automaticamente recusado no mesmo passo, pois com o vínculo firmado ele não poderia mais ser aceito.
-- **A6 — O paciente desiste do acompanhamento:** ele desfaz o vínculo pelo próprio perfil (RF-61) e continua dono da conta, dos dados e do histórico.
+- **A6 — O paciente desiste do acompanhamento:** ele desfaz o vínculo pelo próprio perfil (RF-49) e continua dono da conta, dos dados e do histórico.
 
 ---
 
@@ -702,7 +702,7 @@
 | **Ator primário** | Nutricionista |
 | **Objetivo** | Listar os pacientes vinculados, ver quais têm novidade e abrir a ficha de um deles. |
 | **Pré-condições** | Sessão de nutricionista ativa. |
-| **Requisitos** | RF-39, RF-40, RF-103, RF-105 · RN-14, RN-52 |
+| **Requisitos** | RF-50, RF-51, RF-86, RF-88 · RN-14, RN-52 |
 
 **Fluxo principal**
 
@@ -731,7 +731,7 @@
 | **Objetivo** | Ver o que o paciente efetivamente comeu, dia a dia, para orientar a consulta. |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Nenhuma: somente leitura. |
-| **Requisitos** | RF-85, RF-93 · RN-14, RN-38, RN-40 |
+| **Requisitos** | RF-54, RF-43 · RN-14, RN-38, RN-40 |
 
 **Fluxo principal**
 
@@ -756,7 +756,7 @@
 | **Objetivo** | Manter a lista de alimentos recomendados a um paciente. |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Alimento criado, alterado ou desvinculado; alimentos prescritos passam a aparecer na busca do paciente. |
-| **Requisitos** | RF-41, RF-42, RF-38, RF-19, RF-77, RF-84, RF-91 · RN-09, RN-14, RN-37, RN-43, RN-47 |
+| **Requisitos** | RF-52, RF-55, RF-47, RF-23, RF-21, RF-53, RF-59 · RN-09, RN-14, RN-37, RN-43, RN-47 |
 
 **Fluxo principal — cadastrar**
 
@@ -797,7 +797,7 @@
 | **Objetivo** | Definir os valores diários de macronutrientes e o limite de calorias de cada refeição do paciente; a soma dos limites das quatro refeições forma o limite de calorias do dia. |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Limites gravados e exibidos no diário, no dashboard do paciente e no histórico de refeições (CDU-06, CDU-12, CDU-29). |
-| **Requisitos** | RF-89, RF-90, RF-91 · RN-14, RN-40, RN-41, RN-42, RN-44 |
+| **Requisitos** | RF-57, RF-58, RF-59 · RN-14, RN-40, RN-41, RN-42, RN-44 |
 
 **Fluxo principal**
 
@@ -824,7 +824,7 @@
 | **Objetivo** | Registrar, em texto livre, como o paciente deve montar uma refeição — por exemplo, "100g de proteína; 60g de arroz ou macarrão; 50g de feijão". |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Anotação gravada e acessível ao paciente pelo ícone no cartão da refeição do diário (CDU-06). |
-| **Requisitos** | RF-94, RF-95 · RN-14, RN-46 |
+| **Requisitos** | RF-60, RF-42 · RN-14, RN-46 |
 
 **Fluxo principal**
 
@@ -852,7 +852,7 @@
 | **Objetivo** | Ligar alimentos prescritos ao paciente que ele pode trocar entre si — por exemplo, carne e peixe. |
 | **Pré-condições** | Paciente vinculado, com ao menos dois alimentos prescritos (CDU-16). |
 | **Pós-condições** | Ligação gravada nos dois sentidos; o paciente passa a ver o botão de substituir nesses alimentos do diário (CDU-33). |
-| **Requisitos** | RF-96 · RN-14, RN-47 |
+| **Requisitos** | RF-61 · RN-14, RN-47 |
 
 **Fluxo principal**
 
@@ -880,7 +880,7 @@
 | **Ator primário** | Nutricionista |
 | **Objetivo** | Verificar quais recomendações a IA forneceu ao paciente, com que entrada e em que contexto. |
 | **Pré-condições** | Paciente vinculado. |
-| **Requisitos** | RF-43, RF-104, RF-105 · RN-52, RNF-39, RNF-40 |
+| **Requisitos** | RF-56, RF-87, RF-88 · RN-52, RNF-42, RNF-43 |
 
 **Fluxo principal**
 
@@ -909,7 +909,7 @@
 | **Objetivo** | Criar o registro de um atendimento. |
 | **Pré-condições** | Paciente vinculado. |
 | **Pós-condições** | Consulta criada com status "em andamento". |
-| **Requisitos** | RF-44 · RN-14 |
+| **Requisitos** | RF-62 · RN-14 |
 
 **Fluxo principal**
 
@@ -935,7 +935,7 @@
 | **Ator primário** | Nutricionista |
 | **Objetivo** | Complementar ou corrigir os dados de uma consulta ainda não finalizada. |
 | **Pré-condições** | Consulta existente, pertencente ao nutricionista e ao paciente, com status "em andamento". |
-| **Requisitos** | RF-45 · RN-15 |
+| **Requisitos** | RF-63 · RN-15 |
 
 **Fluxo principal**
 
@@ -962,7 +962,7 @@
 | **Objetivo** | Encerrar o atendimento e obter um resumo clínico-nutricional que destaque a evolução do paciente. |
 | **Pré-condições** | Consulta em andamento pertencente ao nutricionista e ao paciente. |
 | **Pós-condições** | Consulta com status "finalizada" e, quando bem-sucedida, com resumo persistido. |
-| **Requisitos** | RF-46, RF-47, RF-48, RF-49 · RN-15, RN-16, RNF-11, RNF-45 |
+| **Requisitos** | RF-64, RF-65, RF-66, RF-67 · RN-15, RN-16, RNF-11, RNF-48 |
 
 **Fluxo principal**
 
@@ -994,7 +994,7 @@
 | **Ator primário** | Nutricionista |
 | **Objetivo** | Revisar os atendimentos anteriores e o resumo mais recente do paciente. |
 | **Pré-condições** | Paciente vinculado. |
-| **Requisitos** | RF-50, RF-51 |
+| **Requisitos** | RF-68, RF-69 |
 
 **Fluxo principal**
 
@@ -1020,7 +1020,7 @@
 | **Objetivo** | Registrar concordância, discordância ou orientação escrita sobre cada recomendação que a IA deu ao paciente. |
 | **Pré-condições** | Paciente vinculado, com ao menos uma interação de IA registrada. |
 | **Pós-condições** | Existe no máximo um feedback do nutricionista para a interação, sinalizado ao paciente como não lido. |
-| **Requisitos** | RF-52, RF-53, RF-54 · RN-22, RN-23, RN-24, RNF-47 |
+| **Requisitos** | RF-70, RF-71, RF-72 · RN-22, RN-23, RN-24, RNF-50 |
 
 **Fluxo principal**
 
@@ -1050,7 +1050,7 @@
 | **Objetivo** | Trocar mensagens com o nutricionista e saber o que ele achou de cada resposta que a IA lhe deu. |
 | **Pré-condições** | Nutricionista vinculado. |
 | **Pós-condições** | As mensagens do nutricionista e o feedback pendentes ficam marcados como lidos; as mensagens enviadas, editadas ou excluídas pelo paciente aparecem assim para o nutricionista. |
-| **Requisitos** | RF-55, RF-56, RF-57, RF-98, RF-99, RF-101, RF-102 · RN-25, RN-49, RN-50, RN-51, RNF-46, RNF-48, RNF-77 |
+| **Requisitos** | RF-73, RF-74, RF-75, RF-81, RF-82, RF-84, RF-85 · RN-25, RN-49, RN-50, RN-51, RNF-49, RNF-51, RNF-18 |
 
 > Antes do chat, este caso era "Ler o feedback do nutricionista", numa tela somente
 > leitura (`/feedback-nutricionista`). A tela virou o chat; o feedback continua nele, como item
@@ -1089,7 +1089,7 @@
 | **Objetivo** | Trocar mensagens com um paciente vinculado, com o feedback que deu sobre a IA no contexto da conversa. |
 | **Pré-condições** | Paciente vinculado a este nutricionista. |
 | **Pós-condições** | As mensagens do paciente ficam marcadas como lidas; as mensagens enviadas, editadas ou excluídas pelo nutricionista aparecem assim para o paciente. |
-| **Requisitos** | RF-98 a RF-102 · RN-14, RN-49, RN-50, RN-51, RNF-48, RNF-77 |
+| **Requisitos** | RF-81 a RF-85 · RN-14, RN-49, RN-50, RN-51, RNF-51, RNF-18 |
 
 **Fluxo principal**
 
@@ -1124,48 +1124,48 @@
 | RF-13, RF-17, RF-18 | CDU-06 |
 | RF-14 | CDU-05 |
 | RF-16 | CDU-08 |
-| RF-19 | CDU-07, CDU-16 |
-| RF-20, RF-21 | CDU-09 |
-| RF-22 | CDU-10 |
-| RF-23 | CDU-11 |
-| RF-24 | CDU-09, CDU-10 |
-| RF-25 | CDU-09, CDU-10, CDU-11 |
-| RF-26 | CDU-09, CDU-10, CDU-11 |
-| RF-27, RF-28 | CDU-07, CDU-09, CDU-10, CDU-11, CDU-20 |
-| RF-29 a RF-34 | CDU-12 |
-| RF-35 | CDU-14 |
-| RF-36, RF-37 | CDU-13 |
-| RF-38 | CDU-05, CDU-16 |
-| RF-39, RF-40 | CDU-15 |
-| RF-41, RF-42 | CDU-16 |
-| RF-43 | CDU-17 |
-| RF-44 | CDU-18 |
-| RF-45 | CDU-19 |
-| RF-46 a RF-49 | CDU-20 |
-| RF-50, RF-51 | CDU-21 |
-| RF-52, RF-53, RF-54 | CDU-22 |
-| RF-55, RF-56, RF-57 | CDU-23 |
-| RF-58, RF-59 | CDU-24 |
-| RF-60, RF-61 | CDU-25 |
-| RF-77 | CDU-05, CDU-16, CDU-28 |
-| RF-78 | CDU-26 |
-| RF-79, RF-80 | CDU-27 |
-| RF-81, RF-82 | CDU-28 |
-| RF-84 | CDU-16, CDU-24 |
-| RF-85 | CDU-29 |
-| RF-89, RF-90 | CDU-30 |
-| RF-91 | CDU-16, CDU-30 |
-| RF-92 | CDU-06 |
-| RF-93 | CDU-12, CDU-29 |
-| RF-94 | CDU-31 |
-| RF-95 | CDU-06, CDU-31 |
-| RF-96 | CDU-32 |
-| RF-97 | CDU-33 |
-| RF-98, RF-99, RF-101, RF-102 | CDU-23, CDU-34 |
-| RF-100 | CDU-34 |
-| RF-103 | CDU-15 |
-| RF-104 | CDU-17 |
-| RF-105 | CDU-15, CDU-17, CDU-34 |
+| RF-23 | CDU-07, CDU-16 |
+| RF-24, RF-25 | CDU-09 |
+| RF-26 | CDU-10 |
+| RF-27 | CDU-11 |
+| RF-28 | CDU-09, CDU-10 |
+| RF-29 | CDU-09, CDU-10, CDU-11 |
+| RF-30 | CDU-09, CDU-10, CDU-11 |
+| RF-31, RF-32 | CDU-07, CDU-09, CDU-10, CDU-11, CDU-20 |
+| RF-33 a RF-37 | CDU-12 |
+| RF-44 | CDU-14 |
+| RF-45, RF-46 | CDU-13 |
+| RF-47 | CDU-05, CDU-16 |
+| RF-50, RF-51 | CDU-15 |
+| RF-52, RF-55 | CDU-16 |
+| RF-56 | CDU-17 |
+| RF-62 | CDU-18 |
+| RF-63 | CDU-19 |
+| RF-64 a RF-67 | CDU-20 |
+| RF-68, RF-69 | CDU-21 |
+| RF-70, RF-71, RF-72 | CDU-22 |
+| RF-73, RF-74, RF-75 | CDU-23 |
+| RF-19, RF-20 | CDU-24 |
+| RF-48, RF-49 | CDU-25 |
+| RF-21 | CDU-05, CDU-16, CDU-28 |
+| RF-76 | CDU-26 |
+| RF-77, RF-78 | CDU-27 |
+| RF-79, RF-80 | CDU-28 |
+| RF-53 | CDU-16, CDU-24 |
+| RF-54 | CDU-29 |
+| RF-57, RF-58 | CDU-30 |
+| RF-59 | CDU-16, CDU-30 |
+| RF-41 | CDU-06 |
+| RF-43 | CDU-12, CDU-29 |
+| RF-60 | CDU-31 |
+| RF-42 | CDU-06, CDU-31 |
+| RF-61 | CDU-32 |
+| RF-22 | CDU-33 |
+| RF-81, RF-82, RF-84, RF-85 | CDU-23, CDU-34 |
+| RF-83 | CDU-34 |
+| RF-86 | CDU-15 |
+| RF-87 | CDU-17 |
+| RF-88 | CDU-15, CDU-17, CDU-34 |
 
 ---
 

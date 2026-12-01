@@ -107,7 +107,8 @@ func FoodPhotoHandler(ctx *gin.Context) {
 	}
 
 	// A foto não é guardada, então a solicitação fica vazia.
-	response.DraftID = saveAIDraft(GetAuthedUser(ctx).ID, schemas.AIHistoryFoodPhoto, map[string]any{}, response)
+	response.DraftID = saveAIDraft(GetAuthedUser(ctx).ID, schemas.AIHistoryFoodPhoto, map[string]any{}, response,
+		aiMetricsColumns("food-photo", client.Metrics()))
 
 	sendSuccess(ctx, response)
 }
