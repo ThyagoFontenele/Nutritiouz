@@ -231,3 +231,43 @@ func TestTranscribeReturnsAPIErrorOnClientError(t *testing.T) {
 		t.Fatalf("err = %v, esperava APIError 400 não retentável", err)
 	}
 }
+
+// As métricas somam as tentativas: tokens cobrados, modelo que respondeu e
+// número de chamadas, com a versão dos prompts.
+func TestClientMetricsAccumulateAcrossAttempts(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model": "gpt-6-luna-2026-11-01",
+			"usage": map[string]any{
+				"prompt_tokens":             100,
+				"completion_tokens":         40,
+				"completion_tokens_details": map[string]any{"reasoning_tokens": 10},
+			},
+			"choices": []map[string]any{
+				{"message": map[string]any{"role": "assistant", "content": `{"ok":true}`}},
+			},
+		})
+	}))
+	defer srv.Close()
+
+	c := NewClientWithTimeout("gpt-6-luna", 5*time.Second)
+	c.baseURL = srv.URL
+
+	if m := c.Metrics(); m.Attempts != 0 || m.Model != "gpt-6-luna" {
+		t.Fatalf("antes de chamar: %+v", m)
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := c.Call(context.Background(), []Message{{Role: "user", Content: "x"}}); err != nil {
+			t.Fatalf("Call: %v", err)
+		}
+	}
+
+	m := c.Metrics()
+	if m.Attempts != 2 || m.InputTokens != 200 || m.OutputTokens != 80 || m.ReasoningTokens != 20 {
+		t.Fatalf("métricas = %+v", m)
+	}
+	if m.Model != "gpt-6-luna-2026-11-01" || m.PromptVersion != PromptVersion || m.Latency <= 0 {
+		t.Fatalf("modelo/versão/latência = %+v", m)
+	}
+}

@@ -25,6 +25,7 @@ func GetFoodMacroHandler(ctx *gin.Context) {
 	result, err := ai.Retry(ctx, 3, func() (string, error) {
 		return client.Call(ctx, messages)
 	})
+	logAIMetrics("food-macro", client.Metrics())
 
 	if err != nil {
 		sendError(ctx, http.StatusInternalServerError, "AI service unavailable")
@@ -133,7 +134,8 @@ func ReplaceFoodHandler(ctx *gin.Context) {
 		return
 	}
 
-	historyID := saveAIHistory(user.ID, schemas.AIHistoryFoodReplace, req, userProfile, parsed)
+	historyID := saveAIHistory(user.ID, schemas.AIHistoryFoodReplace, req, userProfile, parsed,
+		aiMetricsColumns("food-replace", client.Metrics()))
 
 	// O id vai na resposta para o app registrar qual substituição o paciente
 	// clicar (PUT /ai/history/:id/choice). Fica fora do que foi gravado em
@@ -198,7 +200,8 @@ func CalorieEquivHandler(ctx *gin.Context) {
 		return
 	}
 
-	saveAIHistory(user.ID, schemas.AIHistoryFoodCalorieEquiv, req, userProfile, parsed)
+	saveAIHistory(user.ID, schemas.AIHistoryFoodCalorieEquiv, req, userProfile, parsed,
+		aiMetricsColumns("food-calorie-equiv", client.Metrics()))
 
 	sendSuccess(ctx, parsed)
 }
@@ -241,7 +244,8 @@ func SuggestFoodHandler(ctx *gin.Context) {
 		return
 	}
 
-	saveAIHistory(user.ID, schemas.AIHistoryFoodSuggestion, map[string]any{"foods": req.Foods}, userProfile, parsed)
+	saveAIHistory(user.ID, schemas.AIHistoryFoodSuggestion, map[string]any{"foods": req.Foods}, userProfile, parsed,
+		aiMetricsColumns("food-suggestion", client.Metrics()))
 
 	sendSuccess(ctx, parsed)
 }

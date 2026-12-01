@@ -9,10 +9,12 @@ import "time"
 // registrado, e a resposta da IA que ele vê é a que o servidor recebeu, não
 // uma cópia enviada pelo app.
 type UserAiDraft struct {
-	ID        uint          `json:"id"`
-	UserID    uint          `json:"userId"`
-	Type      AIHistoryType `json:"type" gorm:"column:type"`
-	Input     string        `json:"input"`
-	Output    string        `json:"output"`
-	CreatedAt time.Time     `json:"createdAt"`
+	ID     uint          `json:"id"`
+	UserID uint          `json:"userId"`
+	Type   AIHistoryType `json:"type" gorm:"column:type"`
+	Input  string        `json:"input"`
+	Output string        `json:"output"`
+	// Métricas da análise, que passam ao histórico quando o paciente salva.
+	AiCallMetrics `gorm:"embedded"`
+	CreatedAt     time.Time `json:"createdAt"`
 }

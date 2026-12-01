@@ -101,7 +101,7 @@ func TestSaveAIHistoryNotifiesNutritionistInbox(t *testing.T) {
 	defer unsubscribe()
 
 	saveAIHistory(f.patientID, schemas.AIHistoryFoodSuggestion,
-		map[string]any{"foods": []string{"a"}}, map[string]any{}, map[string]any{"explanation": "x"})
+		map[string]any{"foods": []string{"a"}}, map[string]any{}, map[string]any{"explanation": "x"}, schemas.AiCallMetrics{})
 
 	select {
 	case <-events:

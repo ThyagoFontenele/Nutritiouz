@@ -348,6 +348,7 @@ func generateConsultationSummary(reqCtx context.Context, nutritionistID, patient
 	result, err := ai.Retry(reqCtx, 3, func() (string, error) {
 		return client.CallWithMaxTokens(reqCtx, messages, 700)
 	})
+	logAIMetrics("consultation-summary", client.Metrics())
 	if err != nil {
 		logger.Errorf("error generating consultation summary (id=%d): %v", current.ID, err.Error())
 		return ""
