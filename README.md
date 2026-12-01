@@ -141,4 +141,6 @@ requests.
 
 ## Licença
 
-Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
+Todos os direitos reservados. O código está aberto apenas para consulta e para a avaliação
+acadêmica do TCC; copiar, modificar, distribuir ou usar o projeto, inclusive comercialmente,
+depende de autorização prévia e por escrito do autor. Veja [`LICENSE`](LICENSE).
