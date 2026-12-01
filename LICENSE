@@ -1,21 +1,26 @@
-MIT License
+Copyright (c) 2025-2026 Thyago Fontenele da Silva. Todos os direitos reservados.
 
-Copyright (c) 2025 Thyago Fontenele 
+Este repositório é disponibilizado publicamente apenas para consulta e para a
+avaliação acadêmica do Trabalho de Conclusão de Curso "Nutritiouz:
+desenvolvimento de um aplicativo de apoio nutricional com inteligência
+artificial voltada ao paciente e supervisão do nutricionista" (Bacharelado em
+Sistemas de Informação, Universidade Federal Fluminense, 2026).
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Nenhuma licença é concedida. Sem autorização prévia e por escrito do autor, é
+proibido copiar, modificar, distribuir, sublicenciar, publicar ou usar este
+software e a sua documentação, no todo ou em parte, para qualquer finalidade,
+comercial ou não, salvo a leitura do código e a sua execução local para fins
+de avaliação acadêmica.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Para solicitar autorização, entre em contato com o autor pelo GitHub
+(https://github.com/ThyagoFontenele).
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+---
+
+Copyright (c) 2025-2026 Thyago Fontenele da Silva. All rights reserved.
+
+This repository is publicly available for viewing and academic evaluation
+only. No license is granted. Without the author's prior written permission,
+you may not copy, modify, distribute, sublicense, publish or use this software
+or its documentation, in whole or in part, for any purpose, commercial or not,
+except for reading the code and running it locally for academic evaluation.
