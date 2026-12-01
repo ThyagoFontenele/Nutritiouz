@@ -83,3 +83,8 @@ Thumbs.db
 
 .vscode/launch.json
 frontend/.github/instructions/copilot-instructions.md
+
+# Variáveis de ambiente com segredos (use api/.env.example como modelo)
+.env
+.env.*
+!.env.example
